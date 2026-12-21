@@ -387,7 +387,7 @@ const LAYOUTS = { guide, conventional, street, marker, speed, regulatory, warnin
 
 export function layoutUs(doc: UsDoc): Scene & { missing: string[]; facts: UsFacts } {
   missing.clear();
-  const type = doc.type === 'custom' ? 'guide' : doc.type;
+  const type = doc.type === 'custom' || doc.type === 'free' ? 'guide' : doc.type;
   const o = LAYOUTS[type](doc);
   const mm = (v: number) => Math.round(v * 25.4);
   return {

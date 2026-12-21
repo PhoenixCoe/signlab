@@ -6,6 +6,8 @@ export type Node =
   | { k: 'text'; x: number; y: number; size: number; text: string; fill: string; family: string; anchor: 'start' | 'middle' | 'end'; dir: 'ltr' | 'rtl'; weight: number };
 
 export interface Box { x: number; y: number; w: number; h: number; tag?: string }
+/** Something on a free design that can be picked up: its centre, size and turn. */
+export interface Handle { id: string; x: number; y: number; w: number; h: number; rot: number }
 export type Level = 'fail' | 'warn' | 'pass' | 'info';
 export interface Issue { level: Level; title: string; detail: string; ref?: string }
 
@@ -19,6 +21,7 @@ export interface Scene {
   nodes: Node[];
   /** Lettering tiles, for the overlay and the overlap check. */
   tiles: Box[];
+  handles?: Handle[];
   specs: [string, string][];
   issues: Issue[];
 }

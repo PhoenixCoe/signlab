@@ -1,0 +1,144 @@
+/**
+ * The user's own design, with no rules applied. Design units are the chosen unit (mm or inches);
+ * every item is placed by its centre.
+ */
+import { UK } from './colors';
+import { run, atlasFor, type FontId } from './fonts';
+import { rrect, roundedPoly, num, type Pt } from './geom';
+import { art, officialById, signSize } from './official';
+import { DEFAULT_OFFICIAL, type FreeDoc, type FreeItem, type FreeShape } from './model';
+import { group, path, type Box, type Handle, type Node, type Scene } from './scene';
+import { shaped, hasShapingFont } from './shaped';
+import { SHIPPED_IDS } from './builtin';
+
+export const isAlphabet = (font: string): font is FontId => (SHIPPED_IDS as string[]).includes(font);
+
+interface Drawn { w: number; h: number; nodes: Node[]; missing: string[]; waiting?: boolean }
+
+/** Lines of text with capitals `cap` high, drawn around the origin. */
+function text(item: FreeItem): Drawn {
+  const cap = item.h;
+  const lines = item.text.split('\n');
+  const missing: string[] = [];
+  let waiting = false;
+  const set = lines.map((t) => {
+    if (isAlphabet(item.font)) {
+      const r = run(item.font, t, cap / atlasFor(item.font).cap, item.fill);
+      missing.push(...r.missing);
+      return { w: r.w, draw: r.draw };
+    }
+    const s = shaped(item.font, t, cap, item.fill);
+    if (!s) { waiting = !hasShapingFont(item.font); return { w: t.length * cap * 0.6, draw: (): Node => group('', []) }; }
+    missing.push(...s.missing);
+    return { w: s.w, draw: s.draw };
+  });
+  const pitch = cap * 1.5;
+  const w = Math.max(cap / 2, ...set.map((l) => l.w));
+  const block = cap + (lines.length - 1) * pitch;
+  // Room below the last baseline for descenders.
+  const h = block + cap * 0.36;
+  const nodes = set.map((l, i) => {
+    const x = item.align === 'left' ? -w / 2 : item.align === 'right' ? w / 2 - l.w : -l.w / 2;
+    return l.draw(x, -h / 2 + cap + i * pitch);
+  });
+  return { w, h, nodes, missing, waiting };
+}
+
+/** The outline of a shape `w` by `h` about the origin, shrunk inwards by `d` for borders. */
+export function shapePath(shape: FreeShape, w: number, h: number, radius: number, d = 0): string {
+  const x = w / 2 - d, y = h / 2 - d;
+  if (x <= 0 || y <= 0) return '';
+  if (shape === 'rect') return rrect(-x, -y, 2 * x, 2 * y, Math.max(0, radius - d));
+  if (shape === 'ellipse') return `M${num(-x)} 0A${num(x)} ${num(y)} 0 0 1 ${num(x)} 0A${num(x)} ${num(y)} 0 0 1 ${num(-x)} 0Z`;
+  const W = w / 2, H = h / 2;
+  let pts: Pt[];
+  if (shape === 'triangle') pts = [[0, -H], [W, H], [-W, H]];
+  else if (shape === 'diamond') pts = [[0, -H], [W, 0], [0, H], [-W, 0]];
+  else if (shape === 'octagon') {
+    const a = w * (1 - Math.SQRT1_2), b = h * (1 - Math.SQRT1_2);
+    pts = [[-W + a, -H], [W - a, -H], [W, -H + b], [W, H - b], [W - a, H], [-W + a, H], [-W, H - b], [-W, -H + b]];
+  } else {
+    const head = Math.min(w * 0.45, h * 0.6), s = h * 0.18;
+    pts = [[-W, -s], [W - head, -s], [W - head, -H], [W, 0], [W - head, H], [W - head, s], [-W, s]];
+  }
+  // A border on a pointed shape is made by shrinking it towards the centre of the largest circle inside it.
+  const r = shape === 'triangle' ? (W * h) / (W + Math.hypot(W, h)) : shape === 'diamond' ? (W * H) / Math.hypot(W, H) : Math.min(W, H);
+  const cy = shape === 'triangle' ? H - r : 0;
+  const k = d ? Math.max(0, 1 - d / r) : 1;
+  const out = pts.map(([px, py]): Pt => [px * k, cy + (py - cy) * k]);
+  return k === 0 ? '' : roundedPoly(out, out.map(() => Math.max(0, radius - d)));
+}
+
+function shape(item: FreeItem): Drawn {
+  const { w, h } = item;
+  const nodes: Node[] = [];
+  const border = item.stroke && item.strokeW > 0 && item.shape !== 'arrow';
+  if (border) nodes.push(path(shapePath(item.shape, w, h, item.radius), item.stroke));
+  const inner = shapePath(item.shape, w, h, item.radius, border ? item.strokeW : 0);
+  if (inner && item.fill) nodes.push(path(inner, item.fill));
+  return { w, h, nodes, missing: [] };
+}
+
+function sign(item: FreeItem): Drawn {
+  const s = officialById(item.sign);
+  if (!s) return { w: item.w, h: item.w, nodes: [], missing: [] };
+  const k = item.w / s.vw;
+  const h = s.vh * k;
+  const nodes = art(s, item.w);
+  return { w: item.w, h, nodes: nodes ? [group(`translate(${num(-item.w / 2)} ${num(-h / 2)})`, nodes)] : [], missing: [], waiting: !nodes };
+}
+
+export const drawItem = (item: FreeItem): Drawn => (item.kind === 'text' ? text(item) : item.kind === 'shape' ? shape(item) : sign(item));
+
+/** The usual width of an official sign placed on a design. */
+export const signWidth = (id: string) => { const s = officialById(id); return s ? signSize(s, { ...DEFAULT_OFFICIAL, id }).w : 600; };
+
+export function layoutFree(doc: FreeDoc): Scene & { missing: string[] } {
+  const { w: W, h: H } = doc;
+  const b = Math.max(0, Math.min(doc.borderW, W / 2, H / 2));
+  const nodes: Node[] = [];
+  if (b && doc.border) nodes.push(path(rrect(0, 0, W, H, doc.radius), doc.border));
+  if (doc.bg) nodes.push(path(rrect(b, b, W - 2 * b, H - 2 * b, Math.max(0, doc.radius - b)), doc.bg));
+  const missing = new Set<string>();
+  const tiles: Box[] = [];
+  const handles: Handle[] = [];
+  let waiting = false;
+  for (const item of doc.items) {
+    const d = drawItem(item);
+    d.missing.forEach((c) => missing.add(c));
+    waiting ||= !!d.waiting;
+    nodes.push(group(`translate(${num(item.x)} ${num(item.y)})${item.rot ? ` rotate(${num(item.rot)})` : ''}`, d.nodes));
+    handles.push({ id: item.id, x: item.x, y: item.y, w: d.w, h: d.h, rot: item.rot });
+    if (item.kind === 'text') tiles.push({ x: item.x - d.w / 2, y: item.y - d.h / 2, w: d.w, h: d.h });
+  }
+  const inch = doc.unit === 'in';
+  const size = (v: number) => (inch ? `${+v.toFixed(2)} in` : `${Math.round(v)} mm`);
+  return {
+    w: W, h: H, unitMm: inch ? 25.4 : 1, unit: doc.unit, nodes, tiles, handles, missing: [...missing],
+    issues: waiting ? [{ level: 'info', title: 'Still loading', detail: 'Part of the design appears as soon as it has loaded.' }] : [],
+    specs: [
+      ['Width', size(W)],
+      ['Height', size(H)],
+      ['Area', inch ? `${((W * H) / 144).toFixed(2)} sq ft` : `${((W * H) / 1e6).toFixed(2)} m²`],
+      ['Background', doc.bg || 'None'],
+      ['Border', b ? `${size(b)} ${doc.border}` : 'None'],
+      ['Items', String(doc.items.length)],
+    ],
+  };
+}
+
+let count = 0;
+export const newId = () => `i${Date.now().toString(36)}${(count++).toString(36)}`;
+
+const base = { rot: 0, fill: UK.white.hex, stroke: '', strokeW: 0, radius: 0, text: '', font: 'transport-medium', align: 'centre' as const, shape: 'rect' as const, sign: '' };
+
+/** A starting item sized to suit the sign it is added to. */
+export function makeItem(doc: Pick<FreeDoc, 'w' | 'h' | 'unit' | 'bg'>, patch: Partial<FreeItem> & { kind: FreeItem['kind'] }): FreeItem {
+  const u = Math.min(doc.w, doc.h);
+  const round = (v: number) => (doc.unit === 'in' ? Math.round(v * 4) / 4 : Math.round(v));
+  // Circles, diamonds and octagons start regular, and a triangle starts equilateral.
+  const [sw, sh] = patch.shape === 'arrow' ? [0.5, 0.28] : patch.shape === 'triangle' ? [0.4, 0.346] : patch.kind === 'shape' && (patch.shape ?? 'rect') !== 'rect' ? [0.36, 0.36] : [0.45, 0.3];
+  const size = patch.kind === 'text' ? { w: 0, h: round(u * 0.14) } : { w: round(u * sw), h: round(u * sh) };
+  const fill = doc.bg === UK.white.hex || !doc.bg ? UK.black.hex : UK.white.hex;
+  return { ...base, fill, id: newId(), x: round(doc.w / 2), y: round(doc.h / 2), ...size, ...patch };
+}

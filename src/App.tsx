@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { build, resolve, SIGN_TYPES, typeLabel } from './engine/layout';
 import { artworkFor, hasArtwork, loadArtwork, officialFor } from './engine/official';
-import { defaultDoc, type Doc, type UkDoc, type UkType, type UsDoc, type UsType } from './engine/model';
+import { newId } from './engine/free';
+import { defaultDoc, type Doc, type FreeDoc, type FreeItem, type UkDoc, type UkType, type UsDoc, type UsType } from './engine/model';
 import { BUNDLED, loadBundled, restoreFonts, type UserFont } from './fontStore';
+import { SHIPPED_FONTS, SHIPPED_IDS } from './engine/builtin';
 import { audit } from './lint/audit';
 import { Alphabets } from './ui/Alphabets';
 import { Board } from './ui/Board';
 import { Seg, Select } from './ui/controls';
 import { CustomEditor } from './ui/CustomEditor';
 import { ExportDialog } from './ui/ExportDialog';
+import type { CanvasEdit } from './ui/Canvas';
+import { FreeEditor, itemName, type FreeActions } from './ui/FreeEditor';
 import { useHistory } from './ui/history';
 import { Home, newDoc } from './ui/Home';
 import { Library } from './ui/Library';
@@ -31,7 +35,7 @@ function load(): { doc: Doc; strict: boolean; saved: boolean } {
     return {
       doc: {
         country: d.country === 'us' ? 'us' : 'uk',
-        uk: { ...start.uk, ...d.uk, official: { ...start.uk.official, ...d.uk?.official } }, us: { ...start.us, ...d.us }, custom: { ...start.custom, ...d.custom },
+        uk: { ...start.uk, ...d.uk, official: { ...start.uk.official, ...d.uk?.official } }, us: { ...start.us, ...d.us }, custom: { ...start.custom, ...d.custom }, free: { ...start.free, ...d.free },
       },
       strict: saved.strict !== false,
       saved: true,
@@ -74,27 +78,65 @@ export function App() {
   }, [tab, undo, redo]);
 
   // Bundled script fonts are fetched when a sign first asks for one.
-  const wanted = [...new Set([...doc.custom.lines.map((l) => l.font), doc.uk.second.font])].filter((k) => k in BUNDLED).join(' ');
+  const wanted = [...new Set([...doc.custom.lines.map((l) => l.font), ...doc.free.items.map((i) => i.font), doc.uk.second.font])].filter((k) => k in BUNDLED).join(' ');
   useEffect(() => {
     if (!wanted) return;
     Promise.all(wanted.split(' ').map(loadBundled)).then(() => { setFontError(''); bump(); }, (e: Error) => setFontError(e.message));
   }, [wanted]);
 
   // Official artwork is fetched when a sign needs it.
-  const needed = doc.country === 'uk' && doc.uk.type === 'official' ? artworkFor(doc.uk.official).filter((id) => !hasArtwork(id)).join(' ') : '';
+  const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  const needed = (type === 'free' ? doc.free.items.map((i) => i.sign).filter(Boolean)
+    : doc.country === 'uk' && doc.uk.type === 'official' ? artworkFor(doc.uk.official) : []).filter((id) => !hasArtwork(id)).join(' ');
   useEffect(() => {
     if (!needed) return;
     loadArtwork(needed.split(' ')).then(bump, () => setFontError('The sign artwork could not be loaded. Reload the page to try again.'));
   }, [needed]);
 
   const country = doc.country;
-  const type = country === 'uk' ? doc.uk.type : doc.us.type;
   const real = useMemo(() => resolve(doc), [doc]);
   const built = useMemo(() => build(real, strict), [real, strict, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => audit(real, built, strict), [real, built, strict]);
 
   const setUk = (c: Partial<UkDoc>) => setDoc((d) => ({ ...d, uk: { ...d.uk, ...c } }));
   const setUs = (c: Partial<UsDoc>) => setDoc((d) => ({ ...d, us: { ...d.us, ...c } }));
+  // The free design: what is picked, and the ways of changing it.
+  const [picked, setPicked] = useState('');
+  const setFree = (c: Partial<FreeDoc>) => setDoc((d) => ({ ...d, free: { ...d.free, ...c } }));
+  const setItems = (change: (items: FreeItem[]) => FreeItem[]) => setDoc((d) => ({ ...d, free: { ...d.free, items: change(d.free.items) } }));
+  const actions: FreeActions = {
+    patch: (id, c) => setItems((l) => l.map((i) => (i.id === id ? { ...i, ...c } : i))),
+    add: (item) => { setItems((l) => [...l, item]); setPicked(item.id); },
+    remove: (id) => { setItems((l) => l.filter((i) => i.id !== id)); setPicked(''); },
+    duplicate: (id) => {
+      const from = doc.free.items.find((i) => i.id === id);
+      if (!from) return;
+      const off = Math.min(doc.free.w, doc.free.h) * 0.05;
+      actions.add({ ...from, id: newId(), x: Math.round(from.x + off), y: Math.round(from.y + off) });
+    },
+    restack: (id, by) => setItems((l) => {
+      const at = l.findIndex((i) => i.id === id), to = at + by;
+      if (at < 0 || to < 0 || to >= l.length) return l;
+      const next = [...l];
+      [next[at], next[to]] = [next[to], next[at]];
+      return next;
+    }),
+  };
+  const sizing = useRef<FreeItem | null>(null);
+  const edit: CanvasEdit = {
+    selected: picked, onSelect: setPicked, onRemove: actions.remove, onDuplicate: actions.duplicate,
+    onMove: (id, x, y) => actions.patch(id, { x, y }),
+    onTurn: (id, rot) => actions.patch(id, { rot }),
+    onSize: (id, fx, fy, start) => {
+      if (start || sizing.current?.id !== id) sizing.current = doc.free.items.find((i) => i.id === id) ?? null;
+      const from = sizing.current;
+      if (!from) return;
+      const round = (v: number) => (doc.free.unit === 'in' ? Math.round(v * 20) / 20 : Math.round(v));
+      const grow = (v: number, f: number) => Math.max(doc.free.unit === 'in' ? 0.25 : 5, round(v * f));
+      actions.patch(id, from.kind === 'text' ? { h: grow(from.h, fy) } : from.kind === 'sign' ? { w: grow(from.w, Math.max(fx, fy)) } : { w: grow(from.w, fx), h: grow(from.h, fy) });
+    },
+  };
+
   const setType = (t: string) => (country === 'uk' ? setUk({ type: t as UkType }) : setUs({ type: t as UsType }));
 
   const scripts = [
@@ -107,12 +149,15 @@ export function App() {
     ['motorway', 'Motorway'] as const,
     ...scripts,
   ];
+  // A free design may use every alphabet that ships, American ones included.
+  const freeFonts = [...SHIPPED_IDS.map((id) => [id, SHIPPED_FONTS[id].label] as const), ...scripts];
 
   const mmW = built.w * built.unitMm, mmH = built.h * built.unitMm;
   const title: [string, string][] = [
     ['Drawing', typeLabel(doc)],
-    ['Standard', type === 'custom' ? 'None (UK geometry)' : country === 'uk' ? 'TSRGD 2016' : 'MUTCD 11th Ed'],
-    ...(type === 'custom' ? [['x-height', `${doc.custom.xh} mm`] as [string, string]]
+    ['Standard', type === 'free' ? 'None' : type === 'custom' ? 'None (UK geometry)' : country === 'uk' ? 'TSRGD 2016' : 'MUTCD 11th Ed'],
+    ...(type === 'free' ? [['Units', doc.free.unit === 'in' ? 'Inches' : 'Millimetres'] as [string, string]]
+      : type === 'custom' ? [['x-height', `${doc.custom.xh} mm`] as [string, string]]
       : country === 'uk' && type === 'official' ? [['Diagram', officialFor(doc.uk.official).code]] as [string, string][]
       : country === 'uk' ? [['x-height', `${real.uk.xh} mm`], ['Stroke width', `${real.uk.xh / 4} mm`]] as [string, string][]
         : [['Capitals', `${+(built.facts?.capHeight ?? 0).toFixed(2)} in`] as [string, string]]),
@@ -143,14 +188,16 @@ export function App() {
               <Select label="Type" value={type} options={SIGN_TYPES[country]} onChange={setType} />
             </div>
             {fontError && <p className="alert" role="alert">{fontError}</p>}
-            {type === 'custom' ? <CustomEditor doc={doc.custom} set={(c) => setDoc((d) => ({ ...d, custom: { ...d.custom, ...c } }))} fontOptions={allFonts} />
+            {type === 'free' ? <FreeEditor doc={doc.free} set={setFree} selected={picked} onSelect={setPicked} actions={actions} fontOptions={freeFonts} />
+              : type === 'custom' ? <CustomEditor doc={doc.custom} set={(c) => setDoc((d) => ({ ...d, custom: { ...d.custom, ...c } }))} fontOptions={allFonts} />
               : country === 'uk' && type === 'official' ? <OfficialEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} />
               : country === 'uk' ? <UkEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} fontOptions={scripts} />
                 : <UsEditor doc={doc.us} set={setUs} strict={strict} setStrict={setStrict} />}
             <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} />
             <button type="button" className="btn add" onClick={() => { setDoc(() => ({ ...defaultDoc(), country })); setStrict(true); }}>Start again</button>
           </aside>
-          <Board built={built} title={title} history={{ undo, redo, canUndo, canRedo }} />
+          <Board built={built} title={title} history={{ undo, redo, canUndo, canRedo }}
+            edit={type === 'free' ? edit : undefined} names={(id) => itemName(doc.free.items.find((i) => i.id === id))} />
           <RulePanel issues={issues} built={built} country={type === 'custom' ? (doc.custom.scheme.startsWith('us') ? 'us' : 'uk') : country} />
         </main>
       )}

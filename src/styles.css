@@ -130,6 +130,33 @@
   .signs span { font-size: 14px; margin: 6px 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .find { max-width: 560px; min-height: 42px; font-size: 19px; padding: 4px 12px; }
 
+  .canvas { position: absolute; inset: 0; touch-action: none; }
+  .handle { position: absolute; cursor: move; }
+  .handle:hover { outline: 1.5px dashed #d0007a; }
+  .handle[aria-pressed="true"] { outline: 2px solid #d0007a; }
+  .handle:focus-visible { outline: 3px solid #d0007a; }
+  .grip { position: absolute; width: 14px; height: 14px; background: #fff; border: 2px solid #d0007a; }
+  .grip.size { right: -8px; bottom: -8px; cursor: nwse-resize; }
+  .grip.turn { left: calc(50% - 7px); top: -28px; cursor: grab; }
+  .grip.turn::after { content: ""; position: absolute; left: 4px; top: 12px; height: 14px; border-left: 2px solid #d0007a; }
+  .guide { position: absolute; pointer-events: none; }
+  .guide.down { top: -6px; bottom: -6px; border-left: 1.5px solid #d0007a; }
+  .guide.across { left: -6px; right: -6px; border-top: 1.5px solid #d0007a; }
+
+  .adds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 16px 8px; }
+  .adds button, .acts button { font-family: var(--font-display); text-transform: uppercase; font-size: 14px; line-height: 1; padding: 8px 2px; background: #fff; border: 2px solid var(--color-ink); box-shadow: 2px 2px 0 var(--color-green); }
+  .adds button:active, .acts button:active { transform: translate(2px, 2px); box-shadow: none; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 16px 4px; }
+  .row.top { align-items: start; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+  .swatches button, .swatches input { width: 22px; height: 22px; padding: 0; border: 2px solid var(--color-ink); background: #fff; cursor: pointer; }
+  .swatches button[aria-pressed="true"] { outline: 2px solid var(--color-gold); outline-offset: 1px; box-shadow: inset 0 0 0 2px #fff; }
+  .swatches button.none { background: linear-gradient(to top right, transparent 45%, var(--color-danger) 45% 55%, transparent 55%), #fff; }
+  .swatches input { width: 34px; }
+  .layers { list-style: none; margin: 0; padding: 4px 0 10px; }
+  .layers button { display: block; width: 100%; text-align: left; padding: 5px 16px; border: 0; border-bottom: 1px solid var(--color-rule); background: none; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .layers button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
+
   .page { overflow-y: auto; flex: 1; min-height: 0; padding: 22px; }
   .page h2 { font-size: 28px; margin: 0 0 10px; }
   .page h2 ~ p, .rules > p { margin: 0 0 14px; }

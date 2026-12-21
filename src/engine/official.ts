@@ -55,8 +55,8 @@ export async function loadArtwork(ids: string[]): Promise<void> {
 /** The artwork a description needs: its sign and any second plates. */
 export const artworkFor = (o: OfficialDoc) => [officialFor(o), ...o.extra.map(byCode)].flatMap((s) => (s ? [s.id] : []));
 
-/** The paths of one piece of artwork, scaled so that its view box becomes `width` millimetres wide. */
-function art(sign: Official, width: number): Node[] | null {
+/** The paths of one piece of artwork, scaled so that its view box becomes `width` units wide. */
+export function art(sign: Official, width: number): Node[] | null {
   const svg = ART.get(sign.id);
   if (!svg) return null;
   const inner = /<g transform="([^"]+)">/.exec(svg)?.[1] ?? '';

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Built } from '../engine/layout';
 import { sceneToSvg } from '../engine/scene';
 import { num } from '../engine/geom';
+import { Canvas, type CanvasEdit } from './Canvas';
 import { Seg } from './controls';
 
 type View = 'dimensions' | 'tiles' | 'plain';
@@ -11,7 +12,7 @@ export const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encod
 
 export interface HistoryControls { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean }
 
-export function Board({ built, title, history }: { built: Built; title: [string, string][]; history: HistoryControls }) {
+export function Board({ built, title, history, edit, names }: { built: Built; title: [string, string][]; history: HistoryControls; edit?: CanvasEdit; names?: (id: string) => string }) {
   const [view, setView] = useState<View>('dimensions');
   const [zoom, setZoom] = useState(1);
   const [room, setRoom] = useState({ w: 640, h: 480 });
@@ -53,7 +54,8 @@ export function Board({ built, title, history }: { built: Built; title: [string,
       <div className="sheet">
         <div className="drawing" ref={area}>
           <div className="signbox" style={{ width }}>
-            <img src={url} alt={title[0][1]} width={width} height={(width * built.h) / built.w} />
+            <img src={url} alt={title[0][1]} width={width} height={(width * built.h) / built.w} draggable={false} />
+            {edit && names && view !== 'tiles' && <Canvas handles={built.handles ?? []} w={built.w} h={built.h} width={width} edit={edit} names={names} />}
             {view === 'dimensions' && (
               <>
                 <div className="dim across"><span>{size(built.w)}</span></div>

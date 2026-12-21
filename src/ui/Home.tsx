@@ -1,7 +1,7 @@
 /** The first screen: find an official sign, start a new one, or carry on. Every picture is a real sign. */
 import { useEffect, useMemo, useState } from 'react';
 import { build, SIGN_TYPES } from '../engine/layout';
-import { defaultDoc, type Doc } from '../engine/model';
+import { defaultDoc, freeStart, type Doc } from '../engine/model';
 import { byCode, findSigns, loadArtwork, OFFICIAL, type Official } from '../engine/official';
 import { sceneToSvg } from '../engine/scene';
 import { loadBundled } from '../fontStore';
@@ -15,6 +15,10 @@ const SHOWN = 30;
 /** A new drawing of one type, with every field at its starting value. UK signs start in English. */
 export function newDoc(current: Doc, type: string): Doc {
   const start = defaultDoc();
+  if (type === 'free') {
+    const free = freeStart(current.country === 'us' ? 'in' : 'mm');
+    return current.country === 'uk' ? { ...current, uk: { ...current.uk, type: 'free' }, free } : { ...current, us: { ...current.us, type: 'free' }, free };
+  }
   if (type === 'custom') return current.country === 'uk' ? { ...current, uk: { ...start.uk, type: 'custom' }, custom: start.custom } : { ...current, us: { ...start.us, type: 'custom' }, custom: start.custom };
   return current.country === 'uk'
     ? { ...current, uk: { ...start.uk, lang: 'en', type: type as Doc['uk']['type'] } }
@@ -47,7 +51,7 @@ export function Home({ doc, hasWork, ready, onNew, onSign, onContinue, onLibrary
       { text: 'مطار', font: 'noto-arabic', size: 1, dir: 'rtl', lang: 'ar' },
       { text: 'Airport', font: 'transport-medium', size: 1, dir: 'ltr', lang: 'en' },
     ] };
-    return { type, label: type === 'custom' ? 'Other scripts' : type === 'official' ? 'Warning, speed, parking and more' : label, src: picture(sample) };
+    return { type, label: type === 'free' ? 'Make your own, no rules' : type === 'custom' ? 'Other scripts' : type === 'official' ? 'Warning, speed, parking and more' : label, src: picture(sample) };
   }), [doc.country, loaded, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

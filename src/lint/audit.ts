@@ -141,7 +141,13 @@ function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
 export function audit(chosen: Doc, built: Built, strict: boolean): Issue[] {
   // An x-height of 0 means "recommended": check the figure the drawing was made with.
   const doc = chosen.uk.xh ? chosen : { ...chosen, uk: { ...chosen.uk, xh: xHeightFor(chosen.uk)?.want ?? 100 } };
-  const custom = (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'custom';
+  const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  if (type === 'free') {
+    const own: Issue[] = [{ level: 'warn', title: 'Your own design', detail: 'No rules are applied here, so this is not a sign either standard permits.' }];
+    if (built.missing.length) own.unshift({ level: 'fail', title: 'Characters missing from the lettering', detail: `Not drawn: ${built.missing.join(' ')}` });
+    return [...own, ...built.issues];
+  }
+  const custom = type === 'custom';
   const out = custom
     ? [{ level: 'warn', title: 'Not a prescribed sign', detail: 'Neither TSRGD nor the MUTCD defines signs in this script. UK spacing is applied.' } as Issue]
     : doc.country === 'uk' ? (doc.uk.type === 'official' ? auditOfficial(doc.uk, strict) : auditUk(doc.uk, built, strict)) : auditUs(doc.us, built, strict);

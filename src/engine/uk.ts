@@ -557,7 +557,7 @@ export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [nu
   const up = (v: number) => (Math.ceil((v * sw) / Z - 1e-6) * Z) / sw;
   const ctx: Ctx = { doc, missing: new Set(), issues: [], up };
   // Official artwork has its own layout (official.ts).
-  const type = doc.type === 'custom' || doc.type === 'official' ? 'plate' : doc.type;
+  const type = doc.type === 'custom' || doc.type === 'official' || doc.type === 'free' ? 'plate' : doc.type;
   const lay = LAYOUTS[type](ctx);
   const W = up(lay.w), H = up(lay.h);
   const face = lay.draw(W, H, (W - lay.w) / 2, (H - lay.h) / 2);

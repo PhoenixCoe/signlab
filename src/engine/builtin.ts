@@ -21,6 +21,8 @@ export const SHIPPED_FONTS: Record<FontId, Shipped> = {
   'fhwa-b': fhwa('B'), 'fhwa-c': fhwa('C'), 'fhwa-d': fhwa('D'), 'fhwa-e': fhwa('E'), 'fhwa-eem': fhwa('EEM'), 'fhwa-em': fhwa('EM'), 'fhwa-f': fhwa('F'),
 };
 
+export const SHIPPED_IDS = Object.keys(SHIPPED_FONTS) as FontId[];
+
 /** Move every x in a path of absolute commands. */
 export const shiftPath = (d: string, dx: number) => d.replace(/([MLQC])([^MLQCZ]*)/g, (_, cmd: string, args: string) => {
   const n = args.trim().split(/[\s,]+/).map(Number);

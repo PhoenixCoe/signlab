@@ -1,11 +1,11 @@
-import type { UkStatus } from './colors';
+import { UK, US, type UkStatus } from './colors';
 import type { FontId } from './fonts';
 
 export interface Arm { names: string; alt: string; route: string; status: UkStatus; bracket: boolean }
 export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = '', bracket = false): Arm => ({ names, route, status, alt, bracket });
 
-export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'official' | 'custom';
-export type UsType = 'guide' | 'conventional' | 'street' | 'marker' | 'speed' | 'regulatory' | 'warning' | 'custom';
+export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'official' | 'custom' | 'free';
+export type UsType = 'guide' | 'conventional' | 'street' | 'marker' | 'speed' | 'regulatory' | 'warning' | 'custom' | 'free';
 export type Lang = 'en' | 'cy' | 'gd' | 'other';
 
 /** A second language of the user's own: which goes on top, how pairs are set apart, and its lettering. */
@@ -108,7 +108,32 @@ export interface CustomDoc {
   xh: number;
 }
 
-export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc }
+export type FreeShape = 'rect' | 'ellipse' | 'triangle' | 'diamond' | 'octagon' | 'arrow';
+export interface FreeItem {
+  id: string;
+  kind: 'text' | 'shape' | 'sign';
+  /** Centre of the item. */
+  x: number;
+  y: number;
+  /** Size; for text, h is the capital height. */
+  w: number;
+  h: number;
+  rot: number;
+  fill: string;
+  stroke: string;
+  strokeW: number;
+  radius: number;
+  text: string;
+  font: string;
+  align: 'left' | 'centre' | 'right';
+  shape: FreeShape;
+  /** Library id of an official sign. */
+  sign: string;
+}
+/** A design with no rules. Lengths are in `unit`. */
+export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[] }
+
+export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc }
 
 export const DEFAULT_UK: UkDoc = {
   country: 'uk',
@@ -185,4 +210,17 @@ export const DEFAULT_CUSTOM: CustomDoc = {
   xh: 150,
 };
 
-export const defaultDoc = (): Doc => structuredClone({ country: 'uk', uk: DEFAULT_UK, us: DEFAULT_US, custom: DEFAULT_CUSTOM });
+/** A free design to start from: a panel with a line of text and an arrow, in millimetres or inches. */
+export function freeStart(unit: 'mm' | 'in' = 'mm'): FreeDoc {
+  const inch = unit === 'in';
+  const item = { rot: 0, fill: UK.white.hex, stroke: '', strokeW: 0, radius: 0, text: '', font: 'transport-medium', align: 'centre' as const, shape: 'rect' as const, sign: '', x: inch ? 24 : 600 };
+  return {
+    w: inch ? 48 : 1200, h: inch ? 30 : 750, unit, bg: inch ? US.green.hex : UK.blue.hex, border: UK.white.hex, borderW: inch ? 1 : 30, radius: inch ? 3 : 75,
+    items: [
+      { ...item, id: 'start-text', kind: 'text', text: 'Your sign', font: inch ? 'fhwa-em' : 'transport-medium', y: inch ? 10 : 270, w: 0, h: inch ? 6 : 140 },
+      { ...item, id: 'start-arrow', kind: 'shape', shape: 'arrow', y: inch ? 21 : 530, w: inch ? 16 : 420, h: inch ? 7 : 190 },
+    ],
+  };
+}
+
+export const defaultDoc = (): Doc => structuredClone({ country: 'uk', uk: DEFAULT_UK, us: DEFAULT_US, custom: DEFAULT_CUSTOM, free: freeStart() });

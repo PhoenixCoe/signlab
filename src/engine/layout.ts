@@ -1,5 +1,6 @@
 /** One entry point for every kind of sign. */
 import { layoutCustom } from './custom';
+import { layoutFree } from './free';
 import { layoutOfficial } from './official';
 import type { Doc } from './model';
 import { xHeightFor } from '../lint/audit';
@@ -19,6 +20,7 @@ export function resolve(doc: Doc): Doc {
 export function build(chosen: Doc, strict: boolean): Built {
   const doc = resolve(typesetDeep(chosen));
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  if (type === 'free') return layoutFree(doc.free);
   if (type === 'custom') return layoutCustom(doc.custom);
   if (doc.country === 'uk' && type === 'official') return layoutOfficial(doc.uk, strict);
   if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk);
@@ -28,11 +30,11 @@ export function build(chosen: Doc, strict: boolean): Built {
 export const SIGN_TYPES = {
   uk: [
     ['official', 'Official sign (all diagrams)'], ['roundabout', 'Roundabout map'], ['junction', 'Junction map'], ['stack', 'Stack (arrows)'], ['flag', 'Flag direction sign'],
-    ['confirm', 'Route confirmatory'], ['motorway', 'Motorway junction'], ['plate', 'Text plate'], ['custom', 'Other script'],
+    ['confirm', 'Route confirmatory'], ['motorway', 'Motorway junction'], ['plate', 'Text plate'], ['custom', 'Other script'], ['free', 'Your own design (no rules)'],
   ],
   us: [
     ['guide', 'Freeway guide sign'], ['conventional', 'Destination sign'], ['street', 'Street name'], ['marker', 'Route marker'],
-    ['speed', 'Speed limit'], ['regulatory', 'Regulatory word sign'], ['warning', 'Warning diamond'], ['custom', 'Other script'],
+    ['speed', 'Speed limit'], ['regulatory', 'Regulatory word sign'], ['warning', 'Warning diamond'], ['custom', 'Other script'], ['free', 'Your own design (no rules)'],
   ],
 } as const;
 

@@ -1,4 +1,10 @@
-import { useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
+
+/**
+ * Which one of a sign's repeated parts (directions, exits, shields, lines) is unfolded in the panel.
+ * Null until one has been chosen, when the first is shown.
+ */
+export const OpenGroup = createContext<{ open: string | null; toggle: (field: string) => void }>({ open: null, toggle: () => {} });
 
 export function Row({ label, field, children }: { label: string; field?: string; children: (id: string) => ReactNode }) {
   const id = useId();
@@ -63,14 +69,24 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
   return <Row label={label}>{(id) => <input id={id} type="checkbox" className="check" checked={checked} onChange={(e) => onChange(e.target.checked)} />}</Row>;
 }
 
-export function Group({ title, onRemove, field, children }: { title: string; onRemove?: () => void; field?: string; children: ReactNode }) {
+/** A titled set of fields. With a summary it folds away, showing what it says in one line. */
+export function Group({ title, summary, onRemove, field, first, children }: {
+  title: string; summary?: string; onRemove?: () => void; field?: string; first?: boolean; children: ReactNode;
+}) {
+  const { open, toggle } = useContext(OpenGroup);
+  const folds = field !== undefined && summary !== undefined;
+  const shown = !folds || (open === null ? !!first : open === field);
   return (
-    <div className="group" data-field={field}>
+    <div className={`group${folds ? ' folds' : ''}${shown ? ' open' : ''}`} data-field={field}>
       <h4>
-        <span>{title}</span>
-        {onRemove && <button type="button" className="link" onClick={onRemove}>Remove</button>}
+        {folds ? (
+          <button type="button" aria-expanded={shown} onClick={() => toggle(shown ? '' : field)}>
+            <span>{title}</span><span className="says">{summary.replace(/\s+/g, ' ').trim() || 'Empty'}</span>
+          </button>
+        ) : <span>{title}</span>}
       </h4>
-      {children}
+      {shown && children}
+      {shown && onRemove && <button type="button" className="link remove" onClick={onRemove}>Remove {title.toLowerCase()}</button>}
     </div>
   );
 }

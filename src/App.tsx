@@ -9,7 +9,7 @@ import { SHIPPED_FONTS, SHIPPED_IDS } from './engine/builtin';
 import { audit } from './lint/audit';
 import { Alphabets } from './ui/Alphabets';
 import { Board } from './ui/Board';
-import { Seg, Select } from './ui/controls';
+import { OpenGroup, Seg, Select } from './ui/controls';
 import { CustomEditor } from './ui/CustomEditor';
 import { ExportDialog } from './ui/ExportDialog';
 import type { CanvasEdit } from './ui/Canvas';
@@ -140,20 +140,28 @@ export function App() {
 
   // Clicking part of a rules-built sign brings up its box in the panel and puts the cursor in it.
   const [part, setPart] = useState('');
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [jumps, setJumps] = useState(0);
   const panel = useRef<HTMLElement>(null);
+  const folding = { open: openGroup, toggle: (field: string) => { setOpenGroup(field); setPart(field); } };
   const pickPart = (field: string) => {
     setPart(field);
-    const at = panel.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+    if (/^(rows|exits|junction|confirm\.dests|shields|lines)\./.test(field)) setOpenGroup(field);
+    setJumps((n) => n + 1);
+  };
+  // Runs once the panel has unfolded, so that the box to type in is there to be found.
+  useEffect(() => {
+    const at = jumps ? panel.current?.querySelector<HTMLElement>(`[data-field="${part}"]`) : null;
     if (!at) return;
     // Wording first: that is what people click a sign to change.
     const input = ['textarea', 'input:not([type])', 'input, select'].map((q) => at.querySelector<HTMLElement>(q)).find(Boolean);
     input?.focus({ preventScroll: true });
-    at.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    at.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     at.classList.remove('flash');
     void at.offsetWidth; // restarts the highlight when the same part is clicked again
     at.classList.add('flash');
-  };
-  useEffect(() => { setPart(''); }, [type, country]);
+  }, [jumps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPart(''); setOpenGroup(null); }, [type, country]);
 
   const setType = (t: string) => (country === 'uk' ? setUk({ type: t as UkType }) : setUs({ type: t as UsType }));
 
@@ -203,6 +211,7 @@ export function App() {
 
       {tab === 'design' && (
         <main className="work">
+          <OpenGroup.Provider value={folding}>
           <aside className="side left" aria-label="Sign settings" ref={panel}>
             <div className="pad">
               <Select label="Type" value={type} options={SIGN_TYPES[country]} onChange={setType} />
@@ -216,6 +225,7 @@ export function App() {
             <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} />
             <button type="button" className="btn add" onClick={() => { setDoc(() => ({ ...defaultDoc(), country })); setStrict(true); }}>Start again</button>
           </aside>
+          </OpenGroup.Provider>
           <Board built={built} title={title} history={{ undo, redo, canUndo, canRedo }}
             edit={type === 'free' ? edit : undefined} names={(id) => itemName(doc.free.items.find((i) => i.id === id))}
             part={part} onPart={type === 'free' ? undefined : pickPart} />

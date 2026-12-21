@@ -2,7 +2,8 @@ import { UK, UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, permit, roadLabel, signStatuses } from '../engine/backgrounds';
 import { arm, type Arm, type Lang, type UkDoc } from '../engine/model';
 import { X_HEIGHTS, xHeightFor } from '../lint/audit';
-import { Area, Check, Group, Num, Own, Seg, SegRow, Select, Text, type Letterings } from './controls';
+import { useContext, type ReactNode } from 'react';
+import { Area, Check, Group, Num, OpenGroup, Own, Seg, SegRow, Select, Text, type Letterings } from './controls';
 
 const options = (list: UkStatus[]) => list.map((k) => [k, roadLabel(k)] as const);
 const ALL = options(Object.keys(UK_SCHEMES) as UkStatus[]);
@@ -21,10 +22,14 @@ export interface EditorProps {
   letterings: Letterings;
 }
 
+/** A direction in one line, for its folded heading. */
+const says = (a: { names: string; route: string }) => [a.names, a.route].filter(Boolean).join(' · ');
+
 export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings }: EditorProps) {
   /** Lettering for parts that do not belong to a direction of their own. */
   const loose = (key: string) => ({ fonts: letterings, value: doc.fonts?.[key], onChange: (v?: string) => set({ fonts: { ...doc.fonts, [key]: v ?? '' } }) });
   const bilingual = doc.lang !== 'en';
+  const { toggle } = useContext(OpenGroup);
   // What the drawing actually uses once the strict lock has had its say.
   const used = strict ? permit(doc) : doc;
   const status: UkStatus = doc.type === 'motorway' ? 'motorway' : used.status;
@@ -44,7 +49,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
   const altLabel = doc.lang === 'cy' ? 'Welsh' : doc.lang === 'gd' ? 'Gaelic' : doc.second.label || 'Second';
 
   /** The fields one destination needs. */
-  const armFields = (a: Arm, change: (c: Partial<Arm>) => void, many = false) => {
+  const armFields = (a: Arm, change: (c: Partial<Arm>) => void, many = false, arrow?: ReactNode) => {
     const own: UkStatus = strict && !armStatuses(status).includes(a.status) ? status : a.status;
     const roads = !strict ? ALL : status === 'goods' ? GOODS_NUMBER : options(armStatuses(status));
     const numbered = !strict || RULES[own].routes;
@@ -56,6 +61,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
       {bilingual && (many ? <Area label={altLabel} value={a.alt} onChange={(alt) => change({ alt })} />
         : <Text label={altLabel} value={a.alt} onChange={(alt) => change({ alt })} />)}
       {numbered && <Text label={cycle ? 'Cycle route no.' : 'Route'} value={a.route} onChange={(route) => change({ route })} placeholder={cycle ? '4' : 'A470'} />}
+      {arrow}
       {roads.length > 1 && <Select label={status === 'goods' && strict ? 'Number' : 'Road'} value={own} options={roads} onChange={(v) => change({ status: v })} />}
       {numbered && cycle && <SegRow label="Network" value={a.network ?? 'national'} onChange={(network) => change({ network })} options={[['national', 'National'], ['regional', 'Regional']]} />}
       {numbered && <Check label="In brackets" checked={a.bracket} onChange={(bracket) => change({ bracket })} />}
@@ -68,33 +74,13 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
 
   return (
     <>
-      <h3>Sign</h3>
       <div className="pad">
-        {doc.type !== 'motorway' && doc.type !== 'custom' && <Select label="Background" value={status} options={strict ? options(signStatuses(doc.type)) : ALL} onChange={setRoad} />}
-        <Select label="x-height" value={used.xh} onChange={(xh) => set({ xh })}
-          options={[[0, `${walking ? 'Usual' : 'Recommended'} (${xHeightFor({ ...used, status })?.want ?? 100} mm)`] as const, ...heights.map((v) => [v, `${v} mm`] as const)]} />
-        {!walking && <Num label="Speed mph" value={doc.speed} min={20} max={70} step={5} onChange={(speed) => set({ speed })} />}
-        {status === 'cycle' && <Check label="Tourist places only" checked={doc.brown} onChange={(brown) => set({ brown })} />}
         <div className="row">
           <span>Language</span>
           <Seg<Lang> label="Language" value={doc.lang} onChange={(lang) => set({ lang })}
             options={[['en', 'Eng'], ['cy', 'Welsh'], ['gd', 'Gaelic'], ['other', 'Other']]} />
         </div>
-        <SegRow label="Lock" value={strict ? 'strict' : 'free'} onChange={(v) => setStrict(v === 'strict')}
-          options={[['strict', 'Strict'], ['free', 'Free edit']]} />
-        {strict && <p className="note">Free edit also gives each part its own choice of lettering.</p>}
       </div>
-
-      {status === 'pedestrian' && (
-        <>
-          <h3>Pedestrian colours</h3>
-          <div className="pad">
-            <Select label="Background" value={doc.walking.bg} options={PALETTE.slice(1)} onChange={(bg) => set({ walking: { ...doc.walking, bg } })} />
-            <Select label="Lettering" value={doc.walking.fg} options={PALETTE.slice(1)} onChange={(fg) => set({ walking: { ...doc.walking, fg } })} />
-            <Check label="Border" checked={doc.walking.border} onChange={(border) => set({ walking: { ...doc.walking, border } })} />
-          </div>
-        </>
-      )}
 
       {doc.lang === 'other' && (
         <>
@@ -120,13 +106,13 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
           <Select label="From a" value={doc.approach} options={APPROACH} onChange={(approach) => set({ approach })} />
           <SegRow label="Sides" value={doc.sideLegend} onChange={(sideLegend) => set({ sideLegend })} options={[['below', 'Below'], ['above', 'Above']]} />
           {doc.exits.map((x, i) => (
-            <Group key={i} field={`exits.${i}`} title={`Exit ${i + 1}`} onRemove={() => set({ exits: doc.exits.filter((_, j) => j !== i) })}>
-              <Num label="Angle °" value={x.bearing} min={-135} max={135} step={5} onChange={(bearing) => set({ exits: list(doc.exits, i, { bearing }) })} />
-              {armFields(x, (c) => set({ exits: list(doc.exits, i, c) }))}
+            <Group key={i} field={`exits.${i}`} first={!i} title={`Exit ${i + 1}`} summary={says(x)} onRemove={() => set({ exits: doc.exits.filter((_, j) => j !== i) })}>
+              {armFields(x, (c) => set({ exits: list(doc.exits, i, c) }), false,
+                <Num label="Angle °" value={x.bearing} min={-135} max={135} step={5} onChange={(bearing) => set({ exits: list(doc.exits, i, { bearing }) })} />)}
             </Group>
           ))}
           <p className="note">0° is straight ahead, −90° left, 90° right.</p>
-          <button type="button" className="btn add" disabled={doc.exits.length >= 5} onClick={() => set({ exits: [...doc.exits, { ...arm('Town', 'B4301', 'nonprimary'), bearing: 45 }] })}>Add exit</button>
+          <button type="button" className="btn add" disabled={doc.exits.length >= 5} onClick={() => { set({ exits: [...doc.exits, { ...arm('Town', 'B4301', 'nonprimary'), bearing: 45 }] }); toggle(`exits.${doc.exits.length}`); }}>Add exit</button>
         </>
       )}
 
@@ -136,7 +122,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
           <Select label="From a" value={doc.approach} options={APPROACH} onChange={(approach) => set({ approach })} />
           <SegRow label="Sides" value={doc.sideLegend} onChange={(sideLegend) => set({ sideLegend })} options={[['below', 'Below'], ['above', 'Above']]} />
           {(['left', 'ahead', 'right'] as const).map((k) => (
-            <Group key={k} field={`junction.${k}`} title={k}>
+            <Group key={k} field={`junction.${k}`} first={k === 'left'} title={k} summary={says(doc.junction[k])}>
               {armFields(doc.junction[k], (c) => set({ junction: { ...doc.junction, [k]: { ...doc.junction[k], ...c } } }))}
             </Group>
           ))}
@@ -146,16 +132,16 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
       {doc.type === 'stack' && (
         <>
           <h3>Directions</h3>
-          <Area field="junctionName" label="Junction" value={doc.junctionName} onChange={(junctionName) => set({ junctionName })} />
-          <Own {...loose('junctionName')} />
           {doc.rows.map((r, i) => (
-            <Group key={i} field={`rows.${i}`} title={`Direction ${i + 1}`} onRemove={() => set({ rows: doc.rows.filter((_, j) => j !== i) })}>
-              <Select label="Arrow" value={r.angle} onChange={(angle) => set({ rows: list(doc.rows, i, { angle }) })}
-                options={[[0, 'Ahead'], [-90, 'Left'], [90, 'Right'], [-45, 'Half left'], [45, 'Half right']]} />
-              {armFields(r, (c) => set({ rows: list(doc.rows, i, c) }))}
+            <Group key={i} field={`rows.${i}`} first={!i} title={`Direction ${i + 1}`} summary={says(r)} onRemove={() => set({ rows: doc.rows.filter((_, j) => j !== i) })}>
+              {armFields(r, (c) => set({ rows: list(doc.rows, i, c) }), false,
+                <Select label="Arrow" value={r.angle} onChange={(angle) => set({ rows: list(doc.rows, i, { angle }) })}
+                  options={[[0, 'Ahead'], [-90, 'Left'], [90, 'Right'], [-45, 'Half left'], [45, 'Half right']]} />)}
             </Group>
           ))}
-          <button type="button" className="btn add" disabled={doc.rows.length >= 3} onClick={() => set({ rows: [...doc.rows, { ...arm('Town', 'A40'), angle: 0 }] })}>Add direction</button>
+          <button type="button" className="btn add" disabled={doc.rows.length >= 3} onClick={() => { set({ rows: [...doc.rows, { ...arm('Town', 'A40'), angle: 0 }] }); toggle(`rows.${doc.rows.length}`); }}>Add direction</button>
+          <Area field="junctionName" label="Junction name" value={doc.junctionName} onChange={(junctionName) => set({ junctionName })} />
+          <Own {...loose('junctionName')} />
         </>
       )}
 
@@ -178,7 +164,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
           {doc.confirm.dests.map((d, i) => {
             const change = (c: Partial<typeof d>) => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.map((v, j) => (j === i ? { ...v, ...c } : v)) } });
             return (
-              <Group key={i} field={`confirm.dests.${i}`} title={`Place ${i + 1}`} onRemove={() => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.filter((_, j) => j !== i) } })}>
+              <Group key={i} field={`confirm.dests.${i}`} first={!i} title={`Place ${i + 1}`} summary={[d.name, d.miles].filter(Boolean).join(' · ')} onRemove={() => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.filter((_, j) => j !== i) } })}>
                 <Text label="Name" value={d.name} onChange={(name) => change({ name })} />
                 {bilingual && <Text label={altLabel} value={d.alt} onChange={(alt) => change({ alt })} />}
                 <Text label="Miles" value={d.miles} onChange={(miles) => change({ miles })} />
@@ -186,7 +172,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
               </Group>
             );
           })}
-          <button type="button" className="btn add" onClick={() => set({ confirm: { ...doc.confirm, dests: [...doc.confirm.dests, { name: 'Town', alt: '', miles: '5' }] } })}>Add place</button>
+          <button type="button" className="btn add" onClick={() => { set({ confirm: { ...doc.confirm, dests: [...doc.confirm.dests, { name: 'Town', alt: '', miles: '5' }] } }); toggle(`confirm.dests.${doc.confirm.dests.length}`); }}>Add place</button>
         </>
       )}
 
@@ -215,6 +201,29 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
           {bilingual && <Area label={altLabel} rows={4} value={doc.plate.alt} onChange={(alt) => set({ plate: { ...doc.plate, alt } })} />}
           <Own fonts={letterings} value={doc.plate.font} onChange={(font) => set({ plate: { ...doc.plate, font } })} />
           <p className="note">A blank line starts a second message.</p>
+        </>
+      )}
+
+      <h3>Sign settings</h3>
+      <div className="pad">
+        {doc.type !== 'motorway' && doc.type !== 'custom' && <Select label="Background" value={status} options={strict ? options(signStatuses(doc.type)) : ALL} onChange={setRoad} />}
+        <Select label="x-height" value={used.xh} onChange={(xh) => set({ xh })}
+          options={[[0, `${walking ? 'Usual' : 'Recommended'} (${xHeightFor({ ...used, status })?.want ?? 100} mm)`] as const, ...heights.map((v) => [v, `${v} mm`] as const)]} />
+        {!walking && <Num label="Speed mph" value={doc.speed} min={20} max={70} step={5} onChange={(speed) => set({ speed })} />}
+        {status === 'cycle' && <Check label="Tourist places only" checked={doc.brown} onChange={(brown) => set({ brown })} />}
+        <SegRow label="Lock" value={strict ? 'strict' : 'free'} onChange={(v) => setStrict(v === 'strict')}
+          options={[['strict', 'Strict'], ['free', 'Free edit']]} />
+        {strict && <p className="note">Free edit also gives each part its own choice of lettering.</p>}
+      </div>
+
+      {status === 'pedestrian' && (
+        <>
+          <h3>Pedestrian colours</h3>
+          <div className="pad">
+            <Select label="Background" value={doc.walking.bg} options={PALETTE.slice(1)} onChange={(bg) => set({ walking: { ...doc.walking, bg } })} />
+            <Select label="Lettering" value={doc.walking.fg} options={PALETTE.slice(1)} onChange={(fg) => set({ walking: { ...doc.walking, fg } })} />
+            <Check label="Border" checked={doc.walking.border} onChange={(border) => set({ walking: { ...doc.walking, border } })} />
+          </div>
         </>
       )}
 

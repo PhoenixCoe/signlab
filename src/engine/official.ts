@@ -166,7 +166,7 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
     parts.push({
       w: p.w * sw, h: p.h * sw,
       draw: (x, y) => {
-        ctx.tiles.push(...p.tiles.map((t) => ({ x: x + t.x * sw, y: y + t.y * sw, w: t.w * sw, h: t.h * sw })));
+        ctx.tiles.push(...p.tiles.map((t) => ({ x: x + t.x * sw, y: y + t.y * sw, w: t.w * sw, h: t.h * sw, field: 'official.plate' })));
         return [group(`translate(${num(x)} ${num(y)}) scale(${+sw.toFixed(6)})`, p.nodes)];
       },
     });

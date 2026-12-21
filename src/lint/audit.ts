@@ -80,6 +80,8 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : [];
   if (arms.some((a) => !armStatuses(status).includes(a.status))) add('fail', 'Violation: a panel this sign cannot carry', `On a ${route.toLowerCase()} sign the directions may be: ${armStatuses(status).map((v) => UK_SCHEMES[v].label).join(', ')}.`, 'TSRGD 2016 Sch 12 Part 8');
   if (arms.some((a) => a.route.trim() && !RULES[a.status].routes)) add('fail', 'Violation: route numbers are not allowed here', 'Parking, tourist, military and pedestrian legends carry no road numbers.', 'TSRGD 2016 Sch 12 Part 3 item 4');
+  const lettered = [...arms, ...(doc.type === 'confirm' ? doc.confirm.dests : []), ...(doc.type === 'motorway' ? [doc.motorway.arm] : []), ...(doc.type === 'plate' ? [doc.plate] : [])];
+  if (lettered.some((a) => a.font)) add('fail', 'Violation: an element has its own lettering', 'Every legend on the sign uses the alphabet its background calls for.', 'TSM Ch7 2.1.1');
   if (status === 'pedestrian' && contrast(doc.walking.bg, doc.walking.fg) < 3) add('fail', 'Violation: colours do not contrast', 'Pick a lighter or darker lettering colour.', rule.ref);
 
   if (o.font && o.font !== need) {

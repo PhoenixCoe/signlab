@@ -61,7 +61,7 @@ export function permit(doc: UkDoc): UkDoc {
   const xh = doc.xh ? Math.min(high, Math.max(low, doc.xh)) : 0;
   const fit = <T extends Arm>(a: T): T => {
     const own = armStatuses(status).includes(a.status) ? a.status : status;
-    return { ...a, status: own, route: RULES[own].routes ? a.route : '' };
+    return { ...a, status: own, route: RULES[own].routes ? a.route : '', font: undefined };
   };
   const { ahead, left, right } = doc.junction;
   return {
@@ -70,6 +70,9 @@ export function permit(doc: UkDoc): UkDoc {
     junction: { ahead: fit(ahead), left: fit(left), right: fit(right) },
     exits: doc.exits.map(fit),
     flag: fit(doc.flag),
+    motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, font: undefined } },
+    confirm: { ...doc.confirm, dests: doc.confirm.dests.map((d) => ({ ...d, font: undefined })) },
+    plate: { ...doc.plate, font: undefined },
   };
 }
 

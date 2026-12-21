@@ -1,21 +1,21 @@
 import { useId, type ReactNode } from 'react';
 
-export function Row({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+export function Row({ label, field, children }: { label: string; field?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
-    <div className="row">
+    <div className="row" data-field={field}>
       <label htmlFor={id}>{label}</label>
       {children(id)}
     </div>
   );
 }
 
-export function Text({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <Row label={label}>{(id) => <input id={id} className="field" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}</Row>;
+export function Text({ label, value, onChange, placeholder, field }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; field?: string }) {
+  return <Row label={label} field={field}>{(id) => <input id={id} className="field" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}</Row>;
 }
 
-export function Area({ label, value, onChange, rows = 2 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
-  return <Row label={label}>{(id) => <textarea id={id} className="field" rows={rows} dir="auto" value={value} onChange={(e) => onChange(e.target.value)} />}</Row>;
+export function Area({ label, value, onChange, rows = 2, field }: { label: string; value: string; onChange: (v: string) => void; rows?: number; field?: string }) {
+  return <Row label={label} field={field}>{(id) => <textarea id={id} className="field" rows={rows} dir="auto" value={value} onChange={(e) => onChange(e.target.value)} />}</Row>;
 }
 
 export function Num({ label, value, onChange, min, max, step = 1 }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number }) {
@@ -55,9 +55,9 @@ export function Check({ label, checked, onChange }: { label: string; checked: bo
   return <Row label={label}>{(id) => <input id={id} type="checkbox" className="check" checked={checked} onChange={(e) => onChange(e.target.checked)} />}</Row>;
 }
 
-export function Group({ title, onRemove, children }: { title: string; onRemove?: () => void; children: ReactNode }) {
+export function Group({ title, onRemove, field, children }: { title: string; onRemove?: () => void; field?: string; children: ReactNode }) {
   return (
-    <div className="group">
+    <div className="group" data-field={field}>
       <h4>
         <span>{title}</span>
         {onRemove && <button type="button" className="link" onClick={onRemove}>Remove</button>}

@@ -69,7 +69,7 @@ export function layoutCustom(d: CustomDoc): Scene & { missing: string[] } {
     y += gap(i);
     const x = d.align === 'centre' ? (W - r.set.w) / 2 : r.set.rtl ? W - b - side - r.set.w : b + side;
     nodes.push(...r.set.draw(x, y + r.set.ascent));
-    tiles.push({ x, y, w: r.set.w, h: r.set.ascent + r.set.descent });
+    tiles.push({ x, y, w: r.set.w, h: r.set.ascent + r.set.descent, field: `lines.${d.lines.indexOf(r.l)}` });
     y += r.set.ascent + r.set.descent;
   });
   return {

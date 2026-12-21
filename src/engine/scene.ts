@@ -5,7 +5,11 @@ export type Node =
   | { k: 'group'; tf?: string; nodes: Node[] }
   | { k: 'text'; x: number; y: number; size: number; text: string; fill: string; family: string; anchor: 'start' | 'middle' | 'end'; dir: 'ltr' | 'rtl'; weight: number };
 
-export interface Box { x: number; y: number; w: number; h: number; tag?: string }
+export interface Box {
+  x: number; y: number; w: number; h: number; tag?: string;
+  /** The editor field this part of the drawing comes from, so it can be clicked to change it. */
+  field?: string;
+}
 /** Something on a free design that can be picked up: its centre, size and turn. */
 export interface Handle { id: string; x: number; y: number; w: number; h: number; rot: number }
 export type Level = 'fail' | 'warn' | 'pass' | 'info';
@@ -21,6 +25,8 @@ export interface Scene {
   nodes: Node[];
   /** Lettering tiles, for the overlay and the overlap check. */
   tiles: Box[];
+  /** Parts that can be clicked but are not lettering, such as shields and arrows. */
+  picks?: Box[];
   handles?: Handle[];
   specs: [string, string][];
   issues: Issue[];

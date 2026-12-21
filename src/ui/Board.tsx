@@ -4,6 +4,7 @@ import { sceneToSvg } from '../engine/scene';
 import { num } from '../engine/geom';
 import { Canvas, type CanvasEdit } from './Canvas';
 import { Seg } from './controls';
+import { Parts } from './Parts';
 
 type View = 'dimensions' | 'tiles' | 'plain';
 
@@ -12,7 +13,14 @@ export const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encod
 
 export interface HistoryControls { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean }
 
-export function Board({ built, title, history, edit, names }: { built: Built; title: [string, string][]; history: HistoryControls; edit?: CanvasEdit; names?: (id: string) => string }) {
+interface Props {
+  built: Built; title: [string, string][]; history: HistoryControls;
+  edit?: CanvasEdit; names?: (id: string) => string;
+  /** For signs built by the rules: the field last clicked, and what a click does. */
+  part?: string; onPart?: (field: string) => void;
+}
+
+export function Board({ built, title, history, edit, names, part = '', onPart }: Props) {
   const [view, setView] = useState<View>('dimensions');
   const [zoom, setZoom] = useState(1);
   const [room, setRoom] = useState({ w: 640, h: 480 });
@@ -56,6 +64,7 @@ export function Board({ built, title, history, edit, names }: { built: Built; ti
           <div className="signbox" style={{ width }}>
             <img src={url} alt={title[0][1]} width={width} height={(width * built.h) / built.w} draggable={false} />
             {edit && names && view !== 'tiles' && <Canvas handles={built.handles ?? []} w={built.w} h={built.h} width={width} edit={edit} names={names} />}
+            {onPart && view !== 'tiles' && <Parts boxes={[...built.tiles, ...(built.picks ?? [])]} w={built.w} h={built.h} selected={part} onPick={onPart} />}
             {view === 'dimensions' && (
               <>
                 <div className="dim across"><span>{size(built.w)}</span></div>
@@ -64,6 +73,7 @@ export function Board({ built, title, history, edit, names }: { built: Built; ti
             )}
           </div>
         </div>
+        {onPart && <p className="hint">Click any part of the sign to change it.</p>}
         <dl className="titleblock">
           {title.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>

@@ -32,7 +32,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
           {doc.shields.map((s, i) => {
             const change = (c: Partial<typeof s>) => set({ shields: doc.shields.map((v, j) => (j === i ? { ...v, ...c } : v)) });
             return (
-              <Group key={i} title={`Shield ${i + 1}`} onRemove={() => set({ shields: doc.shields.filter((_, j) => j !== i) })}>
+              <Group key={i} field={`shields.${i}`} title={`Shield ${i + 1}`} onRemove={() => set({ shields: doc.shields.filter((_, j) => j !== i) })}>
                 <Select label="Kind" value={s.kind} options={KINDS} onChange={(kind) => change({ kind })} />
                 <Text label="Number" value={s.number} onChange={(number) => change({ number: number.slice(0, 4) })} />
                 <Select label="Direction" value={s.dir} options={CARDINALS} onChange={(dir) => change({ dir })} />
@@ -42,11 +42,14 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
           <button type="button" className="btn add" disabled={doc.shields.length >= 3} onClick={() => set({ shields: [...doc.shields, { kind: 'us', number: '40', dir: 'WEST' }] })}>Add shield</button>
           <h3>Legend</h3>
           <div className="pad">
-            <Area label="Places" rows={3} value={doc.dests} onChange={(dests) => set({ dests })} />
-            <Select<UsDoc['bottom']> label="Bottom" value={doc.bottom} onChange={(bottom) => set({ bottom })}
-              options={[['distance', 'Distance'], ['arrow', 'Arrow'], ['exitonly', 'Exit only panel'], ['none', 'Nothing']]} />
-            {doc.bottom === 'distance' && <Text label="Distance" value={doc.distance} onChange={(distance) => set({ distance })} />}
+            <Area field="dests" label="Places" rows={3} value={doc.dests} onChange={(dests) => set({ dests })} />
+            <div data-field="bottom">
+              <Select<UsDoc['bottom']> label="Bottom" value={doc.bottom} onChange={(bottom) => set({ bottom })}
+                options={[['distance', 'Distance'], ['arrow', 'Arrow'], ['exitonly', 'Exit only panel'], ['none', 'Nothing']]} />
+            </div>
+            {doc.bottom === 'distance' && <Text field="distance" label="Distance" value={doc.distance} onChange={(distance) => set({ distance })} />}
             {doc.bottom === 'arrow' && <Select label="Arrow" value={doc.arrow} options={ARROWS} onChange={(arrow) => set({ arrow })} />}
+            <div data-field="exit">
             <Check label="Exit plaque" checked={doc.exit.on} onChange={(on) => set({ exit: { ...doc.exit, on } })} />
             {doc.exit.on && (
               <>
@@ -54,6 +57,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
                 <SegRow label="Side" value={doc.exit.side} onChange={(side) => set({ exit: { ...doc.exit, side } })} options={[['right', 'Right'], ['left', 'Left']]} />
               </>
             )}
+            </div>
           </div>
         </>
       )}
@@ -64,7 +68,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
           {doc.lines.map((l, i) => {
             const change = (c: Partial<typeof l>) => set({ lines: doc.lines.map((v, j) => (j === i ? { ...v, ...c } : v)) });
             return (
-              <Group key={i} title={`Line ${i + 1}`} onRemove={() => set({ lines: doc.lines.filter((_, j) => j !== i) })}>
+              <Group key={i} field={`lines.${i}`} title={`Line ${i + 1}`} onRemove={() => set({ lines: doc.lines.filter((_, j) => j !== i) })}>
                 <Text label="Name" value={l.name} onChange={(name) => change({ name })} />
                 <Text label="Miles" value={l.distance} onChange={(distance) => change({ distance })} />
                 <Select label="Arrow" value={l.arrow} options={[['left', 'Left'], ['up', 'Ahead'], ['right', 'Right']]} onChange={(arrow) => change({ arrow })} />
@@ -78,7 +82,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
       {doc.type === 'street' && (
         <>
           <h3>Street</h3>
-          <div className="pad">
+          <div className="pad" data-field="street">
             <Text label="Name" value={doc.street.name} onChange={(name) => set({ street: { ...doc.street, name } })} />
             <Text label="Suffix" value={doc.street.suffix} onChange={(suffix) => set({ street: { ...doc.street, suffix } })} />
             <Text label="Block" value={doc.street.block} onChange={(block) => set({ street: { ...doc.street, block } })} />
@@ -89,7 +93,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
       {doc.type === 'marker' && (
         <>
           <h3>Marker</h3>
-          <div className="pad">
+          <div className="pad" data-field="marker">
             <Select label="Kind" value={doc.marker.kind} options={KINDS} onChange={(kind) => set({ marker: { ...doc.marker, kind } })} />
             <Text label="Number" value={doc.marker.number} onChange={(number) => set({ marker: { ...doc.marker, number: number.slice(0, 4) } })} />
             <Select label="Direction" value={doc.marker.dir} options={CARDINALS} onChange={(dir) => set({ marker: { ...doc.marker, dir } })} />
@@ -101,7 +105,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
       {doc.type === 'speed' && (
         <>
           <h3>Speed limit</h3>
-          <div className="pad">
+          <div className="pad" data-field="speed">
             <Text label="Limit" value={doc.speed.value} onChange={(value) => set({ speed: { ...doc.speed, value: value.replace(/\D/g, '').slice(0, 3) } })} />
             <Select label="Size" value={doc.speed.size} onChange={(size) => set({ speed: { ...doc.speed, size } })}
               options={Object.entries(SPEED_SIZES).map(([k, v]) => [k, `${k.replace('x', ' × ')} in: ${v}`] as const)} />
@@ -112,7 +116,7 @@ export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c:
       {(doc.type === 'regulatory' || doc.type === 'warning') && (
         <>
           <h3>Message</h3>
-          <div className="pad">
+          <div className="pad" data-field="word">
             <Area label="Words" rows={4} value={doc.word.text} onChange={(text) => set({ word: { ...doc.word, text } })} />
             <Select label="Size" value={doc.word.size} options={[24, 30, 36, 48].map((v) => [v, `${v} in`] as const)} onChange={(size) => set({ word: { ...doc.word, size } })} />
           </div>

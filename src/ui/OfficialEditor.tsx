@@ -62,7 +62,7 @@ export function OfficialEditor({ doc, set, strict, setStrict }: { doc: UkDoc; se
       </div>
 
       {(permittedPlates(sign) > 0 || extras.length > 0 || !strict) && <h3>Plate underneath</h3>}
-      <div className="pad">
+      <div className="pad" data-field="official.plate">
         {round && combos.length > 0 && (
           <Select label="It says" value={o.circle} options={[['', 'No plate'] as const, ...combos.map((c) => [c.join(','), comboLabel(c)] as const)]} onChange={(circle) => change({ circle })} />
         )}

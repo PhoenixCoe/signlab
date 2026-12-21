@@ -3,7 +3,8 @@
  * All lengths are in stroke widths (a quarter of the x-height). Section numbers refer to Chapter 7.
  */
 import { UK, UK_SCHEMES, type Scheme, type UkStatus } from './colors';
-import { run } from './fonts';
+import { run, atlasFor, type FontId } from './fonts';
+import { SHIPPED_IDS } from './builtin';
 import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
@@ -47,7 +48,7 @@ export const wordSw = (doc: UkDoc) => doc.override.wordSw ?? 2.5;
 const DARK: string[] = [UK.green.hex, UK.blue.hex, UK.brown.hex, UK.red.hex, UK.black.hex];
 export const isDark = (hex: string) => DARK.includes(hex.toUpperCase());
 
-export interface Piece { text: string; fill: string; patch?: UkStatus; size?: number; second?: boolean }
+export interface Piece { text: string; fill: string; patch?: UkStatus; size?: number; second?: boolean; font?: string }
 export interface Line {
   w: number;
   /** Height of the line: the tile, plus a patch or a tall script where present. */
@@ -57,11 +58,14 @@ export interface Line {
   draw: (x: number, top: number) => Drawn;
 }
 
-/** Text as tile groups in the Transport alphabet. */
-function setText(ctx: Ctx, font: Scheme['font'], text: string, size: number, fill: string) {
+const isAtlas = (key: string): key is FontId => (SHIPPED_IDS as string[]).includes(key);
+
+/** Text as tile groups in the Transport alphabet, or another drawn alphabet matched to its capital height. */
+function setText(ctx: Ctx, font: FontId, text: string, size: number, fill: string) {
   const segs = segments(text, wordSw(ctx.doc));
+  const k = (size * 5.6) / (font.startsWith('transport') ? 560 : atlasFor(font).cap);
   const runs = segs.map((s) => {
-    const r = run(font, s.t, size / 100, fill);
+    const r = run(font, s.t, k, fill);
     r.missing.forEach((c) => ctx.missing.add(c));
     return { r, gap: s.gap * size };
   });
@@ -94,7 +98,9 @@ export function line(ctx: Ctx, font: Scheme['font'], pieces: Piece[]): Line {
   const parts = pieces.filter((p) => p.text.trim()).map((p) => {
     const size = p.size ?? 1;
     const patch = p.patch ? scheme(p.patch, ctx.doc) : null;
-    const t = (p.second && ctx.doc.second.font ? setShaped(ctx, ctx.doc.second.font, p.text, size, p.fill) : null)
+    // A lettering of the user's own: for this element, or for the whole second language.
+    const own = p.font || (p.second ? ctx.doc.second.font : '');
+    const t = (!own ? null : isAtlas(own) ? setText(ctx, own, p.text, size, p.fill) : setShaped(ctx, own, p.text, size, p.fill))
       ?? setText(ctx, patch ? patch.font : font, p.text, size, p.fill);
     return { ...p, t, size, scheme: patch };
   });
@@ -192,7 +198,7 @@ export function secondFill(doc: UkDoc, s: Scheme): string {
  * The lines of one or more destination names, each with its second-language form.
  * A "|" inside a name breaks it over two lines; those lines are centred and the blocks ranged left (16.2.2).
  */
-export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], tail?: Piece): Row[] {
+export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], tail?: Piece, font?: string): Row[] {
   const { doc } = ctx;
   const own = doc.lang === 'other';
   const secondFirst = doc.lang === 'cy' || doc.lang === 'gd' || (own && doc.second.order === 'above');
@@ -202,7 +208,7 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
     const alt = doc.lang !== 'en' && alts[i] && alts[i] !== name ? alts[i] : '';
     const language = (text: string, second: boolean): Row[] => {
       const lines = text.split('|').map((v) => v.trim()).filter(Boolean)
-        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second }]));
+        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font }]));
       const w = Math.max(0, ...lines.map((l) => l.w));
       return lines.map((l) => ({ line: l, gap: 0, dx: (w - l.w) / 2, w }));
     };
@@ -212,7 +218,7 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
     if (!pair.length) return;
     if (tail && i === names.length - 1) {
       const last = pair[pair.length - 1];
-      const joined = line(ctx, s.font, [{ text: name, fill: s.fg }, tail]);
+      const joined = line(ctx, s.font, [{ text: name, fill: s.fg, font }, tail]);
       pair[pair.length - 1] = { ...last, line: joined, w: joined.w, dx: 0 };
     }
     // 16.2.3: 4 sw between Welsh pairs or names; 15.5 g: 2 sw between Gaelic pairs (3 with an accented capital).
@@ -310,11 +316,11 @@ export function block(ctx: Ctx, a: Arm, facing: Facing = 0): Block {
   const alts = doc.lang === 'en' ? [] : split(a.alt);
   const bare = cycle ? '' : normaliseRoutes(a.route.trim());
   const route = bare ? (a.bracket ? `(${bare})` : bare) : '';
-  const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined } : null;
+  const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined, font: a.font } : null;
   const bilingual = alts.some((v, i) => v && v !== names[i]);
   const inline = !!routePiece && names.length === 1 && !bilingual && !names[0].includes('|');
 
-  const rows = nameRows(ctx, s, names, alts, inline ? routePiece! : undefined);
+  const rows = nameRows(ctx, s, names, alts, inline ? routePiece! : undefined, a.font);
   if (routePiece && !inline) {
     const before = rows[rows.length - 1]?.line.text ?? '';
     // Fig 3-16: butted; 0.5 below the line above for a bracketed number or a patch (1 under a descender).

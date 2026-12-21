@@ -137,6 +137,23 @@ export function App() {
     },
   };
 
+  // Clicking part of a rules-built sign brings up its box in the panel and puts the cursor in it.
+  const [part, setPart] = useState('');
+  const panel = useRef<HTMLElement>(null);
+  const pickPart = (field: string) => {
+    setPart(field);
+    const at = panel.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+    if (!at) return;
+    // Wording first: that is what people click a sign to change.
+    const input = ['textarea', 'input:not([type])', 'input, select'].map((q) => at.querySelector<HTMLElement>(q)).find(Boolean);
+    input?.focus({ preventScroll: true });
+    at.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    at.classList.remove('flash');
+    void at.offsetWidth; // restarts the highlight when the same part is clicked again
+    at.classList.add('flash');
+  };
+  useEffect(() => { setPart(''); }, [type, country]);
+
   const setType = (t: string) => (country === 'uk' ? setUk({ type: t as UkType }) : setUs({ type: t as UsType }));
 
   const scripts = [
@@ -183,7 +200,7 @@ export function App() {
 
       {tab === 'design' && (
         <main className="work">
-          <aside className="side left" aria-label="Sign settings">
+          <aside className="side left" aria-label="Sign settings" ref={panel}>
             <div className="pad">
               <Select label="Type" value={type} options={SIGN_TYPES[country]} onChange={setType} />
             </div>
@@ -197,7 +214,8 @@ export function App() {
             <button type="button" className="btn add" onClick={() => { setDoc(() => ({ ...defaultDoc(), country })); setStrict(true); }}>Start again</button>
           </aside>
           <Board built={built} title={title} history={{ undo, redo, canUndo, canRedo }}
-            edit={type === 'free' ? edit : undefined} names={(id) => itemName(doc.free.items.find((i) => i.id === id))} />
+            edit={type === 'free' ? edit : undefined} names={(id) => itemName(doc.free.items.find((i) => i.id === id))}
+            part={part} onPart={type === 'free' ? undefined : pickPart} />
           <RulePanel issues={issues} built={built} country={type === 'custom' ? (doc.custom.scheme.startsWith('us') ? 'us' : 'uk') : country} />
         </main>
       )}

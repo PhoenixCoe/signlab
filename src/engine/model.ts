@@ -5,6 +5,8 @@ export interface Arm {
   names: string; alt: string; route: string; status: UkStatus; bracket: boolean;
   /** Cycle route numbers sit on a red patch (national) or a blue one (regional). */
   network?: 'national' | 'regional';
+  /** Lettering of this direction only; the standard one when empty. Not allowed under the strict lock. */
+  font?: string;
 }
 export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = '', bracket = false): Arm => ({ names, route, status, alt, bracket });
 
@@ -72,9 +74,9 @@ export interface UkDoc {
   approach: UkStatus;
   sideLegend: 'below' | 'above';
   flag: Arm & { dir: 'left' | 'right'; distance: string };
-  confirm: { route: string; dests: { name: string; alt: string; miles: string }[] };
+  confirm: { route: string; dests: { name: string; alt: string; miles: string; font?: string }[] };
   motorway: { junction: string; arm: Arm; distance: string; arrow: 'left' | 'right' };
-  plate: { lines: string; alt: string };
+  plate: { lines: string; alt: string; font?: string };
   official: OfficialDoc;
   /** Pedestrian signs may use any contrasting colours and may leave off the border. */
   walking: { bg: string; fg: string; border: boolean };

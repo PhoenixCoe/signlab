@@ -26,7 +26,7 @@ export const LETTERS = {
 } satisfies Record<string, Record<string, Record<Interchange, number>>>;
 
 export interface UsFacts { capHeight: number; minCap: number; shrunk?: string; overflow?: boolean }
-interface Out { w: number; h: number; nodes: Node[]; tiles: Box[]; facts: UsFacts; border: number; radius: number; bg: string; fg: string; series: FontId }
+interface Out { w: number; h: number; nodes: Node[]; tiles: Box[]; picks?: Box[]; facts: UsFacts; border: number; radius: number; bg: string; fg: string; series: FontId }
 
 const missing = new Set<string>();
 const text = (font: FontId, s: string, cap: number, fill: string, space = cap) => {
@@ -34,6 +34,9 @@ const text = (font: FontId, s: string, cap: number, fill: string, space = cap) =
   r.missing.forEach((c) => missing.add(c));
   return { ...r, cap, at: (x: number, baseline: number, tiles?: Box[]) => { tiles?.push({ x, y: baseline - cap, w: r.w, h: cap }); return r.draw(x, baseline); } };
 };
+
+/** Notes which editor field the lettering added since `start` comes from. */
+const mark = (tiles: Box[], start: number, field: string) => { for (let i = start; i < tiles.length; i++) tiles[i] = { ...tiles[i], field }; };
 
 const up = (v: number, step: number) => Math.ceil(v / step - 1e-6) * step;
 const corner = (w: number, h: number) => Math.min(12, Math.round((Math.min(w, h) / 8) * 2) / 2);
@@ -112,7 +115,7 @@ function guide(doc: UsDoc): Out {
   const big = doc.interchange === 'majorA' || doc.interchange === 'majorB';
   const shieldH = big ? 48 : 36;
   const cardCap = T.cardinal[doc.interchange] * scale;
-  const row = doc.shields.filter((s) => s.number.trim()).map((s) => ({ s: shield(s.kind, s.number.trim(), shieldH), c: s.dir ? cardinal(doc.series, s.dir, cardCap, fg) : null }));
+  const row = doc.shields.filter((s) => s.number.trim()).map((s) => ({ s: shield(s.kind, s.number.trim(), shieldH), c: s.dir ? cardinal(doc.series, s.dir, cardCap, fg) : null, field: `shields.${doc.shields.indexOf(s)}` }));
   const rowW = row.reduce((a, r, i) => a + r.s.w + (r.c ? 12 + r.c.w : 0) + (i ? 18 : 0), 0);
   const num_ = T.distance[doc.interchange] * scale, word = T.words[doc.interchange] * scale;
 
@@ -131,24 +134,29 @@ function guide(doc: UsDoc): Out {
   const contentW = Math.max(rowW, ...names.map((n) => n.w), distW + 0, ar ? ar.w + cap : 0, ex ? ex[0].w + ex[1].w + cap * 2.5 : 0, 48);
 
   // Vertical stack: interline space is 3/4 of the average capital height of the two lines.
-  type Block = { h: number; cap: number; draw: (y: number, W: number, out: { nodes: Node[]; tiles: Box[] }) => void };
+  type Block = { h: number; cap: number; draw: (y: number, W: number, out: { nodes: Node[]; tiles: Box[]; picks: Box[] }) => void };
   const blocks: Block[] = [];
   if (row.length) blocks.push({ h: shieldH, cap, draw: (y, W, o) => {
     let x = (W - rowW) / 2;
     row.forEach((r) => {
+      o.picks.push({ x, y, w: r.s.w, h: shieldH, field: r.field });
       o.nodes.push(move(x, y, r.s.nodes)); x += r.s.w;
+      const start = o.tiles.length;
       if (r.c) { x += 12; o.nodes.push(...r.c.at(x, y + shieldH / 2 + r.c.cap / 2, o.tiles)); x += r.c.w; }
+      mark(o.tiles, start, r.field);
       x += 18;
     });
   } });
-  names.forEach((n) => blocks.push({ h: cap, cap, draw: (y, W, o) => o.nodes.push(n.at((W - n.w) / 2, y + cap, o.tiles)) }));
+  names.forEach((n) => blocks.push({ h: cap, cap, draw: (y, W, o) => { o.nodes.push(n.at((W - n.w) / 2, y + cap, o.tiles)); mark(o.tiles, o.tiles.length - 1, 'dests'); } }));
   if (dv) blocks.push({ h: num_, cap: num_, draw: (y, W, o) => {
-    const x = (W - distW) / 2;
+    const x = (W - distW) / 2, start = o.tiles.length;
     o.nodes.push(dv.at(x, y + num_, o.tiles));
     if (du) o.nodes.push(du.at(x + dv.w + word, y + num_, o.tiles));
+    mark(o.tiles, start, 'distance');
   } });
   if (ar) blocks.push({ h: ar.h, cap, draw: (y, W, o) => {
     const cx = doc.arrow === 'up-left' || doc.arrow === 'left' ? side + ar.w / 2 : W - side - ar.w / 2;
+    o.picks.push({ x: cx - ar.w / 2, y, w: ar.w, h: ar.h, field: 'bottom' });
     o.nodes.push(guideArrow(cx, y + ar.h / 2, arrowLen, doc.arrow, fg));
   } });
 
@@ -162,7 +170,7 @@ function guide(doc: UsDoc): Out {
   border = guideBorder(rawW + 4, rawH + 4);
   const W = up(rawW + 2 * border, 6), H = up(rawH + 2 * border, 6);
   const r = corner(W, H);
-  const out = { nodes: darkPanel(W, H, bg, border, r), tiles: [] as Box[] };
+  const out = { nodes: darkPanel(W, H, bg, border, r), tiles: [] as Box[], picks: [] as Box[] };
   const spare = H - (rawH + 2 * border);
   let y = border + top + spare / 2;
   blocks.forEach((b, i) => { y += gap(i); b.draw(y, W, out); y += b.h; });
@@ -176,9 +184,11 @@ function guide(doc: UsDoc): Out {
     out.nodes.push(ex[0].at(x, base, out.tiles)); x += ex[0].w + word;
     out.nodes.push(guideArrow(x + al / 3, py + panelH / 2, al, 'down', US.black.hex)); x += al * 0.67 + word;
     out.nodes.push(ex[1].at(x, base, out.tiles));
+    out.picks.push({ x: border, y: py, w: W - 2 * border, h: panelH, field: 'bottom' });
+    mark(out.tiles, out.tiles.length - 2, 'bottom');
   }
 
-  let w = W, h = H, nodes = out.nodes, tiles = out.tiles;
+  let w = W, h = H, nodes = out.nodes, tiles = out.tiles, picks = out.picks;
   if (doc.exit.on && doc.exit.number.trim()) {
     const p = exitPlaque(doc);
     const pw = p.w, ph = p.h;
@@ -187,9 +197,10 @@ function guide(doc: UsDoc): Out {
     const sx = (w - W) / 2;
     h = H + ph;
     nodes = [move(px, 0, p.nodes), move(sx, ph, out.nodes)];
-    tiles = [...p.tiles.map((t) => ({ ...t, x: t.x + px })), ...out.tiles.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
+    tiles = [...p.tiles.map((t) => ({ ...t, x: t.x + px, field: 'exit' })), ...out.tiles.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
+    picks = [{ x: px, y: 0, w: pw, h: ph, field: 'exit' }, ...out.picks.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
   }
-  return { w, h, nodes, tiles, facts: { capHeight: cap, minCap }, border, radius: r, bg, fg, series: doc.series };
+  return { w, h, nodes, tiles, picks, facts: { capHeight: cap, minCap }, border, radius: r, bg, fg, series: doc.series };
 }
 
 /** Exit number plaque (E1-5P family): 30 in tall, 54 in with a LEFT panel. */
@@ -226,8 +237,10 @@ function conventional(doc: UsDoc): Out {
   const r = 1.5;
   const nodes: Node[] = [path(rrect(0, 0, W, H, r), US.white.hex)];
   const tiles: Box[] = [];
+  const picks: Box[] = [];
   rows.forEach((row, i) => {
     const y = i * (field + edge);
+    picks.push({ x: edge, y: y + edge, w: W - 2 * edge, h: field - 2 * edge, field: `lines.${doc.lines.indexOf(row.l)}` });
     nodes.push(path(rrect(edge, y + edge, W - 2 * edge, field - 2 * edge, r - edge), bg));
     const base = y + field / 2 + cap / 2, cy = y + field / 2;
     const rightArrow = row.l.arrow === 'right';
@@ -242,7 +255,7 @@ function conventional(doc: UsDoc): Out {
       if (row.d) nodes.push(row.d.at(W - margin - row.d.w, base, tiles));
     }
   });
-  return { w: W, h: H, nodes, tiles, facts: { capHeight: cap, minCap: 6 }, border: edge, radius: r, bg, fg, series: 'fhwa-d' };
+  return { w: W, h: H, nodes, tiles, picks, facts: { capHeight: cap, minCap: 6 }, border: edge, radius: r, bg, fg, series: 'fhwa-d' };
 }
 
 /* ───────────── street name sign (D3-1) ───────────── */
@@ -389,9 +402,11 @@ export function layoutUs(doc: UsDoc): Scene & { missing: string[]; facts: UsFact
   missing.clear();
   const type = doc.type === 'custom' || doc.type === 'free' ? 'guide' : doc.type;
   const o = LAYOUTS[type](doc);
+  const only = { street: 'street', marker: 'marker', speed: 'speed', regulatory: 'word', warning: 'word' }[type as string];
+  const picks = only ? [{ x: 0, y: 0, w: o.w, h: o.h, field: only }] : o.picks ?? [];
   const mm = (v: number) => Math.round(v * 25.4);
   return {
-    w: o.w, h: o.h, unitMm: 25.4, unit: 'in', nodes: o.nodes, tiles: o.tiles, issues: [], missing: [...missing], facts: o.facts,
+    w: o.w, h: o.h, unitMm: 25.4, unit: 'in', nodes: o.nodes, tiles: o.tiles, picks, issues: [], missing: [...missing], facts: o.facts,
     specs: [
       ['Width', `${num(Math.round(o.w * 100) / 100)} in (${mm(o.w)} mm)`],
       ['Height', `${num(Math.round(o.h * 100) / 100)} in (${mm(o.h)} mm)`],

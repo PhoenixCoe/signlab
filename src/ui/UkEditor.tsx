@@ -115,7 +115,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
           <Select label="From a" value={doc.approach} options={APPROACH} onChange={(approach) => set({ approach })} />
           <SegRow label="Sides" value={doc.sideLegend} onChange={(sideLegend) => set({ sideLegend })} options={[['below', 'Below'], ['above', 'Above']]} />
           {doc.exits.map((x, i) => (
-            <Group key={i} title={`Exit ${i + 1}`} onRemove={() => set({ exits: doc.exits.filter((_, j) => j !== i) })}>
+            <Group key={i} field={`exits.${i}`} title={`Exit ${i + 1}`} onRemove={() => set({ exits: doc.exits.filter((_, j) => j !== i) })}>
               <Num label="Angle °" value={x.bearing} min={-135} max={135} step={5} onChange={(bearing) => set({ exits: list(doc.exits, i, { bearing }) })} />
               {armFields(x, (c) => set({ exits: list(doc.exits, i, c) }))}
             </Group>
@@ -131,7 +131,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
           <Select label="From a" value={doc.approach} options={APPROACH} onChange={(approach) => set({ approach })} />
           <SegRow label="Sides" value={doc.sideLegend} onChange={(sideLegend) => set({ sideLegend })} options={[['below', 'Below'], ['above', 'Above']]} />
           {(['left', 'ahead', 'right'] as const).map((k) => (
-            <Group key={k} title={k}>
+            <Group key={k} field={`junction.${k}`} title={k}>
               {armFields(doc.junction[k], (c) => set({ junction: { ...doc.junction, [k]: { ...doc.junction[k], ...c } } }))}
             </Group>
           ))}
@@ -141,9 +141,9 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
       {doc.type === 'stack' && (
         <>
           <h3>Directions</h3>
-          <Area label="Junction" value={doc.junctionName} onChange={(junctionName) => set({ junctionName })} />
+          <Area field="junctionName" label="Junction" value={doc.junctionName} onChange={(junctionName) => set({ junctionName })} />
           {doc.rows.map((r, i) => (
-            <Group key={i} title={`Direction ${i + 1}`} onRemove={() => set({ rows: doc.rows.filter((_, j) => j !== i) })}>
+            <Group key={i} field={`rows.${i}`} title={`Direction ${i + 1}`} onRemove={() => set({ rows: doc.rows.filter((_, j) => j !== i) })}>
               <Select label="Arrow" value={r.angle} onChange={(angle) => set({ rows: list(doc.rows, i, { angle }) })}
                 options={[[0, 'Ahead'], [-90, 'Left'], [90, 'Right'], [-45, 'Half left'], [45, 'Half right']]} />
               {armFields(r, (c) => set({ rows: list(doc.rows, i, c) }))}
@@ -156,20 +156,22 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
       {doc.type === 'flag' && (
         <>
           <h3>Destination</h3>
+          <div data-field="flag">
           <SegRow label="Points" value={doc.flag.dir} onChange={(dir) => set({ flag: { ...doc.flag, dir } })} options={[['left', 'Left'], ['right', 'Right']]} />
           <Text label="Distance" value={doc.flag.distance} placeholder="½ m" onChange={(distance) => set({ flag: { ...doc.flag, distance } })} />
           {armFields(doc.flag, (c) => set({ flag: { ...doc.flag, ...c } }), true)}
+          </div>
         </>
       )}
 
       {doc.type === 'confirm' && (
         <>
           <h3>Distances</h3>
-          <Text label="This road" value={doc.confirm.route} onChange={(route) => set({ confirm: { ...doc.confirm, route } })} />
+          <Text field="confirm.route" label="This road" value={doc.confirm.route} onChange={(route) => set({ confirm: { ...doc.confirm, route } })} />
           {doc.confirm.dests.map((d, i) => {
             const change = (c: Partial<typeof d>) => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.map((v, j) => (j === i ? { ...v, ...c } : v)) } });
             return (
-              <Group key={i} title={`Place ${i + 1}`} onRemove={() => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.filter((_, j) => j !== i) } })}>
+              <Group key={i} field={`confirm.dests.${i}`} title={`Place ${i + 1}`} onRemove={() => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.filter((_, j) => j !== i) } })}>
                 <Text label="Name" value={d.name} onChange={(name) => change({ name })} />
                 {bilingual && <Text label={altLabel} value={d.alt} onChange={(alt) => change({ alt })} />}
                 <Text label="Miles" value={d.miles} onChange={(miles) => change({ miles })} />
@@ -183,10 +185,10 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
       {doc.type === 'motorway' && (
         <>
           <h3>Junction</h3>
-          <Text label="Number" value={doc.motorway.junction} onChange={(junction) => set({ motorway: { ...doc.motorway, junction } })} />
-          <Text label="Miles" value={doc.motorway.distance} onChange={(distance) => set({ motorway: { ...doc.motorway, distance } })} />
+          <Text field="motorway.junction" label="Number" value={doc.motorway.junction} onChange={(junction) => set({ motorway: { ...doc.motorway, junction } })} />
+          <Text field="motorway.distance" label="Miles" value={doc.motorway.distance} onChange={(distance) => set({ motorway: { ...doc.motorway, distance } })} />
           <SegRow label="Exit side" value={doc.motorway.arrow} onChange={(arrow) => set({ motorway: { ...doc.motorway, arrow } })} options={[['left', 'Left'], ['right', 'Right']]} />
-          <Group title="Leads to">
+          <Group field="motorway.arm" title="Leads to">
             <Area label="Names" value={doc.motorway.arm.names} onChange={(names) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, names } } })} />
             {bilingual && <Area label={altLabel} value={doc.motorway.arm.alt} onChange={(alt) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, alt } } })} />}
             <Text label="Route" value={doc.motorway.arm.route} onChange={(route) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, route } } })} />
@@ -198,7 +200,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
       {doc.type === 'plate' && (
         <>
           <h3>Message</h3>
-          <Area label="Text" rows={4} value={doc.plate.lines} onChange={(lines) => set({ plate: { ...doc.plate, lines } })} />
+          <Area field="plate" label="Text" rows={4} value={doc.plate.lines} onChange={(lines) => set({ plate: { ...doc.plate, lines } })} />
           {bilingual && <Area label={altLabel} rows={4} value={doc.plate.alt} onChange={(alt) => set({ plate: { ...doc.plate, alt } })} />}
           <p className="note">A blank line starts a second message.</p>
         </>

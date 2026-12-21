@@ -15,7 +15,7 @@ export function CustomEditor({ doc, set, fontOptions }: { doc: CustomDoc; set: (
       </div>
       <h3>Lines</h3>
       {doc.lines.map((l, i) => (
-        <Group key={i} title={`Line ${i + 1}`} onRemove={() => set({ lines: doc.lines.filter((_, j) => j !== i) })}>
+        <Group key={i} field={`lines.${i}`} title={`Line ${i + 1}`} onRemove={() => set({ lines: doc.lines.filter((_, j) => j !== i) })}>
           <Area label="Text" rows={1} value={l.text} onChange={(text) => change(i, { text })} />
           <Select label="Lettering" value={l.font} options={fontOptions} onChange={(font) => change(i, { font })} />
           <Num label="Size" value={l.size} min={0.4} max={2} step={0.1} onChange={(size) => change(i, { size })} />

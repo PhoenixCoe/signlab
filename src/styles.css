@@ -130,6 +130,16 @@
   .signs span { font-size: 14px; margin: 6px 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .find { max-width: 560px; min-height: 42px; font-size: 19px; padding: 4px 12px; }
 
+  .parts { position: absolute; inset: 0; pointer-events: none; }
+  .part { position: absolute; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; }
+  .part:hover { outline: 1.5px dashed #d0007a; outline-offset: 2px; }
+  .part[aria-pressed="true"] { outline: 2px solid #d0007a; outline-offset: 2px; }
+  .part:focus-visible { outline: 3px solid #d0007a; outline-offset: 2px; }
+  .hint { margin: 0; padding: 5px 10px; font-size: 14px; border-top: 2px solid var(--color-ink); }
+  [data-field].flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0%, 45% { background-color: #f3e3b4; } 100% { background-color: transparent; } }
+  @media (prefers-reduced-motion: reduce) { [data-field].flash { animation-duration: .01s; animation-delay: 1.4s; } }
+
   .canvas { position: absolute; inset: 0; touch-action: none; }
   .handle { position: absolute; cursor: move; }
   .handle:hover { outline: 1.5px dashed #d0007a; }

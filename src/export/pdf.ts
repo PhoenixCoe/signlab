@@ -21,20 +21,24 @@ function fillOp(hex: string, colour: PdfColour): string {
 }
 
 function draw(n: Node, m: M, colour: PdfColour, out: string[]) {
-  if (n.k === 'text') return;
+  if (n.k === 'text' || n.k === 'raw') return;
   const t = mul(m, parseTransform(n.tf));
   if (n.k === 'group') { n.nodes.forEach((c) => draw(c, t, colour, out)); return; }
-  if (!n.fill || n.fill === 'none') return;
+  const filled = !!n.fill && n.fill !== 'none';
+  if (!filled && !n.stroke) return;
   const P = (x: number, y: number) => `${f(t[0] * x + t[2] * y + t[4])} ${f(t[1] * x + t[3] * y + t[5])}`;
   const ops = parsePath(n.d).map((s) => (s[0] === 'Z' ? 'h' : s[0] === 'M' ? `${P(s[1], s[2])} m` : s[0] === 'L' ? `${P(s[1], s[2])} l`
     : `${P(s[1], s[2])} ${P(s[3], s[4])} ${P(s[5], s[6])} c`));
   if (!ops.length) return;
-  // An outline sits behind its fill, so half of it shows outside the shape.
-  if (n.stroke && n.sw) {
+  const line = () => {
+    if (!n.stroke || !n.sw) return;
     const width = n.sw * Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2]));
-    out.push(fillOp(n.stroke, colour).replace(/ rg$/, ' RG').replace(/ k$/, ' K'), `${f(width)} w 1 j 1 J`, ...ops, 'S');
-  }
-  out.push(fillOp(n.fill, colour), ...ops, n.rule === 'evenodd' ? 'f*' : 'f');
+    out.push(fillOp(n.stroke, colour).replace(/ rg$/, ' RG').replace(/ k$/, ' K'), `${f(width)} w ${n.under ? '1 j 1 J' : '0 j 0 J'}`, ...ops, 'S');
+  };
+  // A stroke round lettering sits behind it, so half of it shows outside each letter.
+  if (n.under) line();
+  if (filled) out.push(fillOp(n.fill, colour), ...ops, n.rule === 'evenodd' ? 'f*' : 'f');
+  if (!n.under) line();
 }
 
 /** PDF's largest page without extensions, in points. */

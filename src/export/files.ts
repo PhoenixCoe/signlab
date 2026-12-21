@@ -3,6 +3,7 @@ import { UK, US } from '../engine/colors';
 import type { Built } from '../engine/layout';
 import type { Doc } from '../engine/model';
 import { officialFor } from '../engine/official';
+import { entryById } from '../engine/picture';
 import { nodeToSvg, sceneToSvg, type Issue, type Scene } from '../engine/scene';
 
 export type Format = 'svg' | 'png' | 'jpeg' | 'pdf' | 'json';
@@ -13,7 +14,7 @@ export const cleanName = (name: string) =>
   name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.(svg|png|jpe?g|pdf|json)$/i, '').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 120) || 'sign';
 
 export const defaultName = (doc: Doc, scene: Scene, failed: boolean) => {
-  const type = doc.country !== 'uk' ? doc.us.type : doc.uk.type === 'official' ? officialFor(doc.uk.official).code : doc.uk.type;
+  const type = doc.picture ? entryById(doc.picture.id)?.[3] ?? 'sign' : doc.country !== 'uk' ? doc.us.type : doc.uk.type === 'official' ? officialFor(doc.uk.official).code : doc.uk.type;
   const size = scene.unit === 'in' ? `${Math.round(scene.w)}x${Math.round(scene.h)}in` : `${Math.round(scene.w * scene.unitMm)}x${Math.round(scene.h * scene.unitMm)}mm`;
   return `signlab-${doc.country}-${type}-${size}${failed ? '-not-compliant' : ''}`;
 };
@@ -22,7 +23,7 @@ export const defaultName = (doc: Doc, scene: Scene, failed: boolean) => {
 export function svgAtScale(scene: Scene, scale: number): string {
   if (scale === 1) return sceneToSvg(scene, { physical: true });
   const mm = (v: number) => +((v * scene.unitMm) / scale).toFixed(3);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.w} ${scene.h}" width="${mm(scene.w)}mm" height="${mm(scene.h)}mm">${scene.nodes.map(nodeToSvg).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.w} ${scene.h}" width="${mm(scene.w)}mm" height="${mm(scene.h)}mm">${scene.nodes.map((n) => nodeToSvg(n)).join('')}</svg>`;
 }
 
 const SWATCHES = [...Object.values(UK), ...Object.values(US)];
@@ -48,14 +49,15 @@ export function specSheet(doc: Doc, built: Built, issues: Issue[], strict: boole
   return {
     app: 'SignLab',
     generated: new Date().toISOString(),
-    standard: (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'free' ? 'None' : doc.country === 'uk' ? 'TSRGD 2016 and Traffic Signs Manual Chapter 7' : 'MUTCD 11th Edition',
+    standard: doc.picture ? 'Official drawing' : (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'free' ? 'None' : doc.country === 'uk' ? 'TSRGD 2016 and Traffic Signs Manual Chapter 7' : 'MUTCD 11th Edition',
     mode: strict ? 'strict' : 'free edit',
     rulesPassed: !issues.some((i) => i.level === 'fail'),
     size: { mm: { width: mm(built.w), height: mm(built.h) }, inches: { width: +(mm(built.w) / 25.4).toFixed(3), height: +(mm(built.h) / 25.4).toFixed(3) } },
     specification: Object.fromEntries(built.specs),
     colours: usedColours(sceneToSvg(built), doc.country),
     ruleCheck: issues,
-    design: ['custom', 'free'].includes(doc.country === 'uk' ? doc.uk.type : doc.us.type) ? doc[(doc.country === 'uk' ? doc.uk.type : doc.us.type) as 'custom' | 'free'] : doc[doc.country],
+    changes: doc.edits,
+    design: doc.picture ? doc.picture : ['custom', 'free'].includes(doc.country === 'uk' ? doc.uk.type : doc.us.type) ? doc[(doc.country === 'uk' ? doc.uk.type : doc.us.type) as 'custom' | 'free'] : doc[doc.country],
   };
 }
 

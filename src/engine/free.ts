@@ -10,6 +10,7 @@ import { DEFAULT_OFFICIAL, type FreeDoc, type FreeItem, type FreeShape } from '.
 import { group, part, path, type Box, type Handle, type Node, type Scene } from './scene';
 import { stroked } from './parts';
 import { arrowGlyph } from './glyphs';
+import { entryById, hasPicture, layoutPicture } from './picture';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { shaped, hasShapingFont } from './shaped';
 import { isAlphabet } from './own';
@@ -83,9 +84,18 @@ function shape(item: FreeItem): Drawn {
   return { w, h, nodes, missing: [] };
 }
 
+/** A drawing from the library placed as one piece. */
+function picture(item: FreeItem): Drawn {
+  const e = entryById(item.sign);
+  if (!e) return { w: item.w, h: item.w, nodes: [], missing: [] };
+  const s = layoutPicture({ id: item.sign, width: item.w }, 'mm');
+  const whole = (nodes: Node[]): Node[] => nodes.map((n) => (n.k === 'group' ? { ...n, id: undefined, nodes: whole(n.nodes) } : n));
+  return { w: s.w, h: s.h, nodes: [group(`translate(${num(-s.w / 2)} ${num(-s.h / 2)})`, whole(s.nodes))], missing: [], waiting: !hasPicture(item.sign) };
+}
+
 function sign(item: FreeItem): Drawn {
   const s = officialById(item.sign);
-  if (!s) return { w: item.w, h: item.w, nodes: [], missing: [] };
+  if (!s) return picture(item);
   const k = item.w / s.vw;
   const h = s.vh * k;
   const nodes = art(s, item.w);

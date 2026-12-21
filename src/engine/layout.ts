@@ -4,6 +4,7 @@ import { layoutCustom } from './custom';
 import { layoutFree, placeItem } from './free';
 import { withParts, type Part } from './parts';
 import { layoutOfficial } from './official';
+import { layoutPicture } from './picture';
 import type { Doc } from './model';
 import { plainUs } from './own';
 import { xHeightFor } from '../lint/audit';
@@ -38,6 +39,7 @@ export function build(chosen: Doc, strict: boolean): Built {
 
 /** Under the strict lock every override is ignored, so the drawing follows the standard. */
 function layout(doc: Doc, strict: boolean): Omit<Built, 'parts'> {
+  if (doc.picture) return layoutPicture(doc.picture, doc.country === 'uk' ? 'mm' : 'in');
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
   if (type === 'free') return layoutFree(doc.free);
   if (type === 'custom') return layoutCustom(doc.custom);

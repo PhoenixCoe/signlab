@@ -45,7 +45,8 @@ export function fontsWanted(doc: Doc): string[] {
   const elements = [
     ...some(uk.fonts), ...[...uk.rows, ...uk.exits, ...Object.values(uk.junction), uk.flag, uk.motorway.arm, uk.lanes.exit, uk.lanes.ahead, ...uk.confirm.dests, uk.plate].map((a) => a.font),
     uk.official.font, uk.second.font, ...usFonts(doc.us),
-    ...doc.custom.lines.map((l) => l.font), ...doc.free.items.map((i) => i.font),
+    ...((doc.country === 'uk' ? uk.type : doc.us.type) === 'custom' ? doc.custom.lines.map((l) => l.font) : []),
+    ...((doc.country === 'uk' ? uk.type : doc.us.type) === 'free' ? doc.free.items.map((i) => i.font) : []), ...(doc.edits?.added ?? []).map((i) => i.font),
   ];
   return [...new Set(elements.filter((f): f is string => !!f))];
 }

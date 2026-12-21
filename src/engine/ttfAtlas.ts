@@ -4,10 +4,32 @@ import type { Atlas } from './fonts';
 
 const isWoff2 = (d: Uint8Array) => d[0] === 0x77 && d[1] === 0x4f && d[2] === 0x46 && d[3] === 0x32;
 
+let worker: Worker | null = null;
+let asked = 0;
+const waiting = new Map<number, { ok: (v: Uint8Array) => void; no: (e: Error) => void }>();
+
+function inWorker(data: Uint8Array): Promise<Uint8Array> {
+  if (!worker) {
+    worker = new Worker(new URL('./woff2.worker.ts', import.meta.url));
+    worker.onmessage = (e: MessageEvent<{ id: number; out?: Uint8Array; error?: string }>) => {
+      const job = waiting.get(e.data.id);
+      waiting.delete(e.data.id);
+      if (e.data.out) job?.ok(e.data.out); else job?.no(new Error(e.data.error));
+    };
+    worker.onerror = () => { waiting.forEach((job) => job.no(new Error('The font unpacker did not start.'))); waiting.clear(); worker = null; };
+  }
+  return new Promise((ok, no) => {
+    const id = ++asked;
+    waiting.set(id, { ok, no });
+    worker!.postMessage({ id, data });
+  });
+}
+
 export async function toSfnt(buffer: ArrayBuffer): Promise<Uint8Array> {
   const data = new Uint8Array(buffer);
   if (!isWoff2(data)) return data;
-  const { default: decompress } = await import('woff2-encoder/decompress');
+  if (typeof Worker !== 'undefined') return inWorker(data);
+  const { default: decompress } = await import(/* webpackIgnore: true */ 'woff2-encoder/decompress');
   return decompress(data);
 }
 

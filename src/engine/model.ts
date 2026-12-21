@@ -192,7 +192,11 @@ export interface FreeItem {
 /** A design with no rules. Lengths are in `unit`. */
 export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[] }
 
-export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc; edits?: Edits }
+export interface Doc {
+  country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc; edits?: Edits;
+  /** A library picture opened on its own: its id and width (mm in the UK, inches in the US). */
+  picture?: { id: string; width: number };
+}
 
 export const DEFAULT_UK: UkDoc = {
   country: 'uk',

@@ -27,7 +27,7 @@ const take = (s: Span, x: number, y: number) => {
 
 function measure(nodes: Node[], m: M, span: Span) {
   for (const n of nodes) {
-    if (n.k === 'text') continue;
+    if (n.k === 'text' || n.k === 'raw') continue;
     const t = mul(m, parseTransform(n.tf));
     if (n.k === 'group') { measure(n.nodes, t, span); continue; }
     for (const s of parsePath(n.d)) {
@@ -49,12 +49,12 @@ export function boundsOf(nodes: Node[], m: M = ONE): Rect | null {
 /** Gives every piece of lettering an outline `w` sign units outside each letter. */
 export function stroked(nodes: Node[], m: M, stroke: { w: number; colour: string }, ink: boolean): Node[] {
   return nodes.map((n): Node => {
-    if (n.k === 'text') return n;
+    if (n.k === 'text' || n.k === 'raw') return n;
     const t = mul(m, parseTransform(n.tf));
     if (n.k === 'group') return { ...n, nodes: stroked(n.nodes, t, stroke, ink || !!n.ink) };
     if (!ink) return n;
     const k = Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2])) || 1;
-    return { ...n, stroke: stroke.colour || n.fill, sw: (2 * stroke.w) / k };
+    return { ...n, stroke: stroke.colour || n.fill, sw: (2 * stroke.w) / k, under: true };
   });
 }
 

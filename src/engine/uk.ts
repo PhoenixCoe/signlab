@@ -3,18 +3,19 @@
  * until the frame converts to millimetres. Section and figure numbers refer to Chapter 7.
  */
 import { UK, UK_SCHEMES } from './colors';
-import { run } from './fonts';
-import { ownRun } from './own';
 import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } from './geom';
 import { path, move, group, type Node, type Scene, type Box, type Issue } from './scene';
+import { lanes } from './uk-lanes';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
-  textDrawn, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
+  textDrawn, motorwayNumber, junctionPatch, patchWidth, symbolInk, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
 } from './uk-common';
 import { isRoute, normaliseRoutes } from './uk-text';
-import type { Arm, UkDoc } from './model';
+import { roadOf, type Arm, type UkDoc } from './model';
 
-interface Layout {
+export { patchWidth };
+
+export interface Layout {
   w: number;
   h: number;
   /** Draws the face; W and H are the rounded size, (ox, oy) shift the content to the centre of it. */
@@ -26,8 +27,6 @@ interface Layout {
 const none = (): Drawn => ({ nodes: [], tiles: [] });
 /** Adds a drawing, noting which editor field its lettering comes from. */
 const from = (field: string, d: Drawn, into: Drawn) => textDrawn({ nodes: d.nodes, tiles: d.tiles.map((t) => ({ ...t, field })) }, into);
-/** Arrows and route symbols are the legend colour, except on military signs where they are red (Schedule 12 Parts 5 and 7). */
-const symbolInk = (doc: UkDoc, fg: string) => (doc.status === 'mod' && !doc.override.fg ? UK.red.hex : fg);
 
 const rectPlate = (doc: UkDoc) => (W: number, H: number): Node[] => {
   const s = scheme(doc.status, doc), b = borderSw(doc);
@@ -447,26 +446,6 @@ function symbolLeft(y0: number, y1: number): number | null {
   return min;
 }
 
-/** Junction number patch, Figure 10-2: drawn at 80% of the sign's x-height. */
-export const patchWidth = (chars: number) => (chars <= 1 ? 8 : chars === 2 ? 14 : 20) * 0.8;
-
-/** Route number in the Motorway alphabet, which fills the whole 8 sw tile. */
-function motorwayNumber(ctx: Ctx, text: string): Line {
-  const groups = /^(\()?([ABM])(\d{1,4})(\(M\))?(\))?$/.exec(text);
-  const parts = groups ? [(groups[1] ?? '') + groups[2], groups[3] + (groups[4] ?? '') + (groups[5] ?? '')] : [text];
-  const runs = parts.map((t) => run('motorway', t, 0.01, UK.white.hex));
-  runs.forEach((r) => r.missing.forEach((c) => ctx.missing.add(c)));
-  const w = runs.reduce((a, r, i) => a + r.w + (i ? 1 : 0), 0);
-  return {
-    w, h: TILE, patch: false, text,
-    draw: (x, top) => {
-      let cx = x;
-      const nodes = runs.map((r, i) => { cx += i ? 1 : 0; const n = r.draw(cx, top + TILE); cx += r.w; return n; });
-      return { nodes, tiles: [{ x, y: top, w, h: TILE }] };
-    },
-  };
-}
-
 function motorway(ctx: Ctx): Layout {
   const { doc } = ctx;
   const s = UK_SCHEMES.motorway, b = borderSw(doc);
@@ -479,15 +458,13 @@ function motorway(ctx: Ctx): Layout {
   const bl = stackLines(rows);
 
   const jn = m.junction.trim();
-  // Junction numbers are set at four fifths of the size of the legend: 4.48 sw capitals.
-  const jnRun = jn ? ownRun(doc.fonts?.['motorway.junction'], jn, 5.6 * 0.8, UK.white.hex) ?? run('transport-medium', jn, 0.008, UK.white.hex) : null;
-  jnRun?.missing.forEach((c) => ctx.missing.add(c));
-  const boxW = jnRun ? Math.max(patchWidth(jn.length), jnRun.w + 1.6) : 0;
+  const patch = jn ? junctionPatch(ctx, jn, doc.fonts?.['motorway.junction']) : null;
+  const boxW = patch?.w ?? 0;
   const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg, font: doc.fonts?.['motorway.distance'] }]) : null;
 
   const innerBottom = 1.5; // stem base 1.5 above the border
-  const bottomRow = jnRun || dist ? innerBottom - EDGE - TILE : 0;
-  const legendBottom = jnRun ? bottomRow - 5 : innerBottom - (m.arm.bracket ? 4 : EDGE);
+  const bottomRow = patch || dist ? innerBottom - EDGE - TILE : 0;
+  const legendBottom = patch ? bottomRow - 5 : innerBottom - (m.arm.bracket ? 4 : EDGE);
   const armTop = Math.min(...GSJ.pts.map((p) => p[1]));
   const innerTop = Math.min(armTop - EDGE, legendBottom - bl.h - TOP);
   const legendY = innerTop + TOP;
@@ -499,7 +476,7 @@ function motorway(ctx: Ctx): Layout {
     const edge = symbolLeft(t.y - 1.5, t.y + t.h + 1.5);
     if (edge !== null) limit = Math.min(limit, edge - EDGE - (t.x + t.w));
   }
-  if (dist) limit = Math.min(limit, -2.5 - 4 - dist.w - (jnRun ? 7 + boxW : 0));
+  if (dist) limit = Math.min(limit, -2.5 - 4 - dist.w - (patch ? 7 + boxW : 0));
   legendX = Number.isFinite(limit) ? limit : -bl.w - EDGE - 2.5;
   const symbolMin = Math.min(...GSJ.pts.map((p) => p[0]));
   const innerLeft = Math.min(legendX - EDGE, symbolMin - EDGE);
@@ -519,12 +496,7 @@ function motorway(ctx: Ctx): Layout {
       const place = (x: number, width: number) => (left ? gx + x : W - gx - x - width);
       const lift = gy - (H - h); // legend stays at the top when the sign is rounded up
       from('motorway.arm', bl.draw(place(legendX, bl.w), legendY + lift), out);
-      if (jnRun) {
-        const px = place(legendX, boxW), py = gy + bottomRow;
-        out.nodes.push(path(rrect(px, py, boxW, TILE, 0.8), UK.white.hex), path(rrect(px + 0.4, py + 0.4, boxW - 0.8, TILE - 0.8, 0.4), UK.black.hex));
-        out.nodes.push(jnRun.draw(px + (boxW - jnRun.w) / 2, py + (TILE - 5.6 * 0.8) / 2 + 5.6 * 0.8));
-        out.tiles.push({ x: px, y: py, w: boxW, h: TILE, tag: 'patch', field: 'motorway.junction' });
-      }
+      if (patch) from('motorway.junction', patch.draw(place(legendX, boxW), gy + bottomRow), out);
       if (dist) from('motorway.distance', dist.draw(place(-2.5 - 4 - dist.w, dist.w), gy + bottomRow), out);
       return out;
     },
@@ -559,14 +531,14 @@ function plate(ctx: Ctx): Layout {
   };
 }
 
-const LAYOUTS = { stack, junction, roundabout, flag, confirm, motorway, plate };
+const LAYOUTS = { stack, junction, roundabout, flag, confirm, motorway, lanes, plate };
 
 /** Table 2-1: faces grow to a multiple of Z, 5% of the x-height rounded up to 5 mm. */
 export const roundingZ = (xh: number) => Math.ceil((xh * 0.05) / 5 - 1e-9) * 5;
 
 export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [number, number] } {
-  // A motorway sign is blue whatever road colour was picked for other sign types.
-  const doc: UkDoc = chosen.type === 'motorway' ? { ...chosen, status: 'motorway' } : chosen;
+  // A motorway sign is blue and a lane sign takes its own road, whatever was picked for other sign types.
+  const doc: UkDoc = { ...chosen, status: roadOf(chosen) };
   const sw = doc.xh / 4, Z = roundingZ(doc.xh);
   const up = (v: number) => (Math.ceil((v * sw) / Z - 1e-6) * Z) / sw;
   const ctx: Ctx = { doc, missing: new Set(), issues: [], up };

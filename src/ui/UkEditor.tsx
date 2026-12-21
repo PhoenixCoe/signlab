@@ -1,6 +1,7 @@
 import { UK, UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, permit, roadLabel, signStatuses } from '../engine/backgrounds';
-import { arm, type Arm, type Lang, type UkDoc } from '../engine/model';
+import { arm, roadOf, type Arm, type LaneDoc, type LaneGroup, type Lang, type UkDoc } from '../engine/model';
+import { LANE_DISTANCES } from '../engine/uk-lanes';
 import { X_HEIGHTS, xHeightFor } from '../lint/audit';
 import { useContext, type ReactNode } from 'react';
 import { Area, Check, Group, Num, OpenGroup, Own, Seg, SegRow, Select, Text, type Letterings } from './controls';
@@ -32,7 +33,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
   const { toggle } = useContext(OpenGroup);
   // What the drawing actually uses once the strict lock has had its say.
   const used = strict ? permit(doc) : doc;
-  const status: UkStatus = doc.type === 'motorway' ? 'motorway' : used.status;
+  const status: UkStatus = roadOf(used);
   const rule = RULES[status];
   const heights = X_HEIGHTS.filter((v) => !strict || (v >= rule.xh[0] && v <= rule.xh[1]));
   const walking = rule.xh[1] <= 60;
@@ -45,6 +46,13 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
       status: next, rows: doc.rows.map(follow), exits: doc.exits.map(follow), flag: follow(doc.flag),
       junction: { ahead: follow(ahead), left: follow(left), right: follow(right) },
     });
+  };
+  const L = doc.lanes, split = L.layout === 'split';
+  const lane = (c: Partial<LaneDoc>) => set({ lanes: { ...L, ...c } });
+  /** Destinations that were on the sign's old road move with it. */
+  const setLaneRoad = (road: UkStatus) => {
+    const follow = (g: LaneGroup): LaneGroup => (g.status === L.road ? { ...g, status: road } : g);
+    lane({ road, exit: follow(L.exit), ahead: follow(L.ahead) });
   };
   const altLabel = doc.lang === 'cy' ? 'Welsh' : doc.lang === 'gd' ? 'Gaelic' : doc.second.label || 'Second';
 
@@ -67,6 +75,18 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
       {numbered && <Check label="In brackets" checked={a.bracket} onChange={(bracket) => change({ bracket })} />}
       <Own fonts={letterings} value={a.font} onChange={(font) => change({ font })} />
     </>
+    );
+  };
+
+  const laneGroup = (key: 'exit' | 'ahead', title: string, most: number) => {
+    const g = L[key];
+    const change = (c: Partial<LaneGroup>) => lane({ [key]: { ...g, ...c } });
+    return (
+      <Group field={`lanes.${key}`} title={title}>
+        <Select label="Lanes" value={g.lanes} options={[1, 2, 3, 4].slice(0, most).map((n) => [n, String(n)] as const)} onChange={(lanes) => change({ lanes })} />
+        {armFields(g, change, true)}
+        {g.route.trim() && <Select label="Number goes" value={g.place} options={[['own', 'Own line'], ['right', 'Own line, right'], ['beside', 'Beside last name']]} onChange={(place) => change({ place })} />}
+      </Group>
     );
   };
 
@@ -194,6 +214,34 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
         </>
       )}
 
+      {doc.type === 'lanes' && (
+        <>
+          <h3>Lanes</h3>
+          <Select label="Sign" value={L.layout} onChange={(layout) => lane({ layout })}
+            options={[['wedge', 'At the exit (chevrons)'], ['plain', 'Before the exit'], ['split', 'Road splits in two']]} />
+          <Select label="Sign is on" value={status} options={options(signStatuses('lanes'))} onChange={setLaneRoad} />
+          {!split && <SegRow label="Exit side" value={L.side} onChange={(side) => lane({ side })} options={[['left', 'Left'], ['right', 'Right']]} />}
+          {(!strict || status === 'motorway') && (
+            <>
+              <Text field="lanes.junction" label="Junction no." value={L.junction} onChange={(junction) => lane({ junction })} />
+              <Own {...loose('lanes.junction')} label="No. lettering" />
+            </>
+          )}
+          {L.layout === 'plain' && (
+            <>
+              {strict ? (
+                <Select field="lanes.distance" label="Miles" value={L.distance} onChange={(distance) => lane({ distance })}
+                  options={[...new Set(['', ...LANE_DISTANCES, L.distance])].map((v) => [v, v || 'None'] as const)} />
+              ) : <Text field="lanes.distance" label="Miles" value={L.distance} onChange={(distance) => lane({ distance })} />}
+              <Own {...loose('lanes.distance')} label="Miles lettering" />
+            </>
+          )}
+          {L.layout !== 'plain' && <SegRow label="Chevrons" value={L.chevrons} onChange={(chevrons) => lane({ chevrons })} options={[['auto', 'Auto'], ['low', 'Low'], ['raised', 'Raised']]} />}
+          {laneGroup('exit', split ? 'Left branch' : 'Leaving', 2)}
+          {laneGroup('ahead', split ? 'Right branch' : 'Ahead', split ? 2 : 4)}
+        </>
+      )}
+
       {doc.type === 'plate' && (
         <>
           <h3>Message</h3>
@@ -206,7 +254,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings 
 
       <h3>Sign settings</h3>
       <div className="pad">
-        {doc.type !== 'motorway' && doc.type !== 'custom' && <Select label="Background" value={status} options={strict ? options(signStatuses(doc.type)) : ALL} onChange={setRoad} />}
+        {doc.type !== 'motorway' && doc.type !== 'lanes' && doc.type !== 'custom' && <Select label="Background" value={status} options={strict ? options(signStatuses(doc.type)) : ALL} onChange={setRoad} />}
         <Select label="x-height" value={used.xh} onChange={(xh) => set({ xh })}
           options={[[0, `${walking ? 'Usual' : 'Recommended'} (${xHeightFor({ ...used, status })?.want ?? 100} mm)`] as const, ...heights.map((v) => [v, `${v} mm`] as const)]} />
         {!walking && <Num label="Speed mph" value={doc.speed} min={20} max={70} step={5} onChange={(speed) => set({ speed })} />}

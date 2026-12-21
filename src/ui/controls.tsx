@@ -21,7 +21,7 @@ export function Text({ label, value, onChange, placeholder, field }: { label: st
 }
 
 export function Area({ label, value, onChange, rows = 2, field }: { label: string; value: string; onChange: (v: string) => void; rows?: number; field?: string }) {
-  return <Row label={label} field={field}>{(id) => <textarea id={id} className="field" rows={rows} dir="auto" value={value} onChange={(e) => onChange(e.target.value)} />}</Row>;
+  return <Row label={label} field={field}>{(id) => <textarea id={id} className="field" rows={Math.max(rows, value.split('\n').length)} dir="auto" value={value} onChange={(e) => onChange(e.target.value)} />}</Row>;
 }
 
 export function Num({ label, value, onChange, min, max, step = 1 }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number }) {
@@ -33,9 +33,9 @@ export function Num({ label, value, onChange, min, max, step = 1 }: { label: str
   );
 }
 
-export function Select<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Select<T extends string | number>({ label, value, options, onChange, field }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; field?: string }) {
   return (
-    <Row label={label}>
+    <Row label={label} field={field}>
       {(id) => (
         <select id={id} className="field" value={String(value)} onChange={(e) => onChange(options.find(([v]) => String(v) === e.target.value)![0])}>
           {options.map(([v, text]) => <option key={String(v)} value={String(v)}>{text}</option>)}

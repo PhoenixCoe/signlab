@@ -5,7 +5,7 @@ const NAMES: Record<string, string> = {
   junctionName: 'junction name', flag: 'destination', plate: 'plate wording', exit: 'exit plaque', dests: 'places',
   distance: 'distance', bottom: 'bottom of the sign', street: 'street name', marker: 'route marker', speed: 'speed limit', word: 'message',
   'official.plate': 'plate underneath', 'confirm.route': 'road number', 'motorway.arm': 'destinations', 'motorway.junction': 'junction number',
-  'motorway.distance': 'distance', 'junction.left': 'left direction', 'junction.right': 'right direction', 'junction.ahead': 'ahead direction',
+  'motorway.distance': 'distance', 'lanes.exit': 'destinations leaving', 'lanes.ahead': 'destinations ahead', 'lanes.junction': 'junction number', 'lanes.distance': 'distance', 'junction.left': 'left direction', 'junction.right': 'right direction', 'junction.ahead': 'ahead direction',
 };
 const LISTS: Record<string, string> = { rows: 'direction', exits: 'exit', 'confirm.dests': 'place', shields: 'shield', lines: 'line' };
 

@@ -36,7 +36,7 @@ export function build(chosen: Doc, strict: boolean): Built {
 export const SIGN_TYPES = {
   uk: [
     ['official', 'Official sign (all diagrams)'], ['roundabout', 'Roundabout map'], ['junction', 'Junction map'], ['stack', 'Stack (arrows)'], ['flag', 'Flag direction sign'],
-    ['confirm', 'Route confirmatory'], ['motorway', 'Motorway junction'], ['plate', 'Text plate'], ['custom', 'Other script'], ['free', 'Your own design (no rules)'],
+    ['confirm', 'Route confirmatory'], ['motorway', 'Motorway junction'], ['lanes', 'Lane drop and lane signs'], ['plate', 'Text plate'], ['custom', 'Other script'], ['free', 'Your own design (no rules)'],
   ],
   us: [
     ['guide', 'Freeway guide sign'], ['conventional', 'Destination sign'], ['street', 'Street name'], ['marker', 'Route marker'],

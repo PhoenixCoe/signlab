@@ -10,7 +10,7 @@ export interface Arm {
 }
 export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = '', bracket = false): Arm => ({ names, route, status, alt, bracket });
 
-export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'official' | 'custom' | 'free';
+export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'lanes' | 'plate' | 'official' | 'custom' | 'free';
 export type UsType = 'guide' | 'conventional' | 'street' | 'marker' | 'speed' | 'regulatory' | 'warning' | 'custom' | 'free';
 export type Lang = 'en' | 'cy' | 'gd' | 'other';
 
@@ -26,6 +26,9 @@ export interface SecondLanguage {
   font: string;
 }
 export const DEFAULT_SECOND: SecondLanguage = { label: 'Second language', order: 'above', style: 'welsh', colour: '', font: '' };
+
+/** The road a sign's background follows: fixed for motorway signs, its own choice on a lane sign. */
+export const roadOf = (doc: Pick<UkDoc, 'type' | 'status' | 'lanes'>): UkStatus => (doc.type === 'motorway' ? 'motorway' : doc.type === 'lanes' ? doc.lanes.road : doc.status);
 
 export interface Overrides { bg?: string; fg?: string; border?: string; font?: 'transport-medium' | 'transport-heavy'; borderSw?: number; wordSw?: number }
 
@@ -61,6 +64,30 @@ export const DEFAULT_OFFICIAL: OfficialDoc = {
   days: 'Mon - Sat', times: '8 am - 6 pm', ice: 'ice', classes: ['buses'], extra: [], own: '',
 };
 
+/**
+ * A dedicated lane sign (TSM Ch7 section 6): at a lane drop with the chevron marking (S12-5-6 type A),
+ * before it (S12-5-4), or where the road splits in two (S12-5-6 type B).
+ */
+export interface LaneDoc {
+  layout: 'wedge' | 'plain' | 'split';
+  /** The road the sign is on, which sets its background. */
+  road: UkStatus;
+  /** The side that leaves. A split has no side. */
+  side: 'left' | 'right';
+  /** The lanes that leave (the left branch of a split) and the ones that carry on (the right branch). */
+  exit: LaneGroup;
+  ahead: LaneGroup;
+  junction: string;
+  /** Miles to the junction, only on the sign before it. */
+  distance: string;
+  chevrons: 'auto' | 'low' | 'raised';
+}
+export interface LaneGroup extends Arm {
+  lanes: number;
+  /** Where the road number goes: on its own line, ranged left or right, or right of the last name. */
+  place: 'own' | 'right' | 'beside';
+}
+
 export interface UkDoc {
   country: 'uk';
   type: UkType;
@@ -78,6 +105,7 @@ export interface UkDoc {
   flag: Arm & { dir: 'left' | 'right'; distance: string };
   confirm: { route: string; dests: { name: string; alt: string; miles: string; font?: string }[] };
   motorway: { junction: string; arm: Arm; distance: string; arrow: 'left' | 'right' };
+  lanes: LaneDoc;
   plate: { lines: string; alt: string; font?: string };
   official: OfficialDoc;
   /** Pedestrian signs may use any contrasting colours and may leave off the border. */
@@ -186,6 +214,11 @@ export const DEFAULT_UK: UkDoc = {
     ],
   },
   motorway: { junction: '25', arm: arm('Nottingham', 'A52', 'motorway'), distance: '½', arrow: 'left' },
+  lanes: {
+    layout: 'wedge', road: 'motorway', side: 'left', junction: '9', distance: '½', chevrons: 'auto',
+    exit: { ...arm('Worcester\nDudley\nWarley', 'A461', 'motorway'), lanes: 1, place: 'own' },
+    ahead: { ...arm('The NORTH WEST\nStafford\nWalsall', 'M6', 'motorway'), lanes: 2, place: 'beside' },
+  },
   plate: { lines: 'Unsuitable for\nheavy goods vehicles', alt: 'Anaddas i\ngerbydau nwyddau trwm' },
   official: DEFAULT_OFFICIAL,
   walking: { bg: UK.black.hex, fg: UK.yellow.hex, border: true },

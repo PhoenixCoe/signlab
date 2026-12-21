@@ -6,7 +6,8 @@ import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, signStatuses } from '../engine/backgrounds';
 import { isDark } from '../engine/uk-common';
 import type { Built } from '../engine/layout';
-import type { Arm, Doc, UkDoc, UsDoc } from '../engine/model';
+import { roadOf, type Arm, type Doc, type UkDoc, type UsDoc } from '../engine/model';
+import { LANE_DISTANCES } from '../engine/uk-lanes';
 import type { Box, Issue } from '../engine/scene';
 import { LETTERS } from '../engine/us';
 
@@ -22,8 +23,9 @@ export const X_TABLE = {
 
 export function xHeightFor(doc: UkDoc): { want: number; min: number } | null {
   const table = doc.type === 'flag' ? X_TABLE.direction : doc.type === 'confirm' ? X_TABLE.confirm
-    : doc.type === 'motorway' ? X_TABLE.motorway : doc.type === 'plate' || doc.type === 'custom' ? null : X_TABLE.advance;
-  const status: UkStatus = doc.type === 'motorway' ? 'motorway' : doc.status;
+    : doc.type === 'motorway' || (doc.type === 'lanes' && doc.lanes.road === 'motorway') ? X_TABLE.motorway
+    : doc.type === 'plate' || doc.type === 'custom' ? null : X_TABLE.advance;
+  const status: UkStatus = roadOf(doc);
   const [low, high] = RULES[status].xh;
   // Cycle and pedestrian signs are read at walking pace; the law gives only the range.
   if (high <= 60) return { want: 40, min: low };
@@ -69,7 +71,7 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   const out: Issue[] = [];
   const add = (level: Issue['level'], title: string, detail: string, ref?: string) => out.push({ level, title, detail, ref });
   const o = strict ? {} : doc.override;
-  const status: UkStatus = doc.type === 'motorway' ? 'motorway' : doc.status;
+  const status: UkStatus = roadOf(doc);
   const scheme = UK_SCHEMES[status];
   const need = status !== 'pedestrian' ? scheme.font : isDark(doc.walking.bg) ? 'transport-medium' : 'transport-heavy';
   const route = scheme.label.replace(/ \(.*\)/, '');
@@ -78,7 +80,7 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (!signStatuses(doc.type).includes(status)) add('fail', 'Violation: this background cannot be used on this kind of sign', `${scheme.label} has no route symbols or is not provided for here.`, rule.ref);
   else if (doc.xh < rule.xh[0] || doc.xh > rule.xh[1]) add('fail', 'Violation: x-height outside the legal range', `This background takes ${rule.xh[0]} to ${rule.xh[1]} mm.`, rule.ref);
   else add('pass', 'Background allowed', `x-height ${rule.xh[0]} to ${rule.xh[1]} mm`, rule.ref);
-  const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : [];
+  const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : doc.type === 'lanes' ? [doc.lanes.exit, doc.lanes.ahead] : [];
   if (arms.some((a) => !armStatuses(status).includes(a.status))) add('fail', 'Violation: a panel this sign cannot carry', `On a ${route.toLowerCase()} sign the directions may be: ${armStatuses(status).map((v) => UK_SCHEMES[v].label).join(', ')}.`, 'TSRGD 2016 Sch 12 Part 8');
   if (arms.some((a) => a.route.trim() && !RULES[a.status].routes)) add('fail', 'Violation: route numbers are not allowed here', 'Parking, tourist, military and pedestrian legends carry no road numbers.', 'TSRGD 2016 Sch 12 Part 3 item 4');
   const lettered = [...arms, ...(doc.type === 'confirm' ? doc.confirm.dests : []), ...(doc.type === 'motorway' ? [doc.motorway.arm] : []), ...(doc.type === 'plate' ? [doc.plate] : [])];
@@ -111,6 +113,14 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   else add('pass', 'Edge clearance', 'All lettering clears the border.', 'TSM Ch7 2.5');
 
   if (overlaps(built.tiles, 0.2)) add('fail', 'Legend overlaps', 'Two tile groups occupy the same space. Shorten a name, break it with | or change the layout.');
+
+  if (doc.type === 'lanes') {
+    const L = doc.lanes;
+    if (L.layout === 'plain' && L.distance.trim() && !LANE_DISTANCES.includes(L.distance.trim())) add('fail', 'Violation: not a permitted distance', `Use ${LANE_DISTANCES.join(', ')} miles. Any other needs authorisation.`, 'TSM Ch7 6.1.9');
+    if (arms.some((a) => !a.names.trim() && !a.route.trim())) add('fail', 'Violation: a group of lanes leads nowhere', 'Give each a destination or a road number.', 'TSM Ch7 6.1');
+    add('pass', 'Lane arrows, lines and bars', '18 sw arrows with their tops level, lanes within two to one, and a bar only where two or more lanes lead to one place.', 'TSM Ch7 6.1.3 to 6.1.6');
+    if (L.layout !== 'plain') add('pass', 'Chevron marking', 'The prescribed three chevrons; only its height on the sign changes.', 'TSRGD 2016 Sch 12 Part 5 item 6');
+  }
 
   if (doc.lang === 'cy') add('info', 'Welsh goes above English', 'Bilingual direction signs need Welsh Government authorisation.', 'TSM Ch7 16');
   if (doc.lang === 'gd') add('warn', 'Gaelic is prescribed in Scotland only', ['primary', 'nonprimary', 'local', 'tourist'].includes(status)

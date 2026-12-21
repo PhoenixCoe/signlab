@@ -9,7 +9,7 @@ import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
-import { ownShaped } from './own';
+import { ownRun, ownShaped } from './own';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
 import type { Arm, UkDoc } from './model';
 
@@ -379,3 +379,43 @@ export function arrowAt(cx: number, cy: number, length: number, angle: number) {
 export const arrowSize = (length: number, angle: number) => arrowAt(0, 0, length, angle).box;
 
 export const textDrawn = (d: Drawn, into: Drawn) => { into.nodes.push(...d.nodes); into.tiles.push(...d.tiles); };
+
+/** Arrows and route symbols are the legend colour, except on military signs where they are red (Schedule 12 Parts 5 and 7). */
+export const symbolInk = (doc: UkDoc, fg: string) => (doc.status === 'mod' && !doc.override.fg ? UK.red.hex : fg);
+
+/** Junction number patch, Figure 10-2: drawn at 80% of the sign's x-height. */
+export const patchWidth = (chars: number) => (chars <= 1 ? 8 : chars === 2 ? 14 : 20) * 0.8;
+
+export function junctionPatch(ctx: Ctx, text: string, font?: string) {
+  // Junction numbers are set at four fifths of the size of the legend: 4.48 sw capitals.
+  const number = ownRun(font, text, 5.6 * 0.8, UK.white.hex) ?? run('transport-medium', text, 0.008, UK.white.hex);
+  number.missing.forEach((c) => ctx.missing.add(c));
+  const w = Math.max(patchWidth(text.length), number.w + 1.6);
+  return {
+    w,
+    draw: (x: number, y: number): Drawn => ({
+      nodes: [
+        path(rrect(x, y, w, TILE, 0.8), UK.white.hex), path(rrect(x + 0.4, y + 0.4, w - 0.8, TILE - 0.8, 0.4), UK.black.hex),
+        number.draw(x + (w - number.w) / 2, y + (TILE - 5.6 * 0.8) / 2 + 5.6 * 0.8),
+      ],
+      tiles: [{ x, y, w, h: TILE, tag: 'patch' }],
+    }),
+  };
+}
+
+/** Route number in the Motorway alphabet, which fills the whole 8 sw tile. */
+export function motorwayNumber(ctx: Ctx, text: string): Line {
+  const groups = /^(\()?([ABM])(\d{1,4})(\(M\))?(\))?$/.exec(text);
+  const parts = groups ? [(groups[1] ?? '') + groups[2], groups[3] + (groups[4] ?? '') + (groups[5] ?? '')] : [text];
+  const runs = parts.map((t) => run('motorway', t, 0.01, UK.white.hex));
+  runs.forEach((r) => r.missing.forEach((c) => ctx.missing.add(c)));
+  const w = runs.reduce((a, r, i) => a + r.w + (i ? 1 : 0), 0);
+  return {
+    w, h: TILE, patch: false, text,
+    draw: (x, top) => {
+      let cx = x;
+      const nodes = runs.map((r, i) => { cx += i ? 1 : 0; const n = r.draw(cx, top + TILE); cx += r.w; return n; });
+      return { nodes, tiles: [{ x, y: top, w, h: TILE }] };
+    },
+  };
+}

@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { build } from '../src/engine/layout';
+import { arm, defaultDoc, type Doc, type LaneDoc, type LaneGroup } from '../src/engine/model';
+import type { Box, Node } from '../src/engine/scene';
+import { chevrons, laneMarks, markingOutline } from '../src/engine/uk-lanes';
+import { audit, overlaps } from '../src/lint/audit';
+
+const BORDER = 1.5;
+const make = (c: Partial<LaneDoc> = {}, lang: Doc['uk']['lang'] = 'en'): Doc => {
+  const doc = defaultDoc();
+  doc.uk.type = 'lanes';
+  doc.uk.lang = lang;
+  doc.uk.lanes = { ...doc.uk.lanes, ...c };
+  return doc;
+};
+const group = (names: string, route: string, lanes = 1, status: LaneGroup['status'] = 'nonprimary', place: LaneGroup['place'] = 'own'): LaneGroup => ({ ...arm(names, route, status), lanes, place });
+
+const short = group('Ely', 'A10', 1, 'motorway');
+const VARIANTS: Record<string, Doc> = {
+  'the lane drop': make(),
+  'a drop on the right': make({ side: 'right' }),
+  'the sign before it': make({ layout: 'plain', distance: '½' }),
+  'two lanes leaving and four ahead': make({ exit: { ...defaultDoc().uk.lanes.exit, lanes: 2 }, ahead: { ...defaultDoc().uk.lanes.ahead, lanes: 4 } }),
+  'short names': make({ exit: short, ahead: { ...short, lanes: 2 } }),
+  'short names, chevrons low': make({ exit: short, ahead: short, chevrons: 'low' }),
+  'a road that splits': make({ layout: 'split', road: 'nonprimary', junction: '', exit: group('Pensing|Vale', 'B6733'), ahead: group('Binford|Cross', 'B4707') }),
+  'Welsh': make({ road: 'primary', exit: { ...group('Barry', 'A4050', 1, 'primary'), alt: 'Y Barri' }, ahead: { ...group('Cowbridge', 'A48', 2, 'primary'), alt: 'Y Bont-faen' } }, 'cy'),
+  'a panel on a motorway sign': make({ exit: group('Luton', 'A505', 1, 'primary') }),
+};
+
+/** The corners of a polygon drawn with straight lines. */
+const corners = (n: Node) => (n.k === 'path' ? n.d.slice(1, -1).split('L').map((p) => p.split(' ').map(Number)) : []);
+const inside = (x: number, y: number, pts: number[][]) => pts.reduce((odd, [x1, y1], i) => {
+  const [x2, y2] = pts[(i + 1) % pts.length];
+  return (y1 > y) !== (y2 > y) && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1) ? !odd : odd;
+}, false);
+/** Whether any part of a polygon's edge or inside falls in a box. */
+const touches = (b: Box, pts: number[][]) => {
+  for (let x = b.x; x <= b.x + b.w; x += 0.25) for (let y = b.y; y <= b.y + b.h; y += 0.25) if (inside(x, y, pts)) return true;
+  return false;
+};
+
+describe('lane drop and lane signs (TSM Ch7 section 6)', () => {
+  it('draws the sign of the M6 junction 9 example at its size', () => {
+    // 60 sw inside the border: chevrons up one 12 sw module over four lines of legend, 2.5 below the top (6.1.7).
+    const built = build(make(), true);
+    expect(built.h).toBeCloseTo(60 + 2 * BORDER, 1);
+    expect(built.missing).toEqual([]);
+  });
+  it('lifts the arrows over the distance, as Figure 6-2 does', () => {
+    // 2.5 + 24 of legend + 5 of bar and gaps + 18 of arrow + 1.5 + 8 of distance + 1.5.
+    const built = build(make({ layout: 'plain', distance: '½', junction: '', exit: group('Heptondale', 'A6401', 1, 'motorway'), ahead: group('Manchester', 'A659', 2, 'motorway') }), true);
+    expect(built.h - 2 * BORDER).toBeCloseTo(2.5 + 18 + 5 + 18 + 11, 0);
+  });
+  it('sets lane lines from the arrow tips and leaves out short pieces (6.1.5, 6.1.6)', () => {
+    expect(laneMarks(21.5, 21.5)).toEqual([[1.5, 9.5], [13.5, 21.5]]);
+    expect(laneMarks(30, 30)).toEqual([[1.5, 6], [10, 18], [22, 30]]);
+    expect(laneMarks(21.5, 27)).toEqual([[1.5, 9.5], [13.5, 21.5]]);
+  });
+  it('shapes the chevron marking as Figures 6-3 and 6-4', () => {
+    const [first] = chevrons('drop');
+    expect(first[1][0]).toBeCloseTo(-4.49, 1);
+    expect(first[1][1]).toBeCloseTo(25.16, 1);
+    expect(first[2][0]).toBeCloseTo(-0.75, 1);
+    expect(markingOutline('drop')[1][0]).toBeCloseTo(-12.25, 1);
+    expect(markingOutline('split')[1][1]).toBeCloseTo(31.39, 1);
+    const [top] = chevrons('split');
+    expect(top[0][0]).toBeCloseTo(0.5 - 4.76, 1);
+    expect(top[1][1]).toBeCloseTo(25.66, 1);
+    expect(chevrons('split')).toHaveLength(3);
+  });
+  it.each(Object.entries(VARIANTS))('%s breaks no rule and keeps everything apart', (_name, doc) => {
+    const built = build(doc, true);
+    expect(audit(doc, built, true).filter((i) => i.level === 'fail')).toEqual([]);
+    expect(overlaps(built.tiles, 0.05)).toBe(0);
+    const layout = doc.uk.lanes.layout;
+    // The two nodes of the plate come first; then, where there is one, the marking's outline.
+    if (layout !== 'plain') {
+      const outline = corners(built.nodes[2]);
+      for (const t of built.tiles) expect(touches({ x: t.x - 1.4, y: t.y, w: t.w + 2.8, h: t.h }, outline)).toBe(false);
+      // And no arrow runs into it.
+      for (const n of built.nodes.slice(3)) {
+        const shape = corners(n);
+        if (shape.length === 9) for (const [x, y] of shape) expect(inside(x, y, outline)).toBe(false);
+      }
+    }
+    for (const n of built.nodes) {
+      const shape = corners(n);
+      if (shape.length !== 9) continue;
+      for (const t of built.tiles) expect(touches(t, shape)).toBe(false);
+    }
+  });
+  it('refuses a distance these signs may not give (6.1.9)', () => {
+    const doc = make({ layout: 'plain', distance: '5' });
+    expect(audit(doc, build(doc, true), true).some((i) => i.title.includes('distance'))).toBe(true);
+  });
+  it('shows a junction number only on a motorway under the strict lock', () => {
+    const doc = make({ road: 'primary' });
+    expect(build(doc, true).tiles.some((t) => t.tag === 'patch' && t.field === 'lanes.junction')).toBe(false);
+    expect(build(make(), true).tiles.some((t) => t.field === 'lanes.junction')).toBe(true);
+  });
+});

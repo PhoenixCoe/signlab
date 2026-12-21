@@ -3,7 +3,7 @@
  * road numbers (Part 3 item 4), route symbols (Part 6) and the panels one sign may carry (Part 9).
  */
 import { UK_SCHEMES, type UkStatus } from './colors';
-import type { Arm, UkDoc, UkType } from './model';
+import { roadOf, type Arm, type UkDoc, type UkType } from './model';
 import type { SymbolId } from './symbols';
 
 export interface Rule {
@@ -40,6 +40,7 @@ export function signStatuses(type: UkType): UkStatus[] {
   if (type === 'stack' || type === 'flag') return [...MAPS, 'cycle', 'pedestrian'];
   if (type === 'confirm') return ROADS;
   if (type === 'motorway') return ['motorway'];
+  if (type === 'lanes') return ROADS;
   return MAPS;
 }
 
@@ -56,7 +57,8 @@ export function armStatuses(sign: UkStatus): UkStatus[] {
 /** The sign as the law allows it: a background, letter height and legends that go together. */
 export function permit(doc: UkDoc): UkDoc {
   const allowed = signStatuses(doc.type);
-  const status = allowed.includes(doc.status) ? doc.status : allowed.includes('nonprimary') ? 'nonprimary' : allowed[0];
+  const road = roadOf(doc);
+  const status = allowed.includes(road) ? road : allowed.includes('nonprimary') ? 'nonprimary' : allowed[0];
   const [low, high] = RULES[status].xh;
   const xh = doc.xh ? Math.min(high, Math.max(low, doc.xh)) : 0;
   const fit = <T extends Arm>(a: T): T => {
@@ -71,6 +73,7 @@ export function permit(doc: UkDoc): UkDoc {
     exits: doc.exits.map(fit),
     flag: fit(doc.flag),
     motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, font: undefined } },
+    lanes: { ...doc.lanes, road: doc.type === 'lanes' ? status : doc.lanes.road, junction: status === 'motorway' ? doc.lanes.junction : '', exit: fit(doc.lanes.exit), ahead: fit(doc.lanes.ahead) },
     confirm: { ...doc.confirm, dests: doc.confirm.dests.map((d) => ({ ...d, font: undefined })) },
     plate: { ...doc.plate, font: undefined },
     fonts: {},

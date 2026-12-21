@@ -49,7 +49,7 @@ export function specSheet(doc: Doc, built: Built, issues: Issue[], strict: boole
   return {
     app: 'SignLab',
     generated: new Date().toISOString(),
-    standard: doc.picture ? 'Official drawing' : (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'free' ? 'None' : doc.country === 'uk' ? 'TSRGD 2016 and Traffic Signs Manual Chapter 7' : 'MUTCD 11th Edition',
+    standard: doc.picture ? 'Community drawing, not checked' : (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'free' ? 'None' : doc.country === 'uk' ? 'TSRGD 2016 and Traffic Signs Manual Chapter 7' : 'MUTCD 11th Edition',
     mode: strict ? 'strict' : 'free edit',
     rulesPassed: !issues.some((i) => i.level === 'fail'),
     size: { mm: { width: mm(built.w), height: mm(built.h) }, inches: { width: +(mm(built.w) / 25.4).toFixed(3), height: +(mm(built.h) / 25.4).toFixed(3) } },

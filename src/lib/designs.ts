@@ -19,14 +19,19 @@ export function clean<T>(value: T, key = ''): T {
   return value;
 }
 
+const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Lays what was saved over a fresh sign, group by group, so that nothing added since is ever missing. */
+function fill(base: unknown, saved: unknown): unknown {
+  if (!plain(base) || !plain(saved)) return saved === undefined || saved === null ? base : saved;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(saved)) out[k] = fill(base[k], v);
+  return out;
+}
+
 /** A sign saved by an older version is filled out with whatever has been added since. */
 export function revive(doc: Partial<Doc>): Doc {
-  const base = defaultDoc();
-  return clean({
-    ...base, ...doc,
-    uk: { ...base.uk, ...doc.uk }, us: { ...base.us, ...doc.us }, custom: { ...base.custom, ...doc.custom }, free: { ...base.free, ...doc.free },
-    edits: { ...noEdits(), ...doc.edits },
-  } as Doc);
+  const base = { ...defaultDoc(), edits: noEdits() };
+  return clean(fill(base, doc) as Doc);
 }
 
 export const usable = (d: unknown): d is Design => !!d && typeof (d as Design).id === 'string' && typeof (d as Design).name === 'string' && !!(d as Design).doc?.uk;

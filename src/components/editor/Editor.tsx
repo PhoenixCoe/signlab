@@ -152,7 +152,7 @@ function Sheet({ design }: { design: Design }) {
         </div>
         {own && !wrong ? <span className="chip own">No rules apply</span>
           : wrong ? <button type="button" className="chip bad" onClick={showRules}><Icon name="warn" size={15} />{fails && !departures.length ? `${fails} rule ${fails === 1 ? 'problem' : 'problems'}` : `${wrong} ${wrong === 1 ? 'change' : 'changes'} from ${standard}`}</button>
-          : <span className="chip ok"><Icon name="tick" size={15} />{doc.picture ? 'Official drawing' : `Follows ${standard}`}</span>}
+          : <span className="chip ok"><Icon name="tick" size={15} />{doc.picture ? 'Library drawing' : doc.country === 'us' ? 'Standard layout' : `Follows ${standard}`}</span>}
       </div>
       {trouble && <p className="warnbox trouble" role="alert">{trouble}</p>}
       <div className="ed">

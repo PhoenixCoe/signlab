@@ -187,6 +187,8 @@ export function audit(chosen: Doc, built: Built, strict: boolean): Issue[] {
   // An x-height of 0 means "recommended": check the figure the drawing was made with.
   const doc = chosen.uk.xh ? chosen : { ...chosen, uk: { ...chosen.uk, xh: xHeightFor(chosen.uk)?.want ?? 100 } };
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  // A sign opened from the library as a drawing has no layout of its own to measure.
+  if (doc.picture) return [{ level: 'warn', title: 'Community drawing', detail: `This drawing has not been checked against ${doc.country === 'uk' ? 'TSRGD' : 'the MUTCD'}.` }, ...built.issues];
   if (type === 'free') {
     const own: Issue[] = [{ level: 'warn', title: 'Your own design', detail: 'No rules are applied here, so this is not a sign either standard permits.' }];
     if (built.missing.length) own.unshift({ level: 'fail', title: 'Characters missing from the lettering', detail: `Not drawn: ${built.missing.join(' ')}` });

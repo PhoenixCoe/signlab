@@ -7,7 +7,7 @@ import { findSigns } from '@/engine/official';
 import { entryById, type Entry } from '@/engine/picture';
 import { useAccount } from '@/lib/account';
 import { ago, blankDoc, kindOf, libraryDoc, libraryName, signsIn, templateDoc, type Country } from '@/lib/catalog';
-import { createDesign, DESIGNS_EVENT, listDesigns, readPrefs, removeDesign, revive, saveDesign, writePrefs, type Design } from '@/lib/designs';
+import { adoptOld, createDesign, DESIGNS_EVENT, listDesigns, readPrefs, removeDesign, revive, saveDesign, writePrefs, type Design } from '@/lib/designs';
 import { Icon } from './Icon';
 import { Nav } from './Nav';
 import { Thumb } from './Thumb';
@@ -41,7 +41,7 @@ export default function Home() {
   const router = useRouter();
   const { who } = useAccount();
   const [country, setCountry] = useState<Country>(() => readPrefs().country);
-  const [designs, setDesigns] = useState<Design[]>(listDesigns);
+  const [designs, setDesigns] = useState<Design[]>(() => { adoptOld(); return listDesigns(); });
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
   const [deleted, setDeleted] = useState<Design | null>(null);

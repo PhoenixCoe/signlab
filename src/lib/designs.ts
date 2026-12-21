@@ -73,6 +73,16 @@ export function createDesign(name: string, doc: Doc): Design {
   return d;
 }
 
+/** The first SignLab kept only the sign being worked on. It becomes a recent sign, so an update never loses it. */
+export function adoptOld(): void {
+  try {
+    const saved = JSON.parse(localStorage.getItem('signlab') || 'null');
+    if (!saved?.doc?.uk) return;
+    const now = Date.now();
+    if (saveDesign({ id: `s${now.toString(36)}old`, name: 'Last sign', doc: revive(saved.doc), created: now, updated: now })) localStorage.removeItem('signlab');
+  } catch { /* nothing readable to carry over */ }
+}
+
 export interface Prefs { country: 'uk' | 'us'; snap: boolean }
 export function readPrefs(): Prefs {
   let p: Partial<Prefs> = {};

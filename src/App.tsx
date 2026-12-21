@@ -9,6 +9,8 @@ import { Board } from './ui/Board';
 import { Seg, Select } from './ui/controls';
 import { CustomEditor } from './ui/CustomEditor';
 import { ExportDialog } from './ui/ExportDialog';
+import { useHistory } from './ui/history';
+import { Home, newDoc } from './ui/Home';
 import { Library } from './ui/Library';
 import { OfficialEditor, pickSign } from './ui/OfficialEditor';
 import { RulePanel } from './ui/RulePanel';
@@ -16,15 +18,15 @@ import { Rules } from './ui/Rules';
 import { UkEditor } from './ui/UkEditor';
 import { UsEditor } from './ui/UsEditor';
 
-type Tab = 'design' | 'library' | 'rules';
-const TABS: [Tab, string][] = [['design', 'Design'], ['library', 'Sign library'], ['rules', 'Rules']];
+type Tab = 'home' | 'design' | 'library' | 'rules';
+const TABS: [Tab, string][] = [['home', 'Home'], ['design', 'Design'], ['library', 'Sign library'], ['rules', 'Rules']];
 
 /** Work in progress is kept in this browser. Private windows may refuse, which is fine. */
-function load(): { doc: Doc; strict: boolean } {
+function load(): { doc: Doc; strict: boolean; saved: boolean } {
   const start = defaultDoc();
   try {
     const saved = JSON.parse(localStorage.getItem('signlab') ?? 'null');
-    if (!saved?.doc) return { doc: start, strict: true };
+    if (!saved?.doc) return { doc: start, strict: true, saved: false };
     const d = saved.doc as Doc;
     return {
       doc: {
@@ -32,17 +34,20 @@ function load(): { doc: Doc; strict: boolean } {
         uk: { ...start.uk, ...d.uk, official: { ...start.uk.official, ...d.uk?.official } }, us: { ...start.us, ...d.us }, custom: { ...start.custom, ...d.custom },
       },
       strict: saved.strict !== false,
+      saved: true,
     };
   } catch {
-    return { doc: start, strict: true };
+    return { doc: start, strict: true, saved: false };
   }
 }
 
 export function App() {
   const [initial] = useState(load);
-  const [doc, setDoc] = useState<Doc>(initial.doc);
+  const { value: doc, set: setDoc, undo, redo, canUndo, canRedo } = useHistory<Doc>(initial.doc);
   const [strict, setStrict] = useState(initial.strict);
-  const [tab, setTab] = useState<Tab>('design');
+  const [tab, setTab] = useState<Tab>('home');
+  const [hasWork, setHasWork] = useState(initial.saved);
+  const openDesign = () => { setHasWork(true); setTab('design'); };
   const [fonts, setFonts] = useState<UserFont[]>([]);
   const [fontsReady, setFontsReady] = useState(0);
   const [fontError, setFontError] = useState('');
@@ -51,8 +56,22 @@ export function App() {
 
   useEffect(() => { void restoreFonts().then((f) => { setFonts(f); bump(); }); }, []);
   useEffect(() => {
+    if (!hasWork && !canUndo) return;
     try { localStorage.setItem('signlab', JSON.stringify({ doc, strict })); } catch { /* storage refused */ }
-  }, [doc, strict]);
+  }, [doc, strict, hasWork, canUndo]);
+
+  // Ctrl or Cmd with Z undoes; with Shift, or with Y, redoes.
+  useEffect(() => {
+    if (tab !== 'design') return;
+    const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (!(e.metaKey || e.ctrlKey) || (k !== 'z' && k !== 'y')) return;
+      e.preventDefault();
+      if (k === 'y' || e.shiftKey) redo(); else undo();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [tab, undo, redo]);
 
   // Bundled script fonts are fetched when a sign first asks for one.
   const wanted = [...new Set([...doc.custom.lines.map((l) => l.font), doc.uk.second.font])].filter((k) => k in BUNDLED).join(' ');
@@ -103,13 +122,19 @@ export function App() {
   return (
     <div className="app">
       <header className="bar">
-        <h1 className="mark">SignLab</h1>
+        <h1 className="mark"><button type="button" onClick={() => setTab('home')}>SignLab</button></h1>
         <nav className="tabs">
           {TABS.map(([v, text]) => <button type="button" key={v} aria-pressed={tab === v} onClick={() => setTab(v)}>{text}</button>)}
         </nav>
         <Seg label="Standard" value={country} onChange={(c) => setDoc((d) => ({ ...d, country: c }))} options={[['uk', 'UK (TSRGD)'], ['us', 'US (MUTCD)']]} />
-        <button type="button" className="btn" onClick={() => { setTab('design'); setExporting(true); }}>Export</button>
+        <button type="button" className="btn" onClick={() => { openDesign(); setExporting(true); }}>Export</button>
       </header>
+
+      {tab === 'home' && (
+        <Home doc={real} hasWork={hasWork} ready={fontsReady} onContinue={openDesign} onLibrary={() => setTab('library')}
+          onNew={(t) => { setDoc((d) => newDoc(d, t)); setStrict(true); openDesign(); }}
+          onSign={(id) => { setUk({ type: 'official', official: pickSign(id) }); openDesign(); }} />
+      )}
 
       {tab === 'design' && (
         <main className="work">
@@ -123,13 +148,13 @@ export function App() {
               : country === 'uk' ? <UkEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} fontOptions={scripts} />
                 : <UsEditor doc={doc.us} set={setUs} strict={strict} setStrict={setStrict} />}
             <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} />
-            <button type="button" className="btn add" onClick={() => { setDoc({ ...defaultDoc(), country }); setStrict(true); }}>Start again</button>
+            <button type="button" className="btn add" onClick={() => { setDoc(() => ({ ...defaultDoc(), country })); setStrict(true); }}>Start again</button>
           </aside>
-          <Board built={built} title={title} />
+          <Board built={built} title={title} history={{ undo, redo, canUndo, canRedo }} />
           <RulePanel issues={issues} built={built} country={type === 'custom' ? (doc.custom.scheme.startsWith('us') ? 'us' : 'uk') : country} />
         </main>
       )}
-      {tab === 'library' && <Library country={country} onOpen={(id) => { setUk({ type: 'official', official: pickSign(id) }); setTab('design'); }} />}
+      {tab === 'library' && <Library country={country} onOpen={(id) => { setUk({ type: 'official', official: pickSign(id) }); openDesign(); }} />}
       {tab === 'rules' && <Rules country={country} />}
       {exporting && <ExportDialog doc={real} built={built} issues={issues} strict={strict} onStrict={setStrict} onClose={() => setExporting(false)} />}
     </div>

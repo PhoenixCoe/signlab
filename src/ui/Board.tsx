@@ -9,7 +9,9 @@ type View = 'dimensions' | 'tiles' | 'plain';
 /** The drawing is shown as an image, so nothing in the interface's styling can alter it. */
 export const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-export function Board({ built, title }: { built: Built; title: [string, string][] }) {
+export interface HistoryControls { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean }
+
+export function Board({ built, title, history }: { built: Built; title: [string, string][]; history: HistoryControls }) {
   const [view, setView] = useState<View>('dimensions');
   const [zoom, setZoom] = useState(1);
   const [room, setRoom] = useState({ w: 640, h: 480 });
@@ -40,6 +42,10 @@ export function Board({ built, title }: { built: Built; title: [string, string][
   return (
     <section className="board" aria-label="Drawing">
       <div className="boardtools">
+        <div className="seg history" role="group" aria-label="History">
+          <button type="button" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl or Cmd Z)">Undo</button>
+          <button type="button" onClick={history.redo} disabled={!history.canRedo} title="Redo (Ctrl or Cmd Shift Z)">Redo</button>
+        </div>
         <Seg<View> label="View" className="views" value={view} onChange={setView} options={[['dimensions', 'Dimensions'], ['tiles', 'Tile outlines'], ['plain', 'Sign only']]} />
         <Seg label="Zoom" className="zoom" value="fit" onChange={(v: string) => setZoom(v === 'fit' ? 1 : Math.min(8, Math.max(0.25, zoom * (v === 'in' ? 1.25 : 0.8))))}
           options={[['out', '−'], ['fit', zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`], ['in', '+']]} />

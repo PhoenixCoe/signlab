@@ -6,7 +6,7 @@ import { byCode, loadArtwork } from '../src/engine/official';
 import { sceneToSvg } from '../src/engine/scene';
 import { sceneToPdf } from '../src/export/pdf';
 import { audit } from '../src/lint/audit';
-import { newDoc } from '../src/ui/Home';
+import { newDoc } from '../src/lib/docs';
 
 const free = (country: 'uk' | 'us' = 'uk'): Doc => newDoc({ ...defaultDoc(), country }, 'free');
 

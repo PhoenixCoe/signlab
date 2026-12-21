@@ -1,6 +1,11 @@
 node_modules/
+.next/
+out/
 dist/
+next-env.d.ts
+*.tsbuildinfo
 private/
 *.local
+.env*
 .DS_Store
 __pycache__/

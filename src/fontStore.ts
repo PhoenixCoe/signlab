@@ -2,15 +2,16 @@
  * Fonts the user supplies are kept in this browser only (IndexedDB) and never sent anywhere.
  * Bundled script fonts are fetched the first time a sign needs one.
  */
-import arabic from '@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-500-normal.woff2?url';
-import devanagari from '@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2?url';
-import chinese from '@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2?url';
-import latin from '@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff2?url';
-import cyrillic from '@fontsource/noto-sans/files/noto-sans-cyrillic-500-normal.woff2?url';
-import greek from '@fontsource/noto-sans/files/noto-sans-greek-500-normal.woff2?url';
 import { registerAtlas, unregisterAtlas } from './engine/fonts';
 import { registerShapingFont, hasShapingFont } from './engine/shaped';
 import { atlasFromFont, measure, toSfnt, type FontMetrics } from './engine/ttfAtlas';
+
+const arabic = new URL('@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-500-normal.woff2', import.meta.url).href;
+const devanagari = new URL('@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2', import.meta.url).href;
+const chinese = new URL('@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2', import.meta.url).href;
+const latin = new URL('@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff2', import.meta.url).href;
+const cyrillic = new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-500-normal.woff2', import.meta.url).href;
+const greek = new URL('@fontsource/noto-sans/files/noto-sans-greek-500-normal.woff2', import.meta.url).href;
 
 export const BUNDLED: Record<string, { label: string; url: string }> = {
   'noto-latin': { label: 'Noto Sans (Latin)', url: latin },

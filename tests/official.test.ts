@@ -6,7 +6,7 @@ import { CIRCLE, circlePlate, WARNING, warningPlate } from '../src/engine/plates
 import { sceneToSvg } from '../src/engine/scene';
 import { audit } from '../src/lint/audit';
 import { sceneToPdf } from '../src/export/pdf';
-import { pickSign } from '../src/ui/OfficialEditor';
+import { pickSign } from '../src/lib/docs';
 
 const docFor = (official: Partial<OfficialDoc> & { id: string }): Doc => {
   const doc = defaultDoc();

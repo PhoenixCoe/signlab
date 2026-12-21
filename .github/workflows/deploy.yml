@@ -26,9 +26,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - name: Make sure no secret key was published
+        run: |
+          if grep -rEl 'sb_secret_|service_role' out; then echo "A secret key is in the built site" && exit 1; fi
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: out
 
   deploy:
     needs: build

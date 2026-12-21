@@ -44,12 +44,13 @@ export function findSigns<T extends { code: string; name: string }>(list: T[], q
 const ART = new Map<string, string>();
 export const registerArtwork = (id: string, svg: string) => ART.set(id, svg);
 export const hasArtwork = (id: string) => ART.has(id);
-const FILES = import.meta.glob<string[]>('../data/signs/uk-dft-*.json', { import: 'default' });
+/** One file per category, fetched the first time a sign from it is wanted. */
+const file = async (category: string) => (await import(`../data/signs/uk-${category}.json`)).default as string[];
 export async function loadArtwork(ids: string[]): Promise<void> {
   await Promise.all(ids.filter((id) => !ART.has(id)).map(async (id) => {
     const sign = BY_ID.get(id);
     if (!sign) return;
-    const list = await FILES[`../data/signs/uk-${sign.category}.json`]();
+    const list = await file(sign.category);
     registerArtwork(id, list[Number(id.slice(id.lastIndexOf('-') + 1))]);
   }));
 }

@@ -39,6 +39,14 @@ export function Select<T extends string | number>({ label, value, options, onCha
   );
 }
 
+/** The alphabets a part may be given. Null under the strict lock, when nothing is offered. */
+export type Letterings = readonly (readonly [string, string])[] | null;
+
+export function Own({ value, onChange, fonts, label = 'Lettering' }: { value?: string; onChange: (v: string | undefined) => void; fonts: Letterings; label?: string }) {
+  if (!fonts) return null;
+  return <Select label={label} value={value ?? ''} options={[['', 'Standard'] as const, ...fonts]} onChange={(v) => onChange(v || undefined)} />;
+}
+
 export function Seg<T extends string>({ value, options, onChange, label, className = '' }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string; className?: string }) {
   return (
     <div className={`seg ${className}`} role="group" aria-label={label}>

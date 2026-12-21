@@ -4,6 +4,7 @@ import { layoutCustom } from './custom';
 import { layoutFree } from './free';
 import { layoutOfficial } from './official';
 import type { Doc } from './model';
+import { plainUs } from './own';
 import { xHeightFor } from '../lint/audit';
 import type { Scene } from './scene';
 import { layoutUk } from './uk';
@@ -29,7 +30,7 @@ export function build(chosen: Doc, strict: boolean): Built {
   if (type === 'custom') return layoutCustom(doc.custom);
   if (doc.country === 'uk' && type === 'official') return layoutOfficial(doc.uk, strict);
   if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk);
-  return layoutUs(strict ? { ...doc.us, override: {} } : doc.us);
+  return layoutUs(strict ? plainUs(doc.us) : doc.us);
 }
 
 export const SIGN_TYPES = {

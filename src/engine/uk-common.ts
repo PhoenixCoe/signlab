@@ -9,7 +9,7 @@ import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
-import { shaped } from './shaped';
+import { ownShaped } from './own';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
 import type { Arm, UkDoc } from './model';
 
@@ -86,7 +86,7 @@ function setText(ctx: Ctx, font: FontId, text: string, size: number, fill: strin
 
 /** Text in the second language's own font, matched to Transport capitals (5.6 sw). */
 function setShaped(ctx: Ctx, key: string, text: string, size: number, fill: string) {
-  const s = shaped(key, text, 5.6 * size, fill);
+  const s = ownShaped(key, text, 5.6 * size, fill);
   if (!s) return null;
   s.missing.forEach((c) => ctx.missing.add(c));
   return { w: s.w, ascent: s.ascent, descent: s.descent, draw: (x: number, baseline: number): Node[] => [s.draw(x, baseline)] };
@@ -236,7 +236,7 @@ function cyclePatch(ctx: Ctx, a: Arm, sign: Scheme) {
   const text = a.route.trim();
   if (!text) return null;
   const k = 0.8;
-  const number = line(ctx, 'transport-medium', [{ text: a.bracket ? `(${text})` : text, fill: UK.white.hex, size: k }]);
+  const number = line(ctx, 'transport-medium', [{ text: a.bracket ? `(${text})` : text, fill: UK.white.hex, size: k, font: a.font }]);
   const w = number.w + 3 * k, h = 10.5 * k;
   const fill = a.network === 'regional' ? UK.blue.hex : UK.red.hex;
   return {

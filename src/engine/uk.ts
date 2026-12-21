@@ -4,6 +4,7 @@
  */
 import { UK, UK_SCHEMES } from './colors';
 import { run } from './fonts';
+import { ownRun } from './own';
 import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } from './geom';
 import { path, move, group, type Node, type Scene, type Box, type Issue } from './scene';
 import {
@@ -54,7 +55,7 @@ function stack(ctx: Ctx): Layout {
     return { r, bl, length, size, core, top, right: r.angle > 0, field: `rows.${doc.rows.indexOf(r)}` };
   });
   const titles = doc.junctionName.split('\n').map((v) => v.trim()).filter(Boolean)
-    .map((v) => line(ctx, s.font, [{ text: v.toLocaleUpperCase('en-GB'), fill: s.fg }]));
+    .map((v) => line(ctx, s.font, [{ text: v.toLocaleUpperCase('en-GB'), fill: s.fg, font: doc.fonts?.junctionName }]));
   const titleW = Math.max(0, ...titles.map((t) => t.w));
   // Fig 4-9: the junction name sits 2.8 below the border and 1.2 above its 1.5 divider.
   const titleH = titles.length ? 2.8 + titles.length * TILE + 1.2 : 0;
@@ -305,7 +306,7 @@ function flag(ctx: Ctx): Layout {
   const s = scheme(doc.status, doc), b = borderSw(doc);
   const f = doc.flag;
   const bl = block(ctx, f, f.dir === 'left' ? -1 : 1);
-  const dist = f.distance.trim() ? line(ctx, s.font, [{ text: f.distance.trim(), fill: s.fg }]) : null;
+  const dist = f.distance.trim() ? line(ctx, s.font, [{ text: f.distance.trim(), fill: s.fg, font: f.font }]) : null;
   const bottom = bl.bottomEdge === 'panel' ? EDGE : BOT;
   const raw = bl.h + TOP + bottom + 2 * b;
   const h = ctx.up(raw);
@@ -364,13 +365,13 @@ function confirm(ctx: Ctx): Layout {
   const { doc } = ctx;
   const s = scheme(doc.status, doc), b = borderSw(doc);
   const routeText = normaliseRoutes(doc.confirm.route.trim());
-  const route = routeText ? line(ctx, s.font, [{ text: routeText, fill: s.route }]) : null;
+  const route = routeText ? line(ctx, s.font, [{ text: routeText, fill: s.route, font: doc.fonts?.['confirm.route'] }]) : null;
   const dests = doc.confirm.dests.filter((d) => d.name.trim()).map((d) => {
     const name = normaliseRoutes(d.name.trim());
     // A route number on its own line, with no distance, opens a second section.
     const heading = !d.miles.trim() && isRoute(name);
     const rows: Row[] = heading
-      ? [{ line: line(ctx, s.font, [{ text: name, fill: s.route }]), gap: 0 }]
+      ? [{ line: line(ctx, s.font, [{ text: name, fill: s.route, font: d.font }]), gap: 0 }]
       : nameRows(ctx, s, [name], [d.alt.trim()], undefined, d.font);
     const miles: Line | null = d.miles.trim() ? line(ctx, s.font, [{ text: d.miles.trim(), fill: s.fg, font: d.font }]) : null;
     return { bl: stackLines(rows), miles, heading, twoLine: rows.length > 1, field: `confirm.dests.${doc.confirm.dests.indexOf(d)}` };
@@ -478,10 +479,11 @@ function motorway(ctx: Ctx): Layout {
   const bl = stackLines(rows);
 
   const jn = m.junction.trim();
-  const jnRun = jn ? run('transport-medium', jn, 0.008, UK.white.hex) : null;
+  // Junction numbers are set at four fifths of the size of the legend: 4.48 sw capitals.
+  const jnRun = jn ? ownRun(doc.fonts?.['motorway.junction'], jn, 5.6 * 0.8, UK.white.hex) ?? run('transport-medium', jn, 0.008, UK.white.hex) : null;
   jnRun?.missing.forEach((c) => ctx.missing.add(c));
   const boxW = jnRun ? Math.max(patchWidth(jn.length), jnRun.w + 1.6) : 0;
-  const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg }]) : null;
+  const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg, font: doc.fonts?.['motorway.distance'] }]) : null;
 
   const innerBottom = 1.5; // stem base 1.5 above the border
   const bottomRow = jnRun || dist ? innerBottom - EDGE - TILE : 0;

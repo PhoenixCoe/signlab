@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { build, resolve, SIGN_TYPES, typeLabel } from './engine/layout';
 import { artworkFor, hasArtwork, loadArtwork, officialFor } from './engine/official';
 import { newId } from './engine/free';
+import { fontsWanted } from './engine/own';
 import { defaultDoc, type Doc, type FreeDoc, type FreeItem, type UkDoc, type UkType, type UsDoc, type UsType } from './engine/model';
 import { BUNDLED, loadBundled, restoreFonts, type UserFont } from './fontStore';
 import { SHIPPED_FONTS, SHIPPED_IDS } from './engine/builtin';
@@ -78,7 +79,7 @@ export function App() {
   }, [tab, undo, redo]);
 
   // Bundled script fonts are fetched when a sign first asks for one.
-  const wanted = [...new Set([...doc.custom.lines.map((l) => l.font), ...doc.free.items.map((i) => i.font), doc.uk.second.font])].filter((k) => k in BUNDLED).join(' ');
+  const wanted = fontsWanted(doc).filter((k) => k in BUNDLED).join(' ');
   useEffect(() => {
     if (!wanted) return;
     Promise.all(wanted.split(' ').map(loadBundled)).then(() => { setFontError(''); bump(); }, (e: Error) => setFontError(e.message));
@@ -168,6 +169,8 @@ export function App() {
   ];
   // A free design may use every alphabet that ships, American ones included.
   const freeFonts = [...SHIPPED_IDS.map((id) => [id, SHIPPED_FONTS[id].label] as const), ...scripts];
+  // Each part of a rules-built sign may be re-lettered, but only once the lock is off.
+  const letterings = strict ? null : freeFonts;
 
   const mmW = built.w * built.unitMm, mmH = built.h * built.unitMm;
   const title: [string, string][] = [
@@ -207,9 +210,9 @@ export function App() {
             {fontError && <p className="alert" role="alert">{fontError}</p>}
             {type === 'free' ? <FreeEditor doc={doc.free} set={setFree} selected={picked} onSelect={setPicked} actions={actions} fontOptions={freeFonts} />
               : type === 'custom' ? <CustomEditor doc={doc.custom} set={(c) => setDoc((d) => ({ ...d, custom: { ...d.custom, ...c } }))} fontOptions={allFonts} />
-              : country === 'uk' && type === 'official' ? <OfficialEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} />
-              : country === 'uk' ? <UkEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} fontOptions={scripts} />
-                : <UsEditor doc={doc.us} set={setUs} strict={strict} setStrict={setStrict} />}
+              : country === 'uk' && type === 'official' ? <OfficialEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} letterings={letterings} />
+              : country === 'uk' ? <UkEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} fontOptions={scripts} letterings={letterings} />
+                : <UsEditor doc={doc.us} set={setUs} strict={strict} setStrict={setStrict} letterings={letterings} />}
             <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} />
             <button type="button" className="btn add" onClick={() => { setDoc(() => ({ ...defaultDoc(), country })); setStrict(true); }}>Start again</button>
           </aside>

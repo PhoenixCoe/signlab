@@ -53,6 +53,8 @@ export interface OfficialDoc {
   extra: string[];
   /** The user's own plate wording, used only in free mode. */
   own: string;
+  /** Lettering of the plate wording; the standard one when empty. Free edit only. */
+  font?: string;
 }
 export const DEFAULT_OFFICIAL: OfficialDoc = {
   id: '545', size: 0, xh: 0, plate: 0, word: 0, circle: '', arrow: '', distance: '400 yds', height: '16′6″ (5.0 m)',
@@ -83,6 +85,8 @@ export interface UkDoc {
   /** Cycle signs showing only tourist places may be brown. */
   brown: boolean;
   override: Overrides;
+  /** Lettering chosen for parts that are not a direction of their own, by editor field. Free edit only. */
+  fonts?: Record<string, string>;
 }
 
 export type Interchange = 'majorA' | 'majorB' | 'overhead' | 'intermediate' | 'minor';
@@ -95,18 +99,20 @@ export interface UsDoc {
   roadClass: 'freeway' | 'expressway';
   interchange: Interchange;
   series: FontId;
-  shields: { kind: ShieldKind; number: string; dir: string }[];
+  shields: { kind: ShieldKind; number: string; dir: string; font?: string }[];
   dests: string;
   bottom: 'distance' | 'arrow' | 'exitonly' | 'none';
   distance: string;
   arrow: ArrowDir;
   exit: { on: boolean; number: string; side: 'right' | 'left' };
-  lines: { name: string; distance: string; arrow: 'left' | 'up' | 'right' }[];
+  lines: { name: string; distance: string; arrow: 'left' | 'up' | 'right'; font?: string }[];
   street: { name: string; suffix: string; block: string };
   marker: { kind: ShieldKind; number: string; dir: string; arrow: ArrowDir | 'none' };
   speed: { value: string; size: string };
   word: { text: string; size: number };
   override: { capHeight?: number; bg?: string; fg?: string };
+  /** Lettering chosen for single parts, by editor field. Free edit only. */
+  fonts?: Record<string, string>;
 }
 
 export interface CustomLine { text: string; font: string; size: number; dir: 'ltr' | 'rtl'; lang: string }

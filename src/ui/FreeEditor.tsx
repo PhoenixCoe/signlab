@@ -1,6 +1,7 @@
 /** The left panel for a free design: add things, change the one that is picked, and set the sign itself. */
 import { useState } from 'react';
-import { isAlphabet, makeItem, signWidth } from '../engine/free';
+import { makeItem, signWidth } from '../engine/free';
+import { isAlphabet } from '../engine/own';
 import type { FreeDoc, FreeItem, FreeShape } from '../engine/model';
 import { findSigns, officialById, OFFICIAL, type Official } from '../engine/official';
 import { useArtwork } from './art';

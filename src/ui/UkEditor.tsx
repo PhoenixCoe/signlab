@@ -2,7 +2,7 @@ import { UK, UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, permit, roadLabel, signStatuses } from '../engine/backgrounds';
 import { arm, type Arm, type Lang, type UkDoc } from '../engine/model';
 import { X_HEIGHTS, xHeightFor } from '../lint/audit';
-import { Area, Check, Group, Num, Seg, SegRow, Select, Text } from './controls';
+import { Area, Check, Group, Num, Own, Seg, SegRow, Select, Text, type Letterings } from './controls';
 
 const options = (list: UkStatus[]) => list.map((k) => [k, roadLabel(k)] as const);
 const ALL = options(Object.keys(UK_SCHEMES) as UkStatus[]);
@@ -18,9 +18,12 @@ export interface EditorProps {
   strict: boolean;
   setStrict: (v: boolean) => void;
   fontOptions: readonly (readonly [string, string])[];
+  letterings: Letterings;
 }
 
-export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorProps) {
+export function UkEditor({ doc, set, strict, setStrict, fontOptions, letterings }: EditorProps) {
+  /** Lettering for parts that do not belong to a direction of their own. */
+  const loose = (key: string) => ({ fonts: letterings, value: doc.fonts?.[key], onChange: (v?: string) => set({ fonts: { ...doc.fonts, [key]: v ?? '' } }) });
   const bilingual = doc.lang !== 'en';
   // What the drawing actually uses once the strict lock has had its say.
   const used = strict ? permit(doc) : doc;
@@ -56,6 +59,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
       {roads.length > 1 && <Select label={status === 'goods' && strict ? 'Number' : 'Road'} value={own} options={roads} onChange={(v) => change({ status: v })} />}
       {numbered && cycle && <SegRow label="Network" value={a.network ?? 'national'} onChange={(network) => change({ network })} options={[['national', 'National'], ['regional', 'Regional']]} />}
       {numbered && <Check label="In brackets" checked={a.bracket} onChange={(bracket) => change({ bracket })} />}
+      <Own fonts={letterings} value={a.font} onChange={(font) => change({ font })} />
     </>
     );
   };
@@ -78,6 +82,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
         </div>
         <SegRow label="Lock" value={strict ? 'strict' : 'free'} onChange={(v) => setStrict(v === 'strict')}
           options={[['strict', 'Strict'], ['free', 'Free edit']]} />
+        {strict && <p className="note">Free edit also gives each part its own choice of lettering.</p>}
       </div>
 
       {status === 'pedestrian' && (
@@ -142,6 +147,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
         <>
           <h3>Directions</h3>
           <Area field="junctionName" label="Junction" value={doc.junctionName} onChange={(junctionName) => set({ junctionName })} />
+          <Own {...loose('junctionName')} />
           {doc.rows.map((r, i) => (
             <Group key={i} field={`rows.${i}`} title={`Direction ${i + 1}`} onRemove={() => set({ rows: doc.rows.filter((_, j) => j !== i) })}>
               <Select label="Arrow" value={r.angle} onChange={(angle) => set({ rows: list(doc.rows, i, { angle }) })}
@@ -168,6 +174,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
         <>
           <h3>Distances</h3>
           <Text field="confirm.route" label="This road" value={doc.confirm.route} onChange={(route) => set({ confirm: { ...doc.confirm, route } })} />
+          <Own {...loose('confirm.route')} />
           {doc.confirm.dests.map((d, i) => {
             const change = (c: Partial<typeof d>) => set({ confirm: { ...doc.confirm, dests: doc.confirm.dests.map((v, j) => (j === i ? { ...v, ...c } : v)) } });
             return (
@@ -175,6 +182,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
                 <Text label="Name" value={d.name} onChange={(name) => change({ name })} />
                 {bilingual && <Text label={altLabel} value={d.alt} onChange={(alt) => change({ alt })} />}
                 <Text label="Miles" value={d.miles} onChange={(miles) => change({ miles })} />
+                <Own fonts={letterings} value={d.font} onChange={(font) => change({ font })} />
               </Group>
             );
           })}
@@ -186,13 +194,16 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
         <>
           <h3>Junction</h3>
           <Text field="motorway.junction" label="Number" value={doc.motorway.junction} onChange={(junction) => set({ motorway: { ...doc.motorway, junction } })} />
+          <Own {...loose('motorway.junction')} label="No. lettering" />
           <Text field="motorway.distance" label="Miles" value={doc.motorway.distance} onChange={(distance) => set({ motorway: { ...doc.motorway, distance } })} />
+          <Own {...loose('motorway.distance')} label="Miles lettering" />
           <SegRow label="Exit side" value={doc.motorway.arrow} onChange={(arrow) => set({ motorway: { ...doc.motorway, arrow } })} options={[['left', 'Left'], ['right', 'Right']]} />
           <Group field="motorway.arm" title="Leads to">
             <Area label="Names" value={doc.motorway.arm.names} onChange={(names) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, names } } })} />
             {bilingual && <Area label={altLabel} value={doc.motorway.arm.alt} onChange={(alt) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, alt } } })} />}
             <Text label="Route" value={doc.motorway.arm.route} onChange={(route) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, route } } })} />
             <Check label="In brackets" checked={doc.motorway.arm.bracket} onChange={(bracket) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, bracket } } })} />
+            <Own fonts={letterings} value={doc.motorway.arm.font} onChange={(font) => set({ motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, font } } })} />
           </Group>
         </>
       )}
@@ -202,6 +213,7 @@ export function UkEditor({ doc, set, strict, setStrict, fontOptions }: EditorPro
           <h3>Message</h3>
           <Area field="plate" label="Text" rows={4} value={doc.plate.lines} onChange={(lines) => set({ plate: { ...doc.plate, lines } })} />
           {bilingual && <Area label={altLabel} rows={4} value={doc.plate.alt} onChange={(alt) => set({ plate: { ...doc.plate, alt } })} />}
+          <Own fonts={letterings} value={doc.plate.font} onChange={(font) => set({ plate: { ...doc.plate, font } })} />
           <p className="note">A blank line starts a second message.</p>
         </>
       )}

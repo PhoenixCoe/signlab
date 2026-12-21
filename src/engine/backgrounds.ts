@@ -73,6 +73,8 @@ export function permit(doc: UkDoc): UkDoc {
     motorway: { ...doc.motorway, arm: { ...doc.motorway.arm, font: undefined } },
     confirm: { ...doc.confirm, dests: doc.confirm.dests.map((d) => ({ ...d, font: undefined })) },
     plate: { ...doc.plate, font: undefined },
+    fonts: {},
+    official: { ...doc.official, font: undefined },
   };
 }
 

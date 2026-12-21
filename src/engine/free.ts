@@ -9,9 +9,7 @@ import { art, officialById, signSize } from './official';
 import { DEFAULT_OFFICIAL, type FreeDoc, type FreeItem, type FreeShape } from './model';
 import { group, path, type Box, type Handle, type Node, type Scene } from './scene';
 import { shaped, hasShapingFont } from './shaped';
-import { SHIPPED_IDS } from './builtin';
-
-export const isAlphabet = (font: string): font is FontId => (SHIPPED_IDS as string[]).includes(font);
+import { isAlphabet } from './own';
 
 interface Drawn { w: number; h: number; nodes: Node[]; missing: string[]; waiting?: boolean }
 

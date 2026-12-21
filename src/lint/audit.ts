@@ -1,5 +1,6 @@
 /** The rule check: every result shown beside the drawing comes from here. */
 import { isReplaced } from '../engine/fonts';
+import { usFonts } from '../engine/own';
 import { badDistance, officialFor, permittedPlates, plateText, signSize } from '../engine/official';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, signStatuses } from '../engine/backgrounds';
@@ -81,7 +82,7 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (arms.some((a) => !armStatuses(status).includes(a.status))) add('fail', 'Violation: a panel this sign cannot carry', `On a ${route.toLowerCase()} sign the directions may be: ${armStatuses(status).map((v) => UK_SCHEMES[v].label).join(', ')}.`, 'TSRGD 2016 Sch 12 Part 8');
   if (arms.some((a) => a.route.trim() && !RULES[a.status].routes)) add('fail', 'Violation: route numbers are not allowed here', 'Parking, tourist, military and pedestrian legends carry no road numbers.', 'TSRGD 2016 Sch 12 Part 3 item 4');
   const lettered = [...arms, ...(doc.type === 'confirm' ? doc.confirm.dests : []), ...(doc.type === 'motorway' ? [doc.motorway.arm] : []), ...(doc.type === 'plate' ? [doc.plate] : [])];
-  if (lettered.some((a) => a.font)) add('fail', 'Violation: an element has its own lettering', 'Every legend on the sign uses the alphabet its background calls for.', 'TSM Ch7 2.1.1');
+  if (lettered.some((a) => a.font) || Object.values(doc.fonts ?? {}).some(Boolean)) add('fail', 'Violation: an element has its own lettering', 'Every legend on the sign uses the alphabet its background calls for.', 'TSM Ch7 2.1.1');
   if (status === 'pedestrian' && contrast(doc.walking.bg, doc.walking.fg) < 3) add('fail', 'Violation: colours do not contrast', 'Pick a lighter or darker lettering colour.', rule.ref);
 
   if (o.font && o.font !== need) {
@@ -139,6 +140,7 @@ function auditUs(doc: UsDoc, built: Built, strict: boolean): Issue[] {
   }
   if (o.bg || o.fg) add('fail', 'Violation: colours differ from the standard ones', 'Sign colours are fixed by the sign’s purpose.', 'MUTCD 2A');
   else add('pass', 'Standard colours', 'MUTCD colour for this sign');
+  if (!strict && usFonts(doc).length) add('fail', 'Violation: an element has its own lettering', 'MUTCD signs use the FHWA alphabet series.');
   if (facts.overflow) add('fail', 'Legend does not fit', 'Even Series B is too wide. Use fewer words or a larger sign.');
   else if (facts.shrunk && facts.shrunk !== 'fhwa-e') add('info', 'Narrower series used', `Series ${facts.shrunk.slice(5).toUpperCase()} to fit the sign.`);
   add('warn', 'US layout not yet verified', 'Dimensions have not been checked against the Standard Highway Signs drawing.');
@@ -158,6 +160,7 @@ function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
   else add('fail', 'Violation: not a permitted size', `Use ${sign.sizes!.join(', ')} mm.`);
 
   const text = plateText(sign, o, strict);
+  if (!strict && o.font && text) add('fail', 'Violation: the plate has its own lettering', 'Plates under official signs are set in Transport Heavy.');
   if (!strict && o.own.trim()) add('fail', 'Violation: plate wording is not one the sign permits', 'Clear “Your own wording” to go back to the permitted legends.', 'TSRGD 2016');
   else if (text) add('pass', 'Permitted plate', 'This wording is one the sign’s table entry allows.', sign.shape === 'circle' ? 'TSRGD 2016 Sch 3' : 'TSRGD 2016 Sch 2');
   else if (permittedPlates(sign)) add('info', 'No plate', 'This sign may carry a plate; choose one on the left.');

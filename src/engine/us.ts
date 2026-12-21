@@ -5,6 +5,7 @@ import { run, atlasFor, type FontId } from './fonts';
 import { rrect, poly, num, type Pt } from './geom';
 import { path, move, group, type Node, type Scene, type Box } from './scene';
 import type { UsDoc, Interchange, ShieldKind, ArrowDir } from './model';
+import { ownRun } from './own';
 
 type Art = { width: number; height: number; paths: { d: string; fill: string; box: number[] }[]; legend?: { d: string; fill: string; box: number[] }[] };
 const ART = shapes as unknown as Record<'M1_1' | 'M1_4' | 'M1_5' | 'R2_1' | 'D1_1', Art>;
@@ -29,8 +30,8 @@ export interface UsFacts { capHeight: number; minCap: number; shrunk?: string; o
 interface Out { w: number; h: number; nodes: Node[]; tiles: Box[]; picks?: Box[]; facts: UsFacts; border: number; radius: number; bg: string; fg: string; series: FontId }
 
 const missing = new Set<string>();
-const text = (font: FontId, s: string, cap: number, fill: string, space = cap) => {
-  const r = run(font, s, cap / 1000, fill, { space: (space / cap) * 1000 });
+const text = (font: FontId, s: string, cap: number, fill: string, space = cap, own?: string) => {
+  const r = ownRun(own, s, cap, fill, space) ?? run(font, s, cap / 1000, fill, { space: (space / cap) * 1000 });
   r.missing.forEach((c) => missing.add(c));
   return { ...r, cap, at: (x: number, baseline: number, tiles?: Box[]) => { tiles?.push({ x, y: baseline - cap, w: r.w, h: cap }); return r.draw(x, baseline); } };
 };
@@ -56,7 +57,7 @@ const artNodes = (paths: Art['paths'], map: Record<string, string> = {}) =>
   paths.map((p) => path(p.d, map[p.fill] ?? ({ white: US.white.hex, black: US.black.hex, red: US.red.hex, blue: US.blue.hex } as Record<string, string>)[p.fill] ?? p.fill));
 
 /* ───────────── route shields ───────────── */
-export function shield(kind: ShieldKind, number: string, size: number): { w: number; h: number; nodes: Node[] } {
+export function shield(kind: ShieldKind, number: string, size: number, own?: string): { w: number; h: number; nodes: Node[] } {
   const art = ART[kind === 'interstate' ? 'M1_1' : kind === 'us' ? 'M1_4' : 'M1_5'];
   const digits = number.length;
   // Three-digit shields are wider: 45 x 36 in place of 36 x 36.
@@ -69,9 +70,14 @@ export function shield(kind: ShieldKind, number: string, size: number): { w: num
   let r = text(font, number, cap, kind === 'interstate' ? US.white.hex : US.black.hex);
   if (r.w > max) { font = font === 'fhwa-d' ? 'fhwa-c' : 'fhwa-b'; r = text(font, number, cap, kind === 'interstate' ? US.white.hex : US.black.hex); }
   if (r.w > max && font !== 'fhwa-b') r = text('fhwa-b', number, cap, kind === 'interstate' ? US.white.hex : US.black.hex);
+  if (own) r = text(font, number, cap, kind === 'interstate' ? US.white.hex : US.black.hex, cap, own);
+  // A lettering of the user's own has no narrower series to fall back on, so it is condensed to fit.
+  const fit = own ? Math.min(1, max / r.w) : 1;
+  const x = (24 * wide - r.w * fit) / 2;
   return {
     w: 24 * k * wide, h: 24 * k,
-    nodes: [group(`scale(${num(k)})`, [group(`scale(${wide} 1)`, artNodes(art.paths)), r.at((24 * wide - r.w) / 2, baseline)])],
+    nodes: [group(`scale(${num(k)})`, [group(`scale(${wide} 1)`, artNodes(art.paths)),
+      fit === 1 ? r.at(x, baseline) : group(`translate(${num(x)} ${num(baseline)}) scale(${+fit.toFixed(5)} 1)`, [r.at(0, 0)])])],
   };
 }
 
@@ -90,10 +96,10 @@ const arrowExtent = (length: number, dir: ArrowDir) => {
 };
 
 /** Cardinal direction: the first letter is larger than the rest. */
-function cardinal(font: FontId, word: string, first: number, fill: string) {
+function cardinal(font: FontId, word: string, first: number, fill: string, own?: string) {
   const w = word.trim().toUpperCase();
   const rest = Math.round(first * 0.8);
-  const a = text(font, w.slice(0, 1), first, fill), b = text(font, w.slice(1), rest, fill);
+  const a = text(font, w.slice(0, 1), first, fill, first, own), b = text(font, w.slice(1), rest, fill, rest, own);
   const gap = first * 0.04;
   return {
     w: w ? a.w + gap + b.w : 0, cap: first,
@@ -111,22 +117,23 @@ function guide(doc: UsDoc): Out {
   const cap = doc.override.capHeight ?? minCap;
   const scale = cap / minCap;
   const bg = doc.override.bg ?? US.green.hex, fg = doc.override.fg ?? US.white.hex;
-  const names = lines(doc.dests).map((n) => text(doc.series, n, cap, fg));
+  const own = (part: string) => doc.fonts?.[part];
+  const names = lines(doc.dests).map((n) => text(doc.series, n, cap, fg, cap, own('dests')));
   const big = doc.interchange === 'majorA' || doc.interchange === 'majorB';
   const shieldH = big ? 48 : 36;
   const cardCap = T.cardinal[doc.interchange] * scale;
-  const row = doc.shields.filter((s) => s.number.trim()).map((s) => ({ s: shield(s.kind, s.number.trim(), shieldH), c: s.dir ? cardinal(doc.series, s.dir, cardCap, fg) : null, field: `shields.${doc.shields.indexOf(s)}` }));
+  const row = doc.shields.filter((s) => s.number.trim()).map((s) => ({ s: shield(s.kind, s.number.trim(), shieldH, s.font), c: s.dir ? cardinal(doc.series, s.dir, cardCap, fg, s.font) : null, field: `shields.${doc.shields.indexOf(s)}` }));
   const rowW = row.reduce((a, r, i) => a + r.s.w + (r.c ? 12 + r.c.w : 0) + (i ? 18 : 0), 0);
   const num_ = T.distance[doc.interchange] * scale, word = T.words[doc.interchange] * scale;
 
   const [value, ...rest] = doc.distance.trim().split(/\s+/);
   const unit = rest.join(' ');
-  const dv = doc.bottom === 'distance' && value ? text(doc.series, value, num_, fg) : null;
-  const du = doc.bottom === 'distance' && unit ? text(doc.series, unit, word, fg) : null;
+  const dv = doc.bottom === 'distance' && value ? text(doc.series, value, num_, fg, num_, own('distance')) : null;
+  const du = doc.bottom === 'distance' && unit ? text(doc.series, unit, word, fg, word, own('distance')) : null;
   const distW = (dv?.w ?? 0) + (du ? word + du.w : 0);
 
   const exitOnly = doc.bottom === 'exitonly';
-  const ex = exitOnly ? [text(doc.series, 'EXIT', word, US.black.hex), text(doc.series, 'ONLY', word, US.black.hex)] : null;
+  const ex = exitOnly ? [text(doc.series, 'EXIT', word, US.black.hex, word, own('bottom')), text(doc.series, 'ONLY', word, US.black.hex, word, own('bottom'))] : null;
   const arrowLen = cap * 1.75;
   const ar = doc.bottom === 'arrow' ? arrowExtent(arrowLen, doc.arrow) : null;
 
@@ -208,13 +215,14 @@ function exitPlaque(doc: UsDoc) {
   const num_ = doc.exit.number.trim().toUpperCase();
   const digits = num_.replace(/\D/g, '').length;
   const left = doc.exit.side === 'left';
-  const a = text(doc.series, 'EXIT', 10, US.white.hex), b = text(doc.series, num_, 15, US.white.hex);
+  const own = doc.fonts?.exit;
+  const a = text(doc.series, 'EXIT', 10, US.white.hex, 10, own), b = text(doc.series, num_, 15, US.white.hex, 15, own);
   const min = digits >= 3 ? 132 : 114;
   const w = up(Math.max(min, a.w + 10 + b.w + 20), 6), h = left ? 54 : 30;
   const tiles: Box[] = [];
   const nodes = darkPanel(w, h, US.green.hex, 1.25, 3);
   if (left) {
-    const l = text(doc.series, 'LEFT', 10, US.black.hex);
+    const l = text(doc.series, 'LEFT', 10, US.black.hex, 10, own);
     nodes.push(path(rrect(1.25, 1.25, w - 2.5, 24, 1.75), US.yellow.hex), l.at((w - l.w) / 2, 1.25 + 12 + 5, tiles));
   }
   const base = h - 15 + 7.5;
@@ -227,7 +235,7 @@ function exitPlaque(doc: UsDoc) {
 function conventional(doc: UsDoc): Out {
   const cap = doc.override.capHeight ?? 6;
   const fg = doc.override.fg ?? US.white.hex, bg = doc.override.bg ?? US.green.hex;
-  const rows = doc.lines.filter((l) => l.name.trim()).map((l) => ({ l, n: text('fhwa-d', l.name.trim(), cap, fg), d: l.distance.trim() ? text('fhwa-d', l.distance.trim(), cap, fg) : null }));
+  const rows = doc.lines.filter((l) => l.name.trim()).map((l) => ({ l, n: text('fhwa-d', l.name.trim(), cap, fg, cap, l.font), d: l.distance.trim() ? text('fhwa-d', l.distance.trim(), cap, fg, cap, l.font) : null }));
   const k = cap / 6, al = 9 * k, margin = 7 * k, gap = 6 * k, edge = 0.75;
   const nameW = Math.max(24, ...rows.map((r) => r.n.w));
   const distW = Math.max(0, ...rows.map((r) => r.d?.w ?? 0));
@@ -264,9 +272,10 @@ function street(doc: UsDoc): Out {
   const fg = doc.override.fg ?? US.white.hex, bg = doc.override.bg ?? US.green.hex;
   const s = doc.street;
   const small = cap / 2;
-  const name = text('fhwa-d', s.name.trim() || ' ', cap, fg);
-  const suffix = s.suffix.trim() ? text('fhwa-d', s.suffix.trim(), small, fg) : null;
-  const block = s.block.trim() ? text('fhwa-d', s.block.trim(), small, fg) : null;
+  const own = doc.fonts?.street;
+  const name = text('fhwa-d', s.name.trim() || ' ', cap, fg, cap, own);
+  const suffix = s.suffix.trim() ? text('fhwa-d', s.suffix.trim(), small, fg, small, own) : null;
+  const block = s.block.trim() ? text('fhwa-d', s.block.trim(), small, fg, small, own) : null;
   const tail = Math.max(suffix?.w ?? 0, block?.w ?? 0);
   const margin = cap / 2;
   const W = up(margin * 2 + name.w + (tail ? cap / 3 + tail : 0), 6);
@@ -288,14 +297,14 @@ function marker(doc: UsDoc): Out {
   const m = doc.marker;
   const interstate = m.kind === 'interstate';
   const plateBg = interstate ? US.blue.hex : US.white.hex, ink = interstate ? US.white.hex : US.black.hex;
-  const s = shield(m.kind, m.number.trim() || '1', 24);
+  const s = shield(m.kind, m.number.trim() || '1', 24, doc.fonts?.marker);
   const W = Math.max(24, s.w);
   const nodes: Node[] = [];
   const tiles: Box[] = [];
   let y = 0;
   const gap = 1;
   if (m.dir.trim()) {
-    const c = cardinal('fhwa-d', m.dir, 7, ink);
+    const c = cardinal('fhwa-d', m.dir, 7, ink, doc.fonts?.marker);
     const fit = Math.min(1, (W - 3) / c.w);
     const panel = interstate ? darkPanel(W, 12, plateBg, 0.375, 1.5) : lightPanel(W, 12, plateBg, 0.375, 0.375, 1.5);
     const t: Box[] = [];
@@ -328,7 +337,7 @@ function speed(doc: UsDoc): Out {
   const inset = 0.375 * k, border = 0.625 * k, r = 1.5 * k;
   const nodes = lightPanel(W, H, US.white.hex, inset, border, r);
   const ox = (W - 24 * k) / 2, oy = (H - 30 * k) / 2;
-  const v = text('fhwa-d', doc.speed.value.trim() || '25', 10, US.black.hex);
+  const v = text('fhwa-d', doc.speed.value.trim() || '25', 10, US.black.hex, 10, doc.fonts?.speed);
   const fit = Math.min(1, 20 / v.w);
   nodes.push(move(ox, oy, [group(`scale(${num(k)})`, [
     ...artNodes(words),
@@ -339,9 +348,13 @@ function speed(doc: UsDoc): Out {
 }
 
 /** Widest series that fits, narrowing E → D → C → B as the FHWA layouts do. */
-function fitSeries(words: string[], cap: number, room: (i: number) => number) {
+function fitSeries(words: string[], cap: number, room: (i: number) => number, own?: string) {
   const order: FontId[] = ['fhwa-e', 'fhwa-d', 'fhwa-c', 'fhwa-b'];
-  const make = (f: FontId) => words.map((t) => text(f, t, cap, US.black.hex, cap * 0.7));
+  const make = (f: FontId) => words.map((t) => text(f, t, cap, US.black.hex, cap * 0.7, own));
+  if (own) {
+    const runs = make('fhwa-d');
+    return { font: 'fhwa-d' as FontId, runs, overflow: runs.some((r, i) => r.w > room(i)) };
+  }
   for (const f of order) {
     const runs = make(f);
     if (runs.every((r, i) => r.w <= room(i))) return { font: f, runs, overflow: false };
@@ -355,7 +368,8 @@ function regulatory(doc: UsDoc): Out {
   const words = lines(doc.word.text.toUpperCase());
   const cap = doc.override.capHeight ?? Math.round(W / 6);
   const k = W / 30, inset = 0.5 * k, border = 0.75 * k, r = 1.875 * k;
-  const fit = fitSeries(words, cap, () => W - 2 * (inset + border) - cap);
+  const own = doc.fonts?.word;
+  const fit = fitSeries(words, cap, () => W - 2 * (inset + border) - cap, own);
   const gap = cap * 0.75;
   const block = words.length * cap + (words.length - 1) * gap;
   const H = Math.max(W, up(block + 2 * cap + 2 * (inset + border), 6));
@@ -363,7 +377,7 @@ function regulatory(doc: UsDoc): Out {
   const nodes = lightPanel(W, H, bg, inset, border, r, fg);
   const tiles: Box[] = [];
   let y = (H - block) / 2;
-  fit.runs.forEach((run_) => { const t = text(fit.font, words[fit.runs.indexOf(run_)], cap, fg, cap * 0.7); nodes.push(t.at((W - t.w) / 2, y + cap, tiles)); y += cap + gap; });
+  words.forEach((w) => { const t = text(fit.font, w, cap, fg, cap * 0.7, own); nodes.push(t.at((W - t.w) / 2, y + cap, tiles)); y += cap + gap; });
   return { w: W, h: H, nodes, tiles, facts: { capHeight: cap, minCap: 4, shrunk: fit.font, overflow: fit.overflow }, border, radius: r, bg, fg, series: fit.font };
 }
 
@@ -383,14 +397,15 @@ function warning(doc: UsDoc): Out {
     const half = c - (inset + border) * Math.SQRT2 - Math.max(Math.abs(y0 - c), Math.abs(y1 - c));
     return Math.max(1, half * 2 - cap * 0.3);
   };
-  const fit = fitSeries(words, cap, room);
+  const own = doc.fonts?.word;
+  const fit = fitSeries(words, cap, room, own);
   const bg = doc.override.bg ?? US.yellow.hex, fg = doc.override.fg ?? US.black.hex;
   const diamond = (d: number, rad: number, fill: string) =>
     path(rrect(d, d, S - 2 * d, S - 2 * d, rad), fill, `translate(${num(c)} ${num(c)}) rotate(45) translate(${num(-S / 2)} ${num(-S / 2)})`);
   const nodes: Node[] = [diamond(0, r, bg), diamond(inset, r - inset, fg), diamond(inset + border, Math.max(0, r - inset - border), bg)];
   const tiles: Box[] = [];
   words.forEach((w, i) => {
-    const t = text(fit.font, w, cap, fg, cap * 0.7);
+    const t = text(fit.font, w, cap, fg, cap * 0.7, own);
     nodes.push(t.at(c - t.w / 2, topY + i * (cap + gap) + cap, tiles));
   });
   return { w: D, h: D, nodes, tiles, facts: { capHeight: cap, minCap: 4, shrunk: fit.font, overflow: fit.overflow }, border, radius: r, bg, fg, series: fit.font };

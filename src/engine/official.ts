@@ -5,6 +5,7 @@
 import index from '../data/signs/index.json';
 import { UK } from './colors';
 import { run } from './fonts';
+import { ownRun } from './own';
 import { rrect, num } from './geom';
 import type { OfficialDoc, UkDoc } from './model';
 import { CIRCLE, circlePlate, DISTANCE, EXTRA, WARNING, warningPlate, type PlateText } from './plates';
@@ -97,9 +98,9 @@ const EXTRA_SW: Record<string, number> = { '511': 31, '513': 24, '513.1A': 59.5,
 const arrowPath = (x: number, y: number) => `M${num(x)} ${num(y + 4)}l6 -4v2.5h10v3h-10v2.5Z`;
 
 /** One plate, in stroke widths with its top left corner at the origin. */
-function plate(text: PlateText, ctx: { missing: Set<string>; tiles: Box[] }) {
+function plate(text: PlateText, ctx: { missing: Set<string>; tiles: Box[] }, own?: string) {
   const lines = text.groups.flatMap((g, i) => g.map((t, j) => ({ t, gap: i && !j ? GAP : 0 })));
-  const runs = lines.map((l) => ({ ...l, r: run('transport-heavy', l.t, 0.01, UK.black.hex) }));
+  const runs = lines.map((l) => ({ ...l, r: ownRun(own, l.t, 5.6, UK.black.hex) ?? run('transport-heavy', l.t, 0.01, UK.black.hex) }));
   runs.forEach((l) => l.r.missing.forEach((c) => ctx.missing.add(c)));
   const arrows = text.arrow === 'both' ? 2 : text.arrow ? 1 : 0;
   const arrowW = arrows ? arrows * 16 + (arrows - 1) * 4 : 0;
@@ -162,7 +163,7 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
 
   const text = plateText(sign, o, strict);
   if (text && (text.groups.length || text.arrow)) {
-    const p = plate(text, ctx);
+    const p = plate(text, ctx, o.font);
     parts.push({
       w: p.w * sw, h: p.h * sw,
       draw: (x, y) => {

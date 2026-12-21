@@ -4,7 +4,7 @@ import { DEFAULT_OFFICIAL, type OfficialDoc, type UkDoc } from '../engine/model'
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '../engine/plates';
 import { useArtwork } from './art';
 import { svgUrl } from './Board';
-import { Area, Check, Num, Row, Seg, Select, Text } from './controls';
+import { Area, Check, Num, Own, Row, Seg, Select, Text, type Letterings } from './controls';
 
 const entry = (s: Official): [string, string, string] => [s.id, 'uk', s.category];
 const EXTRA_NAMES: Record<string, string> = { '511': 'Reduce speed now', '513.2': 'Advised maximum speed', '513.1A': 'Lorries overturning', '817.2': 'Escape lane' };
@@ -15,7 +15,7 @@ export const pickSign = (id: string): OfficialDoc => {
   return { ...DEFAULT_OFFICIAL, id: sign.id, plate: -1 };
 };
 
-export function OfficialEditor({ doc, set, strict, setStrict }: { doc: UkDoc; set: (c: Partial<UkDoc>) => void; strict: boolean; setStrict: (v: boolean) => void }) {
+export function OfficialEditor({ doc, set, strict, setStrict, letterings }: { doc: UkDoc; set: (c: Partial<UkDoc>) => void; strict: boolean; setStrict: (v: boolean) => void; letterings: Letterings }) {
   const o = doc.official;
   const sign = officialFor(o);
   const change = (c: Partial<OfficialDoc>) => set({ official: { ...o, ...c } });
@@ -102,6 +102,7 @@ export function OfficialEditor({ doc, set, strict, setStrict }: { doc: UkDoc; se
           );
         })}
         {!strict && <Area label="Your own wording" rows={3} value={o.own} onChange={(own) => change({ own })} />}
+        {hasPlate && <Own fonts={letterings} value={o.font} onChange={(font) => change({ font })} />}
       </div>
     </>
   );

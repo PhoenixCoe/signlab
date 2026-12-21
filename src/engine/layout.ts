@@ -1,5 +1,6 @@
 /** One entry point for every kind of sign. */
 import { layoutCustom } from './custom';
+import { layoutOfficial } from './official';
 import type { Doc } from './model';
 import { xHeightFor } from '../lint/audit';
 import type { Scene } from './scene';
@@ -19,13 +20,14 @@ export function build(chosen: Doc, strict: boolean): Built {
   const doc = resolve(typesetDeep(chosen));
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
   if (type === 'custom') return layoutCustom(doc.custom);
+  if (doc.country === 'uk' && type === 'official') return layoutOfficial(doc.uk, strict);
   if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk);
   return layoutUs(strict ? { ...doc.us, override: {} } : doc.us);
 }
 
 export const SIGN_TYPES = {
   uk: [
-    ['roundabout', 'Roundabout map'], ['junction', 'Junction map'], ['stack', 'Stack (arrows)'], ['flag', 'Flag direction sign'],
+    ['official', 'Official sign (all diagrams)'], ['roundabout', 'Roundabout map'], ['junction', 'Junction map'], ['stack', 'Stack (arrows)'], ['flag', 'Flag direction sign'],
     ['confirm', 'Route confirmatory'], ['motorway', 'Motorway junction'], ['plate', 'Text plate'], ['custom', 'Other script'],
   ],
   us: [

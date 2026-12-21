@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { build, resolve, SIGN_TYPES, typeLabel } from './engine/layout';
+import { artworkFor, hasArtwork, loadArtwork, officialFor } from './engine/official';
 import { defaultDoc, type Doc, type UkDoc, type UkType, type UsDoc, type UsType } from './engine/model';
 import { BUNDLED, loadBundled, restoreFonts, type UserFont } from './fontStore';
 import { audit } from './lint/audit';
@@ -9,6 +10,7 @@ import { Seg, Select } from './ui/controls';
 import { CustomEditor } from './ui/CustomEditor';
 import { ExportDialog } from './ui/ExportDialog';
 import { Library } from './ui/Library';
+import { OfficialEditor, pickSign } from './ui/OfficialEditor';
 import { RulePanel } from './ui/RulePanel';
 import { Rules } from './ui/Rules';
 import { UkEditor } from './ui/UkEditor';
@@ -27,7 +29,7 @@ function load(): { doc: Doc; strict: boolean } {
     return {
       doc: {
         country: d.country === 'us' ? 'us' : 'uk',
-        uk: { ...start.uk, ...d.uk }, us: { ...start.us, ...d.us }, custom: { ...start.custom, ...d.custom },
+        uk: { ...start.uk, ...d.uk, official: { ...start.uk.official, ...d.uk?.official } }, us: { ...start.us, ...d.us }, custom: { ...start.custom, ...d.custom },
       },
       strict: saved.strict !== false,
     };
@@ -59,6 +61,13 @@ export function App() {
     Promise.all(wanted.split(' ').map(loadBundled)).then(() => { setFontError(''); bump(); }, (e: Error) => setFontError(e.message));
   }, [wanted]);
 
+  // Official artwork is fetched when a sign needs it.
+  const needed = doc.country === 'uk' && doc.uk.type === 'official' ? artworkFor(doc.uk.official).filter((id) => !hasArtwork(id)).join(' ') : '';
+  useEffect(() => {
+    if (!needed) return;
+    loadArtwork(needed.split(' ')).then(bump, () => setFontError('The sign artwork could not be loaded. Reload the page to try again.'));
+  }, [needed]);
+
   const country = doc.country;
   const type = country === 'uk' ? doc.uk.type : doc.us.type;
   const real = useMemo(() => resolve(doc), [doc]);
@@ -85,6 +94,7 @@ export function App() {
     ['Drawing', typeLabel(doc)],
     ['Standard', type === 'custom' ? 'None (UK geometry)' : country === 'uk' ? 'TSRGD 2016' : 'MUTCD 11th Ed'],
     ...(type === 'custom' ? [['x-height', `${doc.custom.xh} mm`] as [string, string]]
+      : country === 'uk' && type === 'official' ? [['Diagram', officialFor(doc.uk.official).code]] as [string, string][]
       : country === 'uk' ? [['x-height', `${real.uk.xh} mm`], ['Stroke width', `${real.uk.xh / 4} mm`]] as [string, string][]
         : [['Capitals', `${+(built.facts?.capHeight ?? 0).toFixed(2)} in`] as [string, string]]),
     ['Area', country === 'us' && type !== 'custom' ? `${((built.w * built.h) / 144).toFixed(2)} sq ft` : `${((mmW * mmH) / 1e6).toFixed(2)} m²`],
@@ -109,6 +119,7 @@ export function App() {
             </div>
             {fontError && <p className="alert" role="alert">{fontError}</p>}
             {type === 'custom' ? <CustomEditor doc={doc.custom} set={(c) => setDoc((d) => ({ ...d, custom: { ...d.custom, ...c } }))} fontOptions={allFonts} />
+              : country === 'uk' && type === 'official' ? <OfficialEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} />
               : country === 'uk' ? <UkEditor doc={doc.uk} set={setUk} strict={strict} setStrict={setStrict} fontOptions={scripts} />
                 : <UsEditor doc={doc.us} set={setUs} strict={strict} setStrict={setStrict} />}
             <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} />
@@ -118,7 +129,7 @@ export function App() {
           <RulePanel issues={issues} built={built} country={type === 'custom' ? (doc.custom.scheme.startsWith('us') ? 'us' : 'uk') : country} />
         </main>
       )}
-      {tab === 'library' && <Library country={country} />}
+      {tab === 'library' && <Library country={country} onOpen={(id) => { setUk({ type: 'official', official: pickSign(id) }); setTab('design'); }} />}
       {tab === 'rules' && <Rules country={country} />}
       {exporting && <ExportDialog doc={real} built={built} issues={issues} strict={strict} onStrict={setStrict} onClose={() => setExporting(false)} />}
     </div>

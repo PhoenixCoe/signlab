@@ -2,6 +2,7 @@
 import { UK, US } from '../engine/colors';
 import type { Built } from '../engine/layout';
 import type { Doc } from '../engine/model';
+import { officialFor } from '../engine/official';
 import { nodeToSvg, sceneToSvg, type Issue, type Scene } from '../engine/scene';
 
 export type Format = 'svg' | 'png' | 'jpeg' | 'pdf' | 'json';
@@ -12,7 +13,7 @@ export const cleanName = (name: string) =>
   name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.(svg|png|jpe?g|pdf|json)$/i, '').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 120) || 'sign';
 
 export const defaultName = (doc: Doc, scene: Scene, failed: boolean) => {
-  const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  const type = doc.country !== 'uk' ? doc.us.type : doc.uk.type === 'official' ? officialFor(doc.uk.official).code : doc.uk.type;
   const size = scene.unit === 'in' ? `${Math.round(scene.w)}x${Math.round(scene.h)}in` : `${Math.round(scene.w * scene.unitMm)}x${Math.round(scene.h * scene.unitMm)}mm`;
   return `signlab-${doc.country}-${type}-${size}${failed ? '-not-compliant' : ''}`;
 };

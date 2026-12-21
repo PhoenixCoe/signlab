@@ -5,6 +5,12 @@ Contains public sector information licensed under the Open Government Licence v3
 UK traffic sign designs and working drawings, Crown copyright.
 The dimensions used follow the Traffic Signs Manual, which is cited and not reproduced.
 
+---- UK official sign images (src/data/signs, uk-dft-*)
+Department for Transport traffic sign images, Crown copyright, Open Government Licence v3.0.
+Converted to SVG paths from the copies collected at
+https://github.com/wr-rusty/traffic-signage. Colours are set to the published sign colours.
+The few UK entries marked "unofficial drawings" come from the @road-signs library.
+
 United States sign designs from the MUTCD and Standard Highway Signs are works of the
 Federal Highway Administration and are in the public domain.
 

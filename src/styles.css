@@ -141,3 +141,12 @@
 }
 
 .loading { padding: 2rem; font-size: 1rem; }
+
+.pad > .field, .pad > .picks, .pad > .current { width: calc(100% - 32px); margin-inline: 16px; }
+.picks { list-style: none; margin-block: .5rem 0; padding: 0; max-height: 18rem; overflow: auto; border: 1px solid currentColor; }
+.picks button { display: grid; grid-template-columns: 44px 1fr; gap: .5rem; align-items: center; width: 100%; padding: .35rem .5rem; text-align: left; background: none; border: 0; border-bottom: 1px solid rgb(0 0 0 / .12); cursor: pointer; font: inherit; }
+.picks button:hover, .picks button:focus-visible { background: #e4efe8; }
+.picks img, .current img { width: 44px; height: 40px; object-fit: contain; }
+.current { display: grid; grid-template-columns: 56px 1fr; gap: .5rem; align-items: center; margin-block: .6rem; }
+.current img { width: 56px; height: 52px; }
+.current p { margin: 0; }

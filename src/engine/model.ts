@@ -4,7 +4,7 @@ import type { FontId } from './fonts';
 export interface Arm { names: string; alt: string; route: string; status: UkStatus; bracket: boolean }
 export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = '', bracket = false): Arm => ({ names, route, status, alt, bracket });
 
-export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'custom';
+export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'official' | 'custom';
 export type UsType = 'guide' | 'conventional' | 'street' | 'marker' | 'speed' | 'regulatory' | 'warning' | 'custom';
 export type Lang = 'en' | 'cy' | 'gd' | 'other';
 
@@ -22,6 +22,36 @@ export interface SecondLanguage {
 export const DEFAULT_SECOND: SecondLanguage = { label: 'Second language', order: 'above', style: 'welsh', colour: '', font: '' };
 
 export interface Overrides { bg?: string; fg?: string; border?: string; font?: 'transport-medium' | 'transport-heavy'; borderSw?: number; wordSw?: number }
+
+/** A sign from the official artwork and what hangs under it. */
+export interface OfficialDoc {
+  /** Library id, or a diagram number. */
+  id: string;
+  /** Height (shaped signs) or width in mm; 0 for the usual size. */
+  size: number;
+  /** Plate x-height; 0 to match the sign. */
+  xh: number;
+  /** Which permitted warning legend, -1 for no plate; and which of its alternative words. */
+  plate: number;
+  word: number;
+  /** Which permitted set of plate paragraphs under a round sign, as "8,3". */
+  circle: string;
+  arrow: '' | 'left' | 'right' | 'both';
+  distance: string;
+  height: string;
+  days: string;
+  times: string;
+  ice: 'ice' | 'snow';
+  classes: string[];
+  /** Diagram numbers of second plates. */
+  extra: string[];
+  /** The user's own plate wording, used only in free mode. */
+  own: string;
+}
+export const DEFAULT_OFFICIAL: OfficialDoc = {
+  id: '545', size: 0, xh: 0, plate: 0, word: 0, circle: '', arrow: '', distance: '400 yds', height: '16′6″ (5.0 m)',
+  days: 'Mon - Sat', times: '8 am - 6 pm', ice: 'ice', classes: ['buses'], extra: [], own: '',
+};
 
 export interface UkDoc {
   country: 'uk';
@@ -41,6 +71,7 @@ export interface UkDoc {
   confirm: { route: string; dests: { name: string; alt: string; miles: string }[] };
   motorway: { junction: string; arm: Arm; distance: string; arrow: 'left' | 'right' };
   plate: { lines: string; alt: string };
+  official: OfficialDoc;
   override: Overrides;
 }
 
@@ -115,6 +146,7 @@ export const DEFAULT_UK: UkDoc = {
   },
   motorway: { junction: '25', arm: arm('Nottingham', 'A52', 'motorway'), distance: '½', arrow: 'left' },
   plate: { lines: 'Unsuitable for\nheavy goods vehicles', alt: 'Anaddas i\ngerbydau nwyddau trwm' },
+  official: DEFAULT_OFFICIAL,
   override: {},
 };
 

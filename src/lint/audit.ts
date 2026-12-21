@@ -1,5 +1,6 @@
 /** The rule check: every result shown beside the drawing comes from here. */
 import { isReplaced } from '../engine/fonts';
+import { badDistance, officialFor, permittedPlates, plateText, signSize } from '../engine/official';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import type { Built } from '../engine/layout';
 import type { Doc, UkDoc, UsDoc } from '../engine/model';
@@ -113,13 +114,37 @@ function auditUs(doc: UsDoc, built: Built, strict: boolean): Issue[] {
   return out;
 }
 
+function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
+  const out: Issue[] = [];
+  const add = (level: Issue['level'], title: string, detail: string, ref?: string) => out.push({ level, title, detail, ref });
+  const o = doc.official;
+  const sign = officialFor(o);
+  const { size } = signSize(sign, o);
+  add('pass', 'Official artwork', `Diagram ${sign.code}, from the Department for Transport’s sign images. Crown copyright.`, 'TSRGD 2016');
+  if (!sign.shape) add('info', 'Size not checked', 'This sign is drawn in proportion. Take its size from the working drawing or the x-height table.');
+  else if (sign.sizes!.includes(size)) add('pass', 'Permitted size', `${size} mm ${sign.shape === 'circle' ? 'diameter' : 'high'}`);
+  else add('fail', 'Violation: not a permitted size', `Use ${sign.sizes!.join(', ')} mm.`);
+
+  const text = plateText(sign, o, strict);
+  if (!strict && o.own.trim()) add('fail', 'Violation: plate wording is not one the sign permits', 'Clear “Your own wording” to go back to the permitted legends.', 'TSRGD 2016');
+  else if (text) add('pass', 'Permitted plate', 'This wording is one the sign’s table entry allows.', sign.shape === 'circle' ? 'TSRGD 2016 Sch 3' : 'TSRGD 2016 Sch 2');
+  else if (permittedPlates(sign)) add('info', 'No plate', 'This sign may carry a plate; choose one on the left.');
+  if (text) {
+    const bad = badDistance(text);
+    if (bad.length) add('warn', 'Check the distance', `“${bad[0]}” is not how a distance is written. Use for example 400 yds, ½ mile or 2 miles.`, 'TSRGD 2016 Sch 18');
+    if (text.groups.flat().some((l) => /\b([01]?\d|2[0-3])[:.]?[0-5]\d\b(?!\s*[ap]m)|\b(1[3-9]|2[0-4])\s*[ap]m\b/i.test(l) && !/ m\)/.test(l))) add('warn', 'Check the times', 'Times are written in the 12-hour form, such as 8 am - 6 pm.', 'TSRGD 2016 Sch 18');
+    if (text.groups.flat().some((l) => !l.trim())) add('warn', 'Plate has an empty line', 'Fill in every field on the left.');
+  }
+  return out;
+}
+
 export function audit(chosen: Doc, built: Built, strict: boolean): Issue[] {
   // An x-height of 0 means "recommended": check the figure the drawing was made with.
   const doc = chosen.uk.xh ? chosen : { ...chosen, uk: { ...chosen.uk, xh: xHeightFor(chosen.uk)?.want ?? 100 } };
   const custom = (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'custom';
   const out = custom
     ? [{ level: 'warn', title: 'Not a prescribed sign', detail: 'Neither TSRGD nor the MUTCD defines signs in this script. UK spacing is applied.' } as Issue]
-    : doc.country === 'uk' ? auditUk(doc.uk, built, strict) : auditUs(doc.us, built, strict);
+    : doc.country === 'uk' ? (doc.uk.type === 'official' ? auditOfficial(doc.uk, strict) : auditUk(doc.uk, built, strict)) : auditUs(doc.us, built, strict);
   if (built.missing.length) out.unshift({ level: 'fail', title: 'Characters missing from the alphabet', detail: `Not drawn: ${built.missing.join(' ')}` });
   const rank = { fail: 0, warn: 1, pass: 2, info: 3 };
   return [...out, ...built.issues].sort((a, z) => rank[a.level] - rank[z.level]);

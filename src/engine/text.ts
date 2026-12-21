@@ -14,7 +14,7 @@ export function typeset(text: string): string {
 
 /** The same tidying for every string in a sign's description. Font names and keys are left alone. */
 export function typesetDeep<T>(value: T, key = ''): T {
-  if (typeof value === 'string') return (/font|colour|bg|fg|border|code|key|id$/i.test(key) ? value : typeset(value)) as T;
+  if (typeof value === 'string') return (/font|colour|bg|fg|border|code|key|circle|extra|id$/i.test(key) ? value : typeset(value)) as T;
   if (Array.isArray(value)) return value.map((v) => typesetDeep(v, key)) as T;
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, typesetDeep(v, k)])) as T;
   return value;

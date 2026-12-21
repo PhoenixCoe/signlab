@@ -1,0 +1,47 @@
+import { num } from './geom';
+
+export type Node =
+  | { k: 'path'; d: string; fill: string; tf?: string; stroke?: string; sw?: number; rule?: 'evenodd' }
+  | { k: 'group'; tf?: string; nodes: Node[] }
+  | { k: 'text'; x: number; y: number; size: number; text: string; fill: string; family: string; anchor: 'start' | 'middle' | 'end'; dir: 'ltr' | 'rtl'; weight: number };
+
+export interface Box { x: number; y: number; w: number; h: number; tag?: string }
+export type Level = 'fail' | 'warn' | 'pass' | 'info';
+export interface Issue { level: Level; title: string; detail: string; ref?: string }
+
+export interface Scene {
+  /** Size in design units (UK: stroke widths, US: inches). */
+  w: number;
+  h: number;
+  /** Millimetres per design unit. */
+  unitMm: number;
+  unit: 'sw' | 'in' | 'mm';
+  nodes: Node[];
+  /** Lettering tiles, for the overlay and the overlap check. */
+  tiles: Box[];
+  specs: [string, string][];
+  issues: Issue[];
+}
+
+export const path = (d: string, fill: string, tf?: string): Node => ({ k: 'path', d, fill, tf });
+export const group = (tf: string, nodes: Node[]): Node => ({ k: 'group', tf, nodes });
+export const move = (x: number, y: number, nodes: Node[]) => group(`translate(${num(x)} ${num(y)})`, nodes);
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function nodeToSvg(n: Node): string {
+  if (n.k === 'path') {
+    return `<path d="${n.d}" fill="${n.fill}"${n.rule ? ` fill-rule="${n.rule}"` : ''}` +
+      `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${num(n.sw ?? 0)}"` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
+  }
+  if (n.k === 'group') return `<g${n.tf ? ` transform="${n.tf}"` : ''}>${n.nodes.map(nodeToSvg).join('')}</g>`;
+  return `<text x="${num(n.x)}" y="${num(n.y)}" font-size="${num(n.size)}" font-weight="${n.weight}" fill="${n.fill}" font-family="${esc(n.family)}" text-anchor="${n.anchor}" direction="${n.dir}">${esc(n.text)}</text>`;
+}
+
+export function sceneToSvg(s: Scene, opts: { physical?: boolean; extraCss?: string } = {}): string {
+  const size = opts.physical
+    ? s.unit === 'in' ? ` width="${num(s.w)}in" height="${num(s.h)}in"` : ` width="${num(s.w * s.unitMm)}mm" height="${num(s.h * s.unitMm)}mm"`
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(s.w)} ${num(s.h)}"${size}>` +
+    `${opts.extraCss ? `<style>${opts.extraCss}</style>` : ''}${s.nodes.map(nodeToSvg).join('')}</svg>`;
+}

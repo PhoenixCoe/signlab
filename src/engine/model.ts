@@ -6,7 +6,20 @@ export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = 
 
 export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'custom';
 export type UsType = 'guide' | 'conventional' | 'street' | 'marker' | 'speed' | 'regulatory' | 'warning' | 'custom';
-export type Lang = 'en' | 'cy' | 'gd';
+export type Lang = 'en' | 'cy' | 'gd' | 'other';
+
+/** A second language of the user's own: which goes on top, how pairs are set apart, and its lettering. */
+export interface SecondLanguage {
+  label: string;
+  order: 'above' | 'below';
+  /** 'welsh': one colour, 4 sw between pairs. 'gaelic': contrasting colour, 2 sw between pairs. */
+  style: 'welsh' | 'gaelic';
+  /** Empty for the automatic colour. */
+  colour: string;
+  /** Empty for the sign's own alphabet, else the key of a loaded font. */
+  font: string;
+}
+export const DEFAULT_SECOND: SecondLanguage = { label: 'Second language', order: 'above', style: 'welsh', colour: '', font: '' };
 
 export interface Overrides { bg?: string; fg?: string; border?: string; font?: 'transport-medium' | 'transport-heavy'; borderSw?: number; wordSw?: number }
 
@@ -17,8 +30,8 @@ export interface UkDoc {
   xh: number;
   speed: number;
   lang: Lang;
+  second: SecondLanguage;
   junctionName: string;
-  distance: string;
   rows: (Arm & { angle: number })[];
   junction: { ahead: Arm; left: Arm; right: Arm };
   exits: (Arm & { bearing: number })[];
@@ -26,7 +39,7 @@ export interface UkDoc {
   sideLegend: 'below' | 'above';
   flag: Arm & { dir: 'left' | 'right'; distance: string };
   confirm: { route: string; dests: { name: string; alt: string; miles: string }[] };
-  motorway: { junction: string; arm: Arm; distance: string; arrow: 'none' | 'left' | 'right' };
+  motorway: { junction: string; arm: Arm; distance: string; arrow: 'left' | 'right' };
   plate: { lines: string; alt: string };
   override: Overrides;
 }
@@ -69,38 +82,38 @@ export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: Custo
 export const DEFAULT_UK: UkDoc = {
   country: 'uk',
   type: 'roundabout',
-  status: 'primary',
-  xh: 150,
+  status: 'nonprimary',
+  xh: 0,
   speed: 50,
   lang: 'cy',
+  second: DEFAULT_SECOND,
   junctionName: '',
-  distance: '',
   rows: [
-    { ...arm('Newport', 'A48', 'primary', 'Casnewydd'), angle: 0 },
-    { ...arm('Cardiff', 'A4232', 'primary', 'Caerdydd'), angle: -90 },
-    { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), angle: 90 },
+    { ...arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'), angle: 0 },
+    { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), angle: -90 },
+    { ...arm('Sully', 'B4267', 'nonprimary', 'Sili'), angle: 90 },
   ],
   junction: {
-    ahead: arm('Aberystwyth', 'A487', 'primary', ''),
-    left: arm('Cardigan', 'A487', 'primary', 'Aberteifi'),
-    right: arm('Lampeter', 'A482', 'nonprimary', 'Llanbedr Pont Steffan'),
+    ahead: arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'),
+    left: arm('Barry', 'A4050', 'nonprimary', 'Y Barri'),
+    right: arm('Sully', 'B4267', 'nonprimary', 'Sili'),
   },
-  approach: 'primary',
+  approach: 'nonprimary',
   exits: [
-    { ...arm('Wrexham', 'A483', 'primary', 'Wrecsam'), bearing: -90 },
-    { ...arm('Shrewsbury', 'A5', 'primary', 'Amwythig'), bearing: 0 },
-    { ...arm('Chirk', 'B5070', 'nonprimary', 'Y Waun'), bearing: 90 },
+    { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), bearing: -90 },
+    { ...arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'), bearing: 0 },
+    { ...arm('Sully', 'B4267', 'nonprimary', 'Sili'), bearing: 90 },
   ],
   sideLegend: 'below',
-  flag: { ...arm('Caernarfon', 'A487', 'primary', ''), dir: 'left', distance: '' },
+  flag: { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), dir: 'left', distance: '' },
   confirm: {
-    route: 'A470',
+    route: 'A4222',
     dests: [
-      { name: 'Builth Wells', alt: 'Llanfair-ym-Muallt', miles: '12' },
-      { name: 'Brecon', alt: 'Aberhonddu', miles: '27' },
+      { name: 'Cowbridge', alt: 'Y Bont-faen', miles: '3' },
+      { name: 'Pontyclun', alt: 'Pont-y-clun', miles: '7' },
     ],
   },
-  motorway: { junction: '24', arm: arm('Nottingham\nLoughborough', 'A453', 'primary'), distance: '1', arrow: 'none' },
+  motorway: { junction: '25', arm: arm('Nottingham', 'A52', 'motorway'), distance: '½', arrow: 'left' },
   plate: { lines: 'Unsuitable for\nheavy goods vehicles', alt: 'Anaddas i\ngerbydau nwyddau trwm' },
   override: {},
 };
@@ -131,8 +144,8 @@ export const DEFAULT_US: UsDoc = {
 export const DEFAULT_CUSTOM: CustomDoc = {
   lines: [
     { text: 'مطار', font: 'noto-arabic', size: 1, dir: 'rtl', lang: 'ar' },
-    { text: 'Аэропорт', font: 'noto', size: 1, dir: 'ltr', lang: 'ru' },
-    { text: '機場', font: 'noto-sc', size: 1, dir: 'ltr', lang: 'zh' },
+    { text: 'Аэропорт', font: 'noto-cyrillic', size: 1, dir: 'ltr', lang: 'ru' },
+    { text: '机场', font: 'noto-sc', size: 1, dir: 'ltr', lang: 'zh' },
     { text: 'Airport', font: 'transport-medium', size: 1, dir: 'ltr', lang: 'en' },
   ],
   scheme: 'uk-motorway',

@@ -9,6 +9,13 @@ export function rrect(x: number, y: number, w: number, h: number, r = 0): string
     `v${num(-(h - 2 * rr))}a${num(rr)} ${num(rr)} 0 0 1 ${num(rr)} ${num(-rr)}Z`;
 }
 
+/** Rectangle with its own radius at each corner: top left, top right, bottom right, bottom left. */
+export function rrect4(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [number, number, number, number]): string {
+  const a = (r: number, dx: number, dy: number) => (r ? `a${num(r)} ${num(r)} 0 0 1 ${num(dx)} ${num(dy)}` : '');
+  return `M${num(x + tl)} ${num(y)}h${num(w - tl - tr)}${a(tr, tr, tr)}v${num(h - tr - br)}${a(br, -br, br)}` +
+    `h${num(-(w - br - bl))}${a(bl, -bl, -bl)}v${num(-(h - bl - tl))}${a(tl, tl, -tl)}Z`;
+}
+
 export const poly = (pts: Pt[]) => 'M' + pts.map((p) => `${num(p[0])} ${num(p[1])}`).join('L') + 'Z';
 
 /** Polygon with a circular arc of radius radii[i] at vertex i (convex or concave). */

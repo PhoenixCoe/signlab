@@ -8,7 +8,7 @@ import ff from '../data/fonts/fhwa-f.json';
 import { num } from './geom';
 import type { Node } from './scene';
 
-export type FontId = 'transport-medium' | 'transport-heavy' | 'fhwa-b' | 'fhwa-c' | 'fhwa-d' | 'fhwa-e' | 'fhwa-em' | 'fhwa-f';
+export type FontId = 'transport-medium' | 'transport-heavy' | 'motorway' | 'fhwa-b' | 'fhwa-c' | 'fhwa-d' | 'fhwa-e' | 'fhwa-em' | 'fhwa-f';
 type Glyph = [number, string, [number, number, number, number] | null];
 export interface Atlas { id: string; label: string; unit: string; cap: number; x: number; source: string; glyphs: Record<string, Glyph> }
 
@@ -21,7 +21,7 @@ const ATLASES: Partial<Record<FontId, Atlas>> = {
   'fhwa-d': fd as unknown as Atlas, 'fhwa-e': fe as unknown as Atlas, 'fhwa-em': fem as unknown as Atlas, 'fhwa-f': ff as unknown as Atlas,
 };
 export function registerAtlas(id: FontId, atlas: Atlas) { ATLASES[id] = atlas; }
-export function unregisterAtlas(id: FontId) { if (id === 'transport-medium') delete ATLASES[id]; }
+export function unregisterAtlas(id: FontId) { if (id === 'transport-medium' || id === 'motorway') delete ATLASES[id]; }
 export const hasAtlas = (id: FontId) => !!ATLASES[id];
 /** The alphabet to draw with; Transport Heavy stands in when Medium has not been supplied (the audit flags it). */
 export const atlasFor = (id: FontId): Atlas => ATLASES[id] ?? ATLASES['transport-heavy']!;
@@ -37,7 +37,7 @@ export interface RunOpts { space?: number; tracking?: number; kind?: 'uk' | 'us'
  */
 export function run(fontId: FontId, text: string, k: number, fill: string, opts: RunOpts = {}): Run {
   const font = atlasFor(fontId);
-  const uk = fontId.startsWith('transport');
+  const uk = fontId.startsWith('transport') || fontId === 'motorway';
   const space = opts.space ?? (uk ? 250 : font.glyphs[' ']?.[0] ?? 600);
   const tracking = opts.tracking ?? 0;
   const chars = [...text.normalize('NFC')].map((c) => ALIAS[c] ?? c);

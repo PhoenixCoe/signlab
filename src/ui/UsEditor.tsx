@@ -1,0 +1,135 @@
+import type { FontId } from '../engine/fonts';
+import { US } from '../engine/colors';
+import type { ArrowDir, Interchange, ShieldKind, UsDoc } from '../engine/model';
+import { SPEED_SIZES } from '../engine/us';
+import { Area, Check, Group, Num, SegRow, Select, Text } from './controls';
+
+const ARROWS: [ArrowDir, string][] = [['left', 'Left'], ['up-left', 'Up left'], ['up', 'Up'], ['up-right', 'Up right'], ['right', 'Right'], ['down', 'Down']];
+const KINDS: [ShieldKind, string][] = [['interstate', 'Interstate'], ['us', 'US route'], ['state', 'State route']];
+const CARDINALS: [string, string][] = [['', 'None'], ['NORTH', 'North'], ['SOUTH', 'South'], ['EAST', 'East'], ['WEST', 'West']];
+const SERIES: [FontId, string][] = [['fhwa-em', 'E (modified)'], ['fhwa-e', 'E'], ['fhwa-f', 'F'], ['fhwa-d', 'D'], ['fhwa-c', 'C'], ['fhwa-b', 'B']];
+const PALETTE = [['', 'As the standard'] as const, ...Object.values(US).map((s) => [s.hex, s.name] as const)];
+
+export function UsEditor({ doc, set, strict, setStrict }: { doc: UsDoc; set: (c: Partial<UsDoc>) => void; strict: boolean; setStrict: (v: boolean) => void }) {
+  return (
+    <>
+      <h3>Sign</h3>
+      <div className="pad">
+        {doc.type === 'guide' && (
+          <>
+            <SegRow label="Road" value={doc.roadClass} onChange={(roadClass) => set({ roadClass })} options={[['freeway', 'Freeway'], ['expressway', 'Expwy']]} />
+            <Select<Interchange> label="Junction" value={doc.interchange} onChange={(interchange) => set({ interchange })}
+              options={[['majorA', 'Major, category A'], ['majorB', 'Major, category B'], ['intermediate', 'Intermediate'], ['minor', 'Minor'], ['overhead', 'Overhead']]} />
+            <Select label="Alphabet" value={doc.series} options={SERIES} onChange={(series) => set({ series })} />
+          </>
+        )}
+        <SegRow label="Lock" value={strict ? 'strict' : 'free'} onChange={(v) => setStrict(v === 'strict')} options={[['strict', 'Strict'], ['free', 'Free edit']]} />
+      </div>
+
+      {doc.type === 'guide' && (
+        <>
+          <h3>Routes</h3>
+          {doc.shields.map((s, i) => {
+            const change = (c: Partial<typeof s>) => set({ shields: doc.shields.map((v, j) => (j === i ? { ...v, ...c } : v)) });
+            return (
+              <Group key={i} title={`Shield ${i + 1}`} onRemove={() => set({ shields: doc.shields.filter((_, j) => j !== i) })}>
+                <Select label="Kind" value={s.kind} options={KINDS} onChange={(kind) => change({ kind })} />
+                <Text label="Number" value={s.number} onChange={(number) => change({ number: number.slice(0, 4) })} />
+                <Select label="Direction" value={s.dir} options={CARDINALS} onChange={(dir) => change({ dir })} />
+              </Group>
+            );
+          })}
+          <button type="button" className="btn add" disabled={doc.shields.length >= 3} onClick={() => set({ shields: [...doc.shields, { kind: 'us', number: '40', dir: 'WEST' }] })}>Add shield</button>
+          <h3>Legend</h3>
+          <div className="pad">
+            <Area label="Places" rows={3} value={doc.dests} onChange={(dests) => set({ dests })} />
+            <Select<UsDoc['bottom']> label="Bottom" value={doc.bottom} onChange={(bottom) => set({ bottom })}
+              options={[['distance', 'Distance'], ['arrow', 'Arrow'], ['exitonly', 'Exit only panel'], ['none', 'Nothing']]} />
+            {doc.bottom === 'distance' && <Text label="Distance" value={doc.distance} onChange={(distance) => set({ distance })} />}
+            {doc.bottom === 'arrow' && <Select label="Arrow" value={doc.arrow} options={ARROWS} onChange={(arrow) => set({ arrow })} />}
+            <Check label="Exit plaque" checked={doc.exit.on} onChange={(on) => set({ exit: { ...doc.exit, on } })} />
+            {doc.exit.on && (
+              <>
+                <Text label="Exit no." value={doc.exit.number} onChange={(number) => set({ exit: { ...doc.exit, number } })} />
+                <SegRow label="Side" value={doc.exit.side} onChange={(side) => set({ exit: { ...doc.exit, side } })} options={[['right', 'Right'], ['left', 'Left']]} />
+              </>
+            )}
+          </div>
+        </>
+      )}
+
+      {doc.type === 'conventional' && (
+        <>
+          <h3>Destinations</h3>
+          {doc.lines.map((l, i) => {
+            const change = (c: Partial<typeof l>) => set({ lines: doc.lines.map((v, j) => (j === i ? { ...v, ...c } : v)) });
+            return (
+              <Group key={i} title={`Line ${i + 1}`} onRemove={() => set({ lines: doc.lines.filter((_, j) => j !== i) })}>
+                <Text label="Name" value={l.name} onChange={(name) => change({ name })} />
+                <Text label="Miles" value={l.distance} onChange={(distance) => change({ distance })} />
+                <Select label="Arrow" value={l.arrow} options={[['left', 'Left'], ['up', 'Ahead'], ['right', 'Right']]} onChange={(arrow) => change({ arrow })} />
+              </Group>
+            );
+          })}
+          <button type="button" className="btn add" disabled={doc.lines.length >= 3} onClick={() => set({ lines: [...doc.lines, { name: 'Town', distance: '3', arrow: 'up' }] })}>Add line</button>
+        </>
+      )}
+
+      {doc.type === 'street' && (
+        <>
+          <h3>Street</h3>
+          <div className="pad">
+            <Text label="Name" value={doc.street.name} onChange={(name) => set({ street: { ...doc.street, name } })} />
+            <Text label="Suffix" value={doc.street.suffix} onChange={(suffix) => set({ street: { ...doc.street, suffix } })} />
+            <Text label="Block" value={doc.street.block} onChange={(block) => set({ street: { ...doc.street, block } })} />
+          </div>
+        </>
+      )}
+
+      {doc.type === 'marker' && (
+        <>
+          <h3>Marker</h3>
+          <div className="pad">
+            <Select label="Kind" value={doc.marker.kind} options={KINDS} onChange={(kind) => set({ marker: { ...doc.marker, kind } })} />
+            <Text label="Number" value={doc.marker.number} onChange={(number) => set({ marker: { ...doc.marker, number: number.slice(0, 4) } })} />
+            <Select label="Direction" value={doc.marker.dir} options={CARDINALS} onChange={(dir) => set({ marker: { ...doc.marker, dir } })} />
+            <Select<ArrowDir | 'none'> label="Arrow" value={doc.marker.arrow} options={[['none', 'None'], ...ARROWS]} onChange={(arrow) => set({ marker: { ...doc.marker, arrow } })} />
+          </div>
+        </>
+      )}
+
+      {doc.type === 'speed' && (
+        <>
+          <h3>Speed limit</h3>
+          <div className="pad">
+            <Text label="Limit" value={doc.speed.value} onChange={(value) => set({ speed: { ...doc.speed, value: value.replace(/\D/g, '').slice(0, 3) } })} />
+            <Select label="Size" value={doc.speed.size} onChange={(size) => set({ speed: { ...doc.speed, size } })}
+              options={Object.entries(SPEED_SIZES).map(([k, v]) => [k, `${k.replace('x', ' × ')} in: ${v}`] as const)} />
+          </div>
+        </>
+      )}
+
+      {(doc.type === 'regulatory' || doc.type === 'warning') && (
+        <>
+          <h3>Message</h3>
+          <div className="pad">
+            <Area label="Words" rows={4} value={doc.word.text} onChange={(text) => set({ word: { ...doc.word, text } })} />
+            <Select label="Size" value={doc.word.size} options={[24, 30, 36, 48].map((v) => [v, `${v} in`] as const)} onChange={(size) => set({ word: { ...doc.word, size } })} />
+          </div>
+        </>
+      )}
+
+      {!strict && doc.type !== 'custom' && (
+        <>
+          <h3>Free edit</h3>
+          <div className="pad">
+            <Select label="Background" value={doc.override.bg ?? ''} options={PALETTE} onChange={(v) => set({ override: { ...doc.override, bg: v || undefined } })} />
+            <Select label="Lettering" value={doc.override.fg ?? ''} options={PALETTE} onChange={(v) => set({ override: { ...doc.override, fg: v || undefined } })} />
+            <Num label="Capitals in" value={doc.override.capHeight ?? 0} min={0} max={48} step={0.5} onChange={(v) => set({ override: { ...doc.override, capHeight: v > 0 ? v : undefined } })} />
+            <p className="note">0 keeps the standard height. Changes show as violations in the rule check.</p>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

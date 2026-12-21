@@ -1,0 +1,125 @@
+/** The rule check: every result shown beside the drawing comes from here. */
+import { UK_SCHEMES, type UkStatus } from '../engine/colors';
+import type { Built } from '../engine/layout';
+import type { Doc, UkDoc, UsDoc } from '../engine/model';
+import type { Box, Issue } from '../engine/scene';
+import { LETTERS } from '../engine/us';
+
+export const X_HEIGHTS = [50, 60, 75, 100, 125, 150, 200, 250, 300, 400];
+
+/** Appendix E: [upper speed in mph, recommended x-height, minimum x-height]. */
+export const X_TABLE = {
+  advance: [[20, 75, 60], [30, 100, 75], [40, 125, 100], [50, 150, 125], [60, 200, 150], [70, 250, 200]],
+  direction: [[20, 60, 50], [30, 75, 60], [40, 100, 75], [50, 125, 100], [60, 150, 125], [70, 200, 150]],
+  confirm: [[30, 75, 60], [40, 100, 75], [50, 125, 100], [60, 150, 125], [70, 200, 150]],
+  motorway: [[70, 300, 250]],
+} as const;
+
+export function xHeightFor(doc: UkDoc): { want: number; min: number } | null {
+  const table = doc.type === 'flag' ? X_TABLE.direction : doc.type === 'confirm' ? X_TABLE.confirm
+    : doc.type === 'motorway' ? X_TABLE.motorway : doc.type === 'plate' || doc.type === 'custom' ? null : X_TABLE.advance;
+  if (!table) return null;
+  const row = table.find(([mph]) => doc.speed <= mph) ?? table[table.length - 1];
+  return { want: row[1], min: row[2] };
+}
+
+const fontName = (id: string) => (id === 'transport-medium' ? 'Transport Medium' : 'Transport Heavy');
+
+/** Smallest clearance rules, in sw, from lettering tiles to the inside of the border. */
+export function clearanceBreaches(tiles: Box[], w: number, h: number, border: number, bottomMin: number) {
+  const eps = 0.02;
+  return tiles.filter((t) => t.tag !== 'patch' && (
+    t.x - border < 2.5 - eps || w - border - (t.x + t.w) < 2.5 - eps ||
+    t.y - border < 2.5 - eps || h - border - (t.y + t.h) < bottomMin - eps));
+}
+
+export function overlaps(tiles: Box[], tolerance: number): number {
+  let n = 0;
+  for (let i = 0; i < tiles.length; i++) for (let j = i + 1; j < tiles.length; j++) {
+    const a = tiles[i], b = tiles[j];
+    if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > tolerance && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > tolerance) n++;
+  }
+  return n;
+}
+
+function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
+  const out: Issue[] = [];
+  const add = (level: Issue['level'], title: string, detail: string, ref?: string) => out.push({ level, title, detail, ref });
+  const o = strict ? {} : doc.override;
+  const status: UkStatus = doc.type === 'motorway' ? 'motorway' : doc.status;
+  const scheme = UK_SCHEMES[status];
+  const need = scheme.font;
+  const route = scheme.label.replace(/ \(.*\)/, '');
+
+  if (o.font && o.font !== need) {
+    add('fail', `Violation: ${route} text must use ${fontName(need)}, not ${fontName(o.font).split(' ')[1]}`, 'The alphabet is fixed by the background colour.', 'TSM Ch7 2.1.1');
+  } else if (built.standIn) {
+    add('fail', 'Transport Medium not loaded', 'Transport Heavy is standing in. Load your Transport Medium file under Alphabets.', 'TSM Ch7 2.1.1');
+  } else add('pass', 'Alphabet matches background', `${fontName(need)} on ${route.toLowerCase()}`, 'TSM Ch7 2.1.1');
+
+  if (o.bg || o.fg || o.border) add('fail', 'Violation: colours differ from the prescribed ones', `${route} signs have fixed background, legend and border colours.`, 'TSRGD 2016 Sch 12');
+  else add('pass', 'Prescribed colours', scheme.label);
+
+  if (o.borderSw !== undefined && o.borderSw !== 1.5) add('fail', 'Violation: border must be 1.5 sw', `It is set to ${o.borderSw} sw.`, 'TSM Ch7 2.5.4');
+  if (o.wordSw !== undefined && o.wordSw !== 2.5) add('fail', 'Violation: word space must be 2.5 sw', `It is set to ${o.wordSw} sw.`, 'TSM Ch7 2.3.2');
+
+  if (!X_HEIGHTS.includes(doc.xh)) add('fail', 'Violation: not a standard x-height', `Use one of ${X_HEIGHTS.join(', ')} mm.`, 'TSM Ch7 2.5.9');
+  const xt = xHeightFor(doc);
+  if (xt) {
+    if (doc.xh < xt.min) add('fail', 'Violation: x-height too small for the speed', `${doc.speed} mph needs ${xt.want} mm (${xt.min} mm at the least).`, 'TSM Ch7 App E');
+    else if (doc.xh < xt.want) add('warn', 'x-height at the reduced size', `${xt.want} mm is recommended at ${doc.speed} mph; ${xt.min} mm is for restricted sites.`, 'TSM Ch7 App E');
+    else add('pass', 'x-height suits the speed', `${doc.speed} mph needs ${xt.want} mm`, 'TSM Ch7 App E');
+  }
+
+  const b = o.borderSw ?? 1.5;
+  const allCaps = doc.type === 'plate' && doc.plate.lines === doc.plate.lines.toLocaleUpperCase('en-GB');
+  if (clearanceBreaches(built.tiles, built.w, built.h, b, allCaps ? 1.2 : 1.5).length) add('fail', 'Violation: Minimum edge clearance breached', 'Lettering needs 2.5 sw at the sides and top and 1.5 sw below.', 'TSM Ch7 2.5');
+  else add('pass', 'Edge clearance', 'All lettering clears the border.', 'TSM Ch7 2.5');
+
+  if (overlaps(built.tiles, 0.2)) add('fail', 'Legend overlaps', 'Two tile groups occupy the same space. Shorten a name, break it with | or change the layout.');
+
+  if (doc.lang === 'cy') add('info', 'Welsh goes above English', 'Bilingual direction signs need Welsh Government authorisation.', 'TSM Ch7 16');
+  if (doc.lang === 'gd') add('warn', 'Gaelic is prescribed in Scotland only', 'Gaelic goes above English in the contrasting colour.', 'TSM Ch7 15');
+  if (doc.lang === 'other') add('warn', 'Second language of your own', 'Laid out by the Welsh or Gaelic rules, but it is not a TSRGD-prescribed sign.');
+
+  add('info', 'How far this is verified', 'Spacing follows the Chapter 7 figures. Tile widths come from the loaded alphabets, not from DfT working drawings.');
+  return out;
+}
+
+function auditUs(doc: UsDoc, built: Built, strict: boolean): Issue[] {
+  const out: Issue[] = [];
+  const add = (level: Issue['level'], title: string, detail: string, ref?: string) => out.push({ level, title, detail, ref });
+  const facts = built.facts!;
+  const o = strict ? {} : doc.override;
+  if (doc.type === 'guide') {
+    const min = LETTERS[doc.roadClass].upper[doc.interchange];
+    if (facts.capHeight < min - 0.01) add('fail', 'Violation: capital height below the minimum', `${min.toFixed(1)} in is the minimum for this road and interchange.`, `MUTCD Table ${doc.roadClass === 'freeway' ? '2E-4' : '2E-2'}`);
+    else add('pass', 'Letter height', `${facts.capHeight.toFixed(1)} in capitals`, `MUTCD Table ${doc.roadClass === 'freeway' ? '2E-4' : '2E-2'}`);
+    const names = doc.dests.split('\n').filter((v) => v.trim()).length;
+    const legend = names + (doc.bottom === 'distance' || doc.bottom === 'exitonly' ? 1 : 0);
+    if (names > 2) add('fail', 'Violation: more than two destination names', `${names} names are on this sign.`, 'MUTCD 2E');
+    else add('pass', 'Destination count', `${names} of 2 allowed`, 'MUTCD 2E');
+    if (legend > 3) add('fail', 'Violation: more than three lines of legend', `${legend} lines are on this sign.`, 'MUTCD 2E');
+  } else if (facts.capHeight < facts.minCap - 0.01) {
+    add('fail', 'Violation: capital height below the minimum', `${facts.minCap} in is the minimum.`);
+  }
+  if (o.bg || o.fg) add('fail', 'Violation: colours differ from the standard ones', 'Sign colours are fixed by the sign’s purpose.', 'MUTCD 2A');
+  else add('pass', 'Standard colours', 'MUTCD colour for this sign');
+  if (facts.overflow) add('fail', 'Legend does not fit', 'Even Series B is too wide. Use fewer words or a larger sign.');
+  else if (facts.shrunk && facts.shrunk !== 'fhwa-e') add('info', 'Narrower series used', `Series ${facts.shrunk.slice(5).toUpperCase()} to fit the sign.`);
+  add('warn', 'US layout not yet verified', 'Dimensions have not been checked against the Standard Highway Signs drawing.');
+  add('info', 'Alphabet source', 'FHWA series outlines are the Roadgeek re-creations.');
+  return out;
+}
+
+export function audit(chosen: Doc, built: Built, strict: boolean): Issue[] {
+  // An x-height of 0 means "recommended": check the figure the drawing was made with.
+  const doc = chosen.uk.xh ? chosen : { ...chosen, uk: { ...chosen.uk, xh: xHeightFor(chosen.uk)?.want ?? 100 } };
+  const custom = (doc.country === 'uk' ? doc.uk.type : doc.us.type) === 'custom';
+  const out = custom
+    ? [{ level: 'warn', title: 'Not a prescribed sign', detail: 'Neither TSRGD nor the MUTCD defines signs in this script. UK spacing is applied.' } as Issue]
+    : doc.country === 'uk' ? auditUk(doc.uk, built, strict) : auditUs(doc.us, built, strict);
+  if (built.missing.length) out.unshift({ level: 'fail', title: 'Characters missing from the alphabet', detail: `Not drawn: ${built.missing.join(' ')}` });
+  const rank = { fail: 0, warn: 1, pass: 2, info: 3 };
+  return [...out, ...built.issues].sort((a, z) => rank[a.level] - rank[z.level]);
+}

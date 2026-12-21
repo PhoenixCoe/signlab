@@ -60,6 +60,8 @@ def recolour(country, svg):
 
 
 def clean(svg):
+    # The source library rounded a scale of .125 up to .13 on some drawings, which pushes them past their own edges.
+    svg = svg.replace('matrix(.13 0 0 -.13 ', 'matrix(.125 0 0 -.125 ')
     svg = re.sub(r'<\?xml.*?\?>|<!--.*?-->|<!DOCTYPE[^>]*>', '', svg, flags=re.S)
     svg = re.sub(r'<(script|foreignObject|metadata|title|desc|sodipodi:namedview)\b.*?</\1>', '', svg, flags=re.S)
     svg = re.sub(r'<sodipodi:namedview[^>]*/>', '', svg)

@@ -7,8 +7,8 @@ const isWoff2 = (d: Uint8Array) => d[0] === 0x77 && d[1] === 0x4f && d[2] === 0x
 export async function toSfnt(buffer: ArrayBuffer): Promise<Uint8Array> {
   const data = new Uint8Array(buffer);
   if (!isWoff2(data)) return data;
-  const { default: wawoff } = await import('wawoff2');
-  return new Uint8Array(await wawoff.decompress(data));
+  const { default: decompress } = await import('woff2-encoder/decompress');
+  return decompress(data);
 }
 
 /** Apply (x, y) → (x·k, (baseline − y)·k) to an SVG path made of absolute commands. */

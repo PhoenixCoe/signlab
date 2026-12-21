@@ -118,3 +118,27 @@ READ: PDF 87-102 (printed 85-100)
 - Fig 7-5 route-number-only: arrow to edge 2.5, gap between numbers 2, patch gaps 2.5, patch above tiles 4, bottom 1.5 (tiles)/2.5 (patch).
 - 7.4 fingerposts 2141/2142: minor (unnumbered) roads only; Transport Heavy caps x 40-60; black on white; point 90-120 deg; plate >=12 sw.
 - 8.1 confirmatory: regional destinations centred CAPITALS; turn-off destinations unbracketed in mileage order; 8.2 route numbers centred.
+
+READ: PDF 103-110 (printed 101-108), PDF 163-166 (161-164), 172-175 (170-173)
+## 8 Route confirmatory (Figs 8-1..8-4)
+- route number -> first destination: 1.5 (unpatched), 3 (patched). Regional destination 1.5 below route, 1.5 above names.
+- destination lines butt; two-line destination 2 above and below; name -> distance column min 7.
+- after a patched bracket line -> next line 2; second route-number section: 4 above (bracketed or patched); after patched dest line: 6.
+- two route numbers on one line 2.5 apart, 3 below when patched. Sides 2.5, top 2.5, bottom 1.5 (Fig 2-4).
+## 9 Gantry
+- non lane drop: stack rules, arrow 16 (14 one line); gap after comma 1.5; blocks on one line 4 apart when no comma; assembly offsets 10 / 14.5 min; +2 sw against sky.
+- lane drop: down arrow 17 x 7 (shaft 4, barbs 3), white panel 18 x 8; bar 1 thick, 2.5 from sides; bar 1.5 gaps; arrow 2.5 from bottom; top 4.5 (2.5 with name panel); width >= 3/4 lane.
+## 15 Gaelic (statutory: Scotland only)
+- primary/brown: Gaelic in yellow Medium above English white. White signs: Gaelic dark green Heavy above English black.
+- identical spellings: show once. Accented capital on top line: 3 (not 2.5) to border.
+- pair tiles butt and share a route number; further pairs 2 above (3 if accented capital).
+## 16 Wales
+- Welsh ABOVE English (occasionally left), same colour. Pairs butt, ranged left. Long names on 2+ lines: centred within each language, blocks ranged left.
+- every pair or single name separated by 4. Other signs/plates: centred, languages 3 apart. x-height not reduced.
+- bilingual direction signs need Welsh Government authorisation.
+## App D / E x-height
+- App D: reading time 2 + N/3 s (N max 6); C = 5.7 S; x = 100 mm per 60 m of (R + C).
+- App E ADS x (min in brackets) by 85th percentile mph: <=20:75(60); 21-30:100(75); 31-40:125(100); 41-50:150(125);
+  51-60:200(150); 61-70:250(200); 70 limit:300(250) [400 post-mounted, 4+ lanes].
+- App E direction signs x: 60(50), 75(60), 100(75), 125(100)[150 nose], 150(125)[200], 200(150)[250], 300(250)[400].
+- App E confirmatory x: n/a, 75(60), 100(75), 125(100), 150(125), 200(150), 300(250)[400]. Intermediate sizes to nearest 5 mm allowed.

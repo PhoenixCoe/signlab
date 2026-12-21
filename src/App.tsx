@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { build, resolve, SIGN_TYPES, typeLabel } from './engine/layout';
-import { hasAtlas } from './engine/fonts';
 import { defaultDoc, type Doc, type UkDoc, type UkType, type UsDoc, type UsType } from './engine/model';
 import { BUNDLED, loadBundled, restoreFonts, type UserFont } from './fontStore';
 import { audit } from './lint/audit';
@@ -75,8 +74,9 @@ export function App() {
     ...fonts.filter((f) => f.role === 'script').map((f) => [f.key, f.name] as const),
   ];
   const allFonts = [
-    ['transport-medium', hasAtlas('transport-medium') ? 'Transport Medium' : 'Transport Medium (not loaded)'] as const,
+    ['transport-medium', 'Transport Medium'] as const,
     ['transport-heavy', 'Transport Heavy'] as const,
+    ['motorway', 'Motorway'] as const,
     ...scripts,
   ];
 

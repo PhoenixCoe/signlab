@@ -3,7 +3,7 @@
  * until the frame converts to millimetres. Section and figure numbers refer to Chapter 7.
  */
 import { UK, UK_SCHEMES } from './colors';
-import { hasAtlas, run } from './fonts';
+import { run } from './fonts';
 import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } from './geom';
 import { path, move, group, type Node, type Scene, type Box, type Issue } from './scene';
 import {
@@ -444,12 +444,8 @@ function symbolLeft(y0: number, y1: number): number | null {
 /** Junction number patch, Figure 10-2: drawn at 80% of the sign's x-height. */
 export const patchWidth = (chars: number) => (chars <= 1 ? 8 : chars === 2 ? 14 : 20) * 0.8;
 
-/** Route number in the Motorway alphabet where the user has loaded it (full 8 sw tile), else Transport Medium. */
+/** Route number in the Motorway alphabet, which fills the whole 8 sw tile. */
 function motorwayNumber(ctx: Ctx, text: string): Line {
-  if (!hasAtlas('motorway')) {
-    ctx.issues.push({ level: 'fail', title: 'Motorway alphabet not loaded', detail: 'Route numbers on motorway signs use the Motorway alphabet. Load your copy under Alphabets; Transport Medium is standing in.', ref: 'TSM Ch7 10.3.2' });
-    return line(ctx, 'transport-medium', [{ text, fill: UK.white.hex }]);
-  }
   const groups = /^(\()?([ABM])(\d{1,4})(\(M\))?(\))?$/.exec(text);
   const parts = groups ? [(groups[1] ?? '') + groups[2], groups[3] + (groups[4] ?? '') + (groups[5] ?? '')] : [text];
   const runs = parts.map((t) => run('motorway', t, 0.01, UK.white.hex));
@@ -478,7 +474,6 @@ function motorway(ctx: Ctx): Layout {
 
   const jn = m.junction.trim();
   const jnRun = jn ? run('transport-medium', jn, 0.008, UK.white.hex) : null;
-  if (jnRun && !hasAtlas('transport-medium')) ctx.standIn = true;
   jnRun?.missing.forEach((c) => ctx.missing.add(c));
   const boxW = jnRun ? Math.max(patchWidth(jn.length), jnRun.w + 1.6) : 0;
   const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg }]) : null;
@@ -555,12 +550,12 @@ const LAYOUTS = { stack, junction, roundabout, flag, confirm, motorway, plate };
 /** Table 2-1: faces grow to a multiple of Z, 5% of the x-height rounded up to 5 mm. */
 export const roundingZ = (xh: number) => Math.ceil((xh * 0.05) / 5 - 1e-9) * 5;
 
-export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [number, number]; standIn: boolean } {
+export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [number, number] } {
   // A motorway sign is blue whatever road colour was picked for other sign types.
   const doc: UkDoc = chosen.type === 'motorway' ? { ...chosen, status: 'motorway' } : chosen;
   const sw = doc.xh / 4, Z = roundingZ(doc.xh);
   const up = (v: number) => (Math.ceil((v * sw) / Z - 1e-6) * Z) / sw;
-  const ctx: Ctx = { doc, missing: new Set(), issues: [], standIn: false, up };
+  const ctx: Ctx = { doc, missing: new Set(), issues: [], up };
   const type = doc.type === 'custom' ? 'plate' : doc.type;
   const lay = LAYOUTS[type](ctx);
   const W = up(lay.w), H = up(lay.h);
@@ -571,7 +566,7 @@ export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [nu
   const issues: Issue[] = [...new Map(ctx.issues.map((i) => [i.title, i])).values()];
   return {
     w: W, h: H, unitMm: sw, unit: 'sw', nodes, tiles: face.tiles, issues,
-    missing: [...ctx.missing], standIn: ctx.standIn, rawMm: [lay.w * sw, lay.h * sw],
+    missing: [...ctx.missing], rawMm: [lay.w * sw, lay.h * sw],
     specs: [
       ['Width', `${Math.round(Wmm)} mm`],
       ['Height', `${Math.round(Hmm)} mm`],

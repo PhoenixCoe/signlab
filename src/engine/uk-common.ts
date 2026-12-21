@@ -3,7 +3,7 @@
  * All lengths are in stroke widths (a quarter of the x-height). Section numbers refer to Chapter 7.
  */
 import { UK, UK_SCHEMES, type Scheme, type UkStatus } from './colors';
-import { hasAtlas, run } from './fonts';
+import { run } from './fonts';
 import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { shaped } from './shaped';
@@ -19,7 +19,6 @@ export interface Ctx {
   missing: Set<string>;
   issues: Issue[];
   /** Set when Transport Heavy had to be drawn in place of Transport Medium. */
-  standIn: boolean;
   /** Rounds a length in sw up to the sign's Z step. */
   up: (v: number) => number;
 }
@@ -53,7 +52,6 @@ export interface Line {
 
 /** Text as tile groups in the Transport alphabet. */
 function setText(ctx: Ctx, font: Scheme['font'], text: string, size: number, fill: string) {
-  if (font === 'transport-medium' && !hasAtlas(font)) ctx.standIn = true;
   const segs = segments(text, wordSw(ctx.doc));
   const runs = segs.map((s) => {
     const r = run(font, s.t, size / 100, fill);

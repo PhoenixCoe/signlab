@@ -7,6 +7,9 @@ import { registerShapingFont, shaped } from '../src/engine/shaped';
 import { chevronWidth, patchWidth, roundingZ } from '../src/engine/uk';
 import { segments } from '../src/engine/uk-text';
 import { LETTERS } from '../src/engine/us';
+import tiles from '../src/data/tiles.json';
+import { atlasFor, glyphFor, run } from '../src/engine/fonts';
+import { typeset } from '../src/engine/text';
 import { audit, overlaps } from '../src/lint/audit';
 import { cleanName, svgAtScale, UK_CMYK } from '../src/export/files';
 import { parsePath, sceneToPdf } from '../src/export/pdf';
@@ -89,12 +92,6 @@ describe('every sign type', () => {
     doc.uk.xh = 250;
     expect(build(doc, true).specs).toContainEqual(['x-height', '250 mm']);
   });
-  it('says when Transport Heavy stands in for Medium, even on a panel', () => {
-    const doc = docFor('uk', 'roundabout');
-    doc.uk.exits[1].status = 'primary';
-    const titles = audit(doc, build(doc, true), true).map((i) => i.title);
-    expect(titles).toContain('Transport Medium not loaded');
-  });
   it('has the freeway letter heights the guide sign uses', () => {
     expect(LETTERS.freeway.upper.majorA).toBe(20);
     expect(LETTERS.expressway.upper.minor).toBeCloseTo(10.667);
@@ -162,5 +159,34 @@ describe('fonts', () => {
     const set = shaped('test-arabic', 'مطار', 100, '#000000');
     expect(set?.missing).toEqual([]);
     expect(set!.w).toBeGreaterThan(50);
+  });
+});
+
+describe('the shipped alphabets', () => {
+  it('spaces Transport letters on the Schedule 17 tile widths', () => {
+    for (const id of ['medium', 'heavy'] as const) {
+      const atlas = atlasFor(`transport-${id}`);
+      for (const [c, w] of Object.entries(tiles[id])) if (atlas.glyphs[c]) expect([c, atlas.glyphs[c][0]]).toEqual([c, w]);
+      expect(atlas.glyphs.é[0]).toBe(tiles[id].e);
+    }
+  });
+  it('draws capitals 5.6 sw tall in Transport and 8 sw in the Motorway alphabet', () => {
+    expect(atlasFor('transport-medium').glyphs.H[2]![1]).toBeCloseTo(-560, -1);
+    expect(Math.abs(atlasFor('motorway').glyphs['1'][2]![1] + 800)).toBeLessThan(20); // traced: within a pixel of the drawing
+    expect(atlasFor('fhwa-d').glyphs.H[2]![1]).toBeCloseTo(-1000, -1);
+  });
+  it('never takes the measuring letter from a traced file', () => {
+    expect(atlasFor('motorway').glyphs.H).toBeUndefined();
+    expect(atlasFor('transport-medium').glyphs.H[1].length).toBeGreaterThan(20);
+  });
+  it('keeps every character typed, borrowing from another alphabet if it must', () => {
+    expect(run('motorway', 'M1 Toll', 0.01, '#fff').missing).toEqual([]);
+    expect(glyphFor('motorway', 'T')!.k).toBeCloseTo(800 / 560);
+  });
+  it('turns typed fractions and feet and inches into the sign characters', () => {
+    expect(typeset('1 1/2 miles')).toBe('1½ miles');
+    expect(typeset('1/4 m, 3/4, 2/3')).toBe('¼ m, ¾, ⅔');
+    expect(typeset('6\'6" and 14\'-9"')).toBe('6′6″ and 14′9″');
+    expect(typeset('11/2 and 1/20 and 24/7')).toBe('11/2 and 1/20 and 24/7');
   });
 });

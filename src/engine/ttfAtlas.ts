@@ -21,7 +21,7 @@ export function flipPath(d: string, k: number, baseline: number): string {
   });
 }
 
-const wanted = (u: number) => (u >= 32 && u <= 0x17f) || [0x2018, 0x2019, 0x201c, 0x201d, 0x2013, 0x2014, 0x2026, 0x2032, 0x2033, 0x2153, 0x2154, 0x2190, 0x2191, 0x2192, 0x2193].includes(u);
+const wanted = (u: number) => (u >= 32 && u <= 0x17f) || [0x2018, 0x2019, 0x201c, 0x201d, 0x2013, 0x2014, 0x2026, 0x2032, 0x2033, 0x2153, 0x2154, 0x2190, 0x2191, 0x2192, 0x2193, 0xe000].includes(u);
 
 export interface FontMetrics { upem: number; capHeight: number; xHeight: number; ascender: number; descender: number }
 
@@ -62,7 +62,8 @@ export async function atlasFromFont(buffer: ArrayBuffer, id: string, label: stri
   const baseline = box.yBearing + box.height;
   const k = cap / -box.height;
   const glyphs: Atlas['glyphs'] = {};
-  for (const u of face.collectUnicodes()) {
+  // Copy the list first: HarfBuzz can grow its memory while glyphs are read, which detaches a view into it.
+  for (const u of Array.from(face.collectUnicodes())) {
     if (!wanted(u)) continue;
     const gid = font.glyph(u);
     if (gid === undefined) continue;

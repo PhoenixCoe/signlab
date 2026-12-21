@@ -9,36 +9,18 @@ United States sign designs from the MUTCD and Standard Highway Signs are works o
 Federal Highway Administration and are in the public domain.
 
 
----- Transport Heavy alphabet
+---- Transport Medium and Transport Heavy alphabets
+Roadgeek 2005 fonts, copyright Michael D. Adams. Used unmodified, for display on the web.
+They are free to use and pass on with this notice, at no charge. Commercial use other than
+display on the web is not permitted: manufacturing real signs needs a licensed Transport font.
+Full text: fonts/licence-roadgeek-2005.txt
 AG Transport Heavy, from https://github.com/smugpie/uk-ire-road-sign-fonts, derived from the
 Transport Heavy working drawings (Crown copyright, Open Government Licence).
-
-
----- Sign artwork library
-@road-signs/uk and @road-signs/us, https://github.com/karlnorling/road-signs, MIT © Karl Norling.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished
-to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
+---- Motorway alphabets, fractions and feet and inch marks
+Traced by SignLab from the drawings in Schedule 17 of the Traffic Signs Regulations and General
+Directions 2016, Crown copyright, Open Government Licence v3.0.
 ---- FHWA alphabets
 Roadgeek 2014.
-
 Copyright (c) 2015 Sammi De Guzman
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

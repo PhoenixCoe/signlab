@@ -1,4 +1,5 @@
 /** The rule check: every result shown beside the drawing comes from here. */
+import { isReplaced } from '../engine/fonts';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import type { Built } from '../engine/layout';
 import type { Doc, UkDoc, UsDoc } from '../engine/model';
@@ -53,8 +54,8 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
 
   if (o.font && o.font !== need) {
     add('fail', `Violation: ${route} text must use ${fontName(need)}, not ${fontName(o.font).split(' ')[1]}`, 'The alphabet is fixed by the background colour.', 'TSM Ch7 2.1.1');
-  } else if (built.standIn) {
-    add('fail', 'Transport Medium not loaded', 'Transport Heavy is standing in. Load your Transport Medium file under Alphabets.', 'TSM Ch7 2.1.1');
+  } else if (isReplaced(need)) {
+    add('warn', `Your own file is standing in for ${fontName(need)}`, 'The lettering is only as correct as that file. Remove it under Alphabets to go back to the built-in one.', 'TSM Ch7 2.1.1');
   } else add('pass', 'Alphabet matches background', `${fontName(need)} on ${route.toLowerCase()}`, 'TSM Ch7 2.1.1');
 
   if (o.bg || o.fg || o.border) add('fail', 'Violation: colours differ from the prescribed ones', `${route} signs have fixed background, legend and border colours.`, 'TSRGD 2016 Sch 12');

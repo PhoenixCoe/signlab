@@ -35,7 +35,7 @@ const UK_SECTIONS: Section[] = [
     ] }, { list: [
       'Route numbers on a primary route are yellow.',
       'Only the first word has a capital unless the words are a proper name.',
-      'SignLab includes Transport Heavy. Transport Medium and the Motorway numerals are not included; add your own files under Alphabets.',
+      'SignLab ships all of them as font files. Transport Medium is the Roadgeek 2005 drawing of it, spaced on the Schedule 17 tile widths; the Motorway numerals are traced from Schedule 17 Parts 3 and 4.',
       'The included Transport Heavy file has no accented letters.',
     ] }],
   },

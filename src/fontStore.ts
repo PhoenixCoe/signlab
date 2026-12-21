@@ -36,7 +36,7 @@ export function loadBundled(key: string): Promise<void> {
   return job;
 }
 
-export type Role = 'transport-medium' | 'motorway' | 'script';
+export type Role = 'transport-medium' | 'transport-heavy' | 'motorway' | 'script';
 export interface UserFont { key: string; role: Role; name: string; data: ArrayBuffer; metrics: FontMetrics }
 
 const open = () => new Promise<IDBDatabase>((ok, fail) => {
@@ -56,9 +56,8 @@ const store = async <T,>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => 
 
 async function register(f: UserFont) {
   // UK alphabets: 100 units per stroke width. Capitals are 5.6 sw; Motorway capitals fill the 8 sw tile.
-  if (f.role === 'transport-medium') registerAtlas('transport-medium', await atlasFromFont(f.data.slice(0), 'transport-medium', f.name));
-  else if (f.role === 'motorway') registerAtlas('motorway', await atlasFromFont(f.data.slice(0), 'motorway', f.name, 800));
-  else await registerShapingFont(f.key, f.name, f.data.slice(0));
+  if (f.role === 'script') await registerShapingFont(f.key, f.name, f.data.slice(0));
+  else registerAtlas(f.role, await atlasFromFont(f.data.slice(0), f.role, f.name, f.role === 'motorway' ? 800 : 560));
 }
 
 export async function addFont(file: File, role: Role): Promise<UserFont> {

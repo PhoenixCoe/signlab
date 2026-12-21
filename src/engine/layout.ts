@@ -4,9 +4,10 @@ import type { Doc } from './model';
 import { xHeightFor } from '../lint/audit';
 import type { Scene } from './scene';
 import { layoutUk } from './uk';
+import { typesetDeep } from './text';
 import { layoutUs, type UsFacts } from './us';
 
-export type Built = Scene & { missing: string[]; facts?: UsFacts; standIn?: boolean };
+export type Built = Scene & { missing: string[]; facts?: UsFacts };
 
 /** Fill in anything left at "recommended": an x-height of 0 takes Appendix E's figure for the speed. */
 export function resolve(doc: Doc): Doc {
@@ -15,7 +16,7 @@ export function resolve(doc: Doc): Doc {
 
 /** Under the strict lock every override is ignored, so the sign follows the standard. */
 export function build(chosen: Doc, strict: boolean): Built {
-  const doc = resolve(chosen);
+  const doc = resolve(typesetDeep(chosen));
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
   if (type === 'custom') return layoutCustom(doc.custom);
   if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk);

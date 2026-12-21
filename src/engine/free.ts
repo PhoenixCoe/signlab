@@ -7,11 +7,14 @@ import { run, atlasFor, type FontId } from './fonts';
 import { rrect, roundedPoly, num, type Pt } from './geom';
 import { art, officialById, signSize } from './official';
 import { DEFAULT_OFFICIAL, type FreeDoc, type FreeItem, type FreeShape } from './model';
-import { group, path, type Box, type Handle, type Node, type Scene } from './scene';
+import { group, part, path, type Box, type Handle, type Node, type Scene } from './scene';
+import { stroked } from './parts';
+import { arrowGlyph } from './glyphs';
+import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { shaped, hasShapingFont } from './shaped';
 import { isAlphabet } from './own';
 
-interface Drawn { w: number; h: number; nodes: Node[]; missing: string[]; waiting?: boolean }
+interface Drawn { w: number; h: number; nodes: Node[]; missing: string[]; waiting?: boolean; lines?: Box[] }
 
 /** Lines of text with capitals `cap` high, drawn around the origin. */
 function text(item: FreeItem): Drawn {
@@ -35,11 +38,14 @@ function text(item: FreeItem): Drawn {
   const block = cap + (lines.length - 1) * pitch;
   // Room below the last baseline for descenders.
   const h = block + cap * 0.36;
-  const nodes = set.map((l, i) => {
+  const boxes: Box[] = [];
+  const drawn = set.map((l, i) => {
     const x = item.align === 'left' ? -w / 2 : item.align === 'right' ? w / 2 - l.w : -l.w / 2;
+    boxes.push({ x, y: -h / 2 + i * pitch, w: l.w, h: cap, str: lines[i] });
     return l.draw(x, -h / 2 + cap + i * pitch);
   });
-  return { w, h, nodes, missing, waiting };
+  const nodes = item.strokeW > 0 ? stroked(drawn, [1, 0, 0, 1, 0, 0], { w: item.strokeW, colour: item.stroke }, false) : drawn;
+  return { w, h, nodes, missing, waiting, lines: boxes };
 }
 
 /** The outline of a shape `w` by `h` about the origin, shrunk inwards by `d` for borders. */
@@ -86,7 +92,30 @@ function sign(item: FreeItem): Drawn {
   return { w: item.w, h, nodes: nodes ? [group(`translate(${num(-item.w / 2)} ${num(-h / 2)})`, nodes)] : [], missing: [], waiting: !nodes };
 }
 
-export const drawItem = (item: FreeItem): Drawn => (item.kind === 'text' ? text(item) : item.kind === 'shape' ? shape(item) : sign(item));
+/** A library arrow: `h` is its length. */
+function arrow(item: FreeItem): Drawn {
+  const g = arrowGlyph(item.glyph ?? 'ahead', item.h);
+  return { w: g.w, h: g.h, nodes: [path(g.d, item.fill, g.tf)], missing: [] };
+}
+
+/** A route symbol `h` tall. */
+function symbol(item: FreeItem): Drawn {
+  const id = (item.glyph ?? 'lorry') as SymbolId;
+  const size = symbolSize(id);
+  const k = item.h / size.h, w = size.w * k;
+  return { w, h: item.h, nodes: [group(`translate(${num(-w / 2)} ${num(-item.h / 2)}) scale(${+k.toFixed(6)})`, [symbolNode(id, 0, 0, item.fill)])], missing: [] };
+}
+
+const DRAW = { text, shape, sign, arrow, symbol };
+export const drawItem = (item: FreeItem): Drawn => DRAW[item.kind](item);
+
+/** An item placed on a drawing, as a part of it, with the boxes of its words. */
+export function placeItem(item: FreeItem) {
+  const d = drawItem(item);
+  const node = part(item.id, [group(`translate(${num(item.x)} ${num(item.y)})${item.rot ? ` rotate(${num(item.rot)})` : ''}`, d.nodes)]);
+  const tiles: Box[] = (d.lines ?? []).map((l) => ({ ...l, x: item.x + l.x, y: item.y + l.y, field: item.id, prop: 'text' }));
+  return { ...d, node, tiles };
+}
 
 /** The usual width of an official sign placed on a design. */
 export const signWidth = (id: string) => { const s = officialById(id); return s ? signSize(s, { ...DEFAULT_OFFICIAL, id }).w : 600; };
@@ -102,12 +131,12 @@ export function layoutFree(doc: FreeDoc): Scene & { missing: string[] } {
   const handles: Handle[] = [];
   let waiting = false;
   for (const item of doc.items) {
-    const d = drawItem(item);
+    const d = placeItem(item);
     d.missing.forEach((c) => missing.add(c));
     waiting ||= !!d.waiting;
-    nodes.push(group(`translate(${num(item.x)} ${num(item.y)})${item.rot ? ` rotate(${num(item.rot)})` : ''}`, d.nodes));
+    nodes.push(d.node);
     handles.push({ id: item.id, x: item.x, y: item.y, w: d.w, h: d.h, rot: item.rot });
-    if (item.kind === 'text') tiles.push({ x: item.x - d.w / 2, y: item.y - d.h / 2, w: d.w, h: d.h });
+    tiles.push(...d.tiles);
   }
   const inch = doc.unit === 'in';
   const size = (v: number) => (inch ? `${+v.toFixed(2)} in` : `${Math.round(v)} mm`);

@@ -48,7 +48,7 @@ export const wordSw = (doc: UkDoc) => doc.override.wordSw ?? 2.5;
 const DARK: string[] = [UK.green.hex, UK.blue.hex, UK.brown.hex, UK.red.hex, UK.black.hex];
 export const isDark = (hex: string) => DARK.includes(hex.toUpperCase());
 
-export interface Piece { text: string; fill: string; patch?: UkStatus; size?: number; second?: boolean; font?: string }
+export interface Piece { text: string; fill: string; patch?: UkStatus; size?: number; second?: boolean; font?: string; prop?: string }
 export interface Line {
   w: number;
   /** Height of the line: the tile, plus a patch or a tall script where present. */
@@ -133,7 +133,7 @@ export function line(ctx: Ctx, font: Scheme['font'], pieces: Piece[]): Line {
           tx = cx + e + 1;
         }
         nodes.push(...p.t.draw(tx, y + BASE * p.size));
-        tiles.push({ x: tx, y, w: p.t.w, h });
+        tiles.push({ x: tx, y, w: p.t.w, h, prop: p.prop, str: p.text });
         cx += widthOf(p);
       });
       return { nodes, tiles };
@@ -208,7 +208,7 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
     const alt = doc.lang !== 'en' && alts[i] && alts[i] !== name ? alts[i] : '';
     const language = (text: string, second: boolean): Row[] => {
       const lines = text.split('|').map((v) => v.trim()).filter(Boolean)
-        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font }]));
+        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font, prop: second ? 'alt' : 'names' }]));
       const w = Math.max(0, ...lines.map((l) => l.w));
       return lines.map((l) => ({ line: l, gap: 0, dx: (w - l.w) / 2, w }));
     };
@@ -218,7 +218,7 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
     if (!pair.length) return;
     if (tail && i === names.length - 1) {
       const last = pair[pair.length - 1];
-      const joined = line(ctx, s.font, [{ text: name, fill: s.fg, font }, tail]);
+      const joined = line(ctx, s.font, [{ text: name, fill: s.fg, font, prop: 'names' }, tail]);
       pair[pair.length - 1] = { ...last, line: joined, w: joined.w, dx: 0 };
     }
     // 16.2.3: 4 sw between Welsh pairs or names; 15.5 g: 2 sw between Gaelic pairs (3 with an accented capital).
@@ -236,7 +236,7 @@ function cyclePatch(ctx: Ctx, a: Arm, sign: Scheme) {
   const text = a.route.trim();
   if (!text) return null;
   const k = 0.8;
-  const number = line(ctx, 'transport-medium', [{ text: a.bracket ? `(${text})` : text, fill: UK.white.hex, size: k, font: a.font }]);
+  const number = line(ctx, 'transport-medium', [{ text: a.bracket ? `(${text})` : text, fill: UK.white.hex, size: k, font: a.font, prop: 'route' }]);
   const w = number.w + 3 * k, h = 10.5 * k;
   const fill = a.network === 'regional' ? UK.blue.hex : UK.red.hex;
   return {
@@ -316,7 +316,7 @@ export function block(ctx: Ctx, a: Arm, facing: Facing = 0): Block {
   const alts = doc.lang === 'en' ? [] : split(a.alt);
   const bare = cycle ? '' : normaliseRoutes(a.route.trim());
   const route = bare ? (a.bracket ? `(${bare})` : bare) : '';
-  const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined, font: a.font } : null;
+  const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined, font: a.font, prop: 'route' } : null;
   const bilingual = alts.some((v, i) => v && v !== names[i]);
   const inline = !!routePiece && names.length === 1 && !bilingual && !names[0].includes('|');
 
@@ -398,7 +398,7 @@ export function junctionPatch(ctx: Ctx, text: string, font?: string) {
         path(rrect(x, y, w, TILE, 0.8), UK.white.hex), path(rrect(x + 0.4, y + 0.4, w - 0.8, TILE - 0.8, 0.4), UK.black.hex),
         number.draw(x + (w - number.w) / 2, y + (TILE - 5.6 * 0.8) / 2 + 5.6 * 0.8),
       ],
-      tiles: [{ x, y, w, h: TILE, tag: 'patch' }],
+      tiles: [{ x, y, w, h: TILE, tag: 'patch', prop: 'junction', str: text }],
     }),
   };
 }
@@ -415,7 +415,7 @@ export function motorwayNumber(ctx: Ctx, text: string): Line {
     draw: (x, top) => {
       let cx = x;
       const nodes = runs.map((r, i) => { cx += i ? 1 : 0; const n = r.draw(cx, top + TILE); cx += r.w; return n; });
-      return { nodes, tiles: [{ x, y: top, w, h: TILE }] };
+      return { nodes, tiles: [{ x, y: top, w, h: TILE, prop: 'route', str: text }] };
     },
   };
 }

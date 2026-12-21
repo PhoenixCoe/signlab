@@ -6,7 +6,7 @@
 import { UK, US } from './colors';
 import { run, type FontId } from './fonts';
 import { rrect, num } from './geom';
-import { path, type Node, type Scene, type Box } from './scene';
+import { path, part, type Node, type Scene, type Box } from './scene';
 import { shaped, hasShapingFont } from './shaped';
 import { segments } from './uk-text';
 import type { CustomDoc, CustomLine } from './model';
@@ -68,8 +68,9 @@ export function layoutCustom(d: CustomDoc): Scene & { missing: string[] } {
   lines.forEach((r, i) => {
     y += gap(i);
     const x = d.align === 'centre' ? (W - r.set.w) / 2 : r.set.rtl ? W - b - side - r.set.w : b + side;
-    nodes.push(...r.set.draw(x, y + r.set.ascent));
-    tiles.push({ x, y, w: r.set.w, h: r.set.ascent + r.set.descent, field: `lines.${d.lines.indexOf(r.l)}` });
+    const id = `lines.${d.lines.indexOf(r.l)}`;
+    nodes.push(part(id, r.set.draw(x, y + r.set.ascent)));
+    tiles.push({ x, y, w: r.set.w, h: r.set.ascent + r.set.descent, field: id, prop: 'text', str: r.l.text });
     y += r.set.ascent + r.set.descent;
   });
   return {

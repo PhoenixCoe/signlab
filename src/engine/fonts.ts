@@ -74,6 +74,7 @@ export function run(fontId: FontId, text: string, k: number, fill: string, opts:
     missing,
     draw: (ox, baseline) => ({
       k: 'group',
+      ink: true,
       tf: `translate(${num(ox)} ${num(baseline)}) scale(${+k.toFixed(6)})`,
       nodes: parts.map((p) => ({
         k: 'path' as const, d: p.d, fill,

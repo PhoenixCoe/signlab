@@ -153,9 +153,24 @@ export interface CustomDoc {
 }
 
 export type FreeShape = 'rect' | 'ellipse' | 'triangle' | 'diamond' | 'octagon' | 'arrow';
+
+/**
+ * What the user has changed on top of what the standard draws, in the sign's own design units.
+ * Every entry is reported by the rule check, which offers to undo it.
+ */
+export interface Edits {
+  moves: Record<string, [number, number]>;
+  hidden: string[];
+  added: FreeItem[];
+  /** Extra thickness around the lettering of a part; an empty colour means the lettering's own. */
+  stroke: Record<string, { w: number; colour: string }>;
+}
+export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {
   id: string;
-  kind: 'text' | 'shape' | 'sign';
+  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol';
+  /** Which library arrow or route symbol. */
+  glyph?: string;
   /** Centre of the item. */
   x: number;
   y: number;
@@ -177,7 +192,7 @@ export interface FreeItem {
 /** A design with no rules. Lengths are in `unit`. */
 export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[] }
 
-export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc }
+export interface Doc { country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc; edits?: Edits }
 
 export const DEFAULT_UK: UkDoc = {
   country: 'uk',

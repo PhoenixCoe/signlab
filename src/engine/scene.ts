@@ -2,13 +2,17 @@ import { num } from './geom';
 
 export type Node =
   | { k: 'path'; d: string; fill: string; tf?: string; stroke?: string; sw?: number; rule?: 'evenodd' }
-  | { k: 'group'; tf?: string; nodes: Node[] }
+  /** `id` names a part of the sign that can be picked up; `ink` marks lettering, which can be given a stroke. */
+  | { k: 'group'; tf?: string; nodes: Node[]; id?: string; ink?: boolean; pivot?: [number, number] }
   | { k: 'text'; x: number; y: number; size: number; text: string; fill: string; family: string; anchor: 'start' | 'middle' | 'end'; dir: 'ltr' | 'rtl'; weight: number };
 
 export interface Box {
   x: number; y: number; w: number; h: number; tag?: string;
-  /** The editor field this part of the drawing comes from, so it can be clicked to change it. */
+  /** The part of the sign this drawing belongs to, so it can be clicked to change it. */
   field?: string;
+  /** Which of that part's words this line of lettering shows, and the words as drawn. */
+  prop?: string;
+  str?: string;
 }
 /** Something on a free design that can be picked up: its centre, size and turn. */
 export interface Handle { id: string; x: number; y: number; w: number; h: number; rot: number }
@@ -34,6 +38,7 @@ export interface Scene {
 
 export const path = (d: string, fill: string, tf?: string): Node => ({ k: 'path', d, fill, tf });
 export const group = (tf: string, nodes: Node[]): Node => ({ k: 'group', tf, nodes });
+export const part = (id: string, nodes: Node[], pivot?: [number, number]): Node => ({ k: 'group', id, nodes, pivot });
 export const move = (x: number, y: number, nodes: Node[]) => group(`translate(${num(x)} ${num(y)})`, nodes);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -41,7 +46,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function nodeToSvg(n: Node): string {
   if (n.k === 'path') {
     return `<path d="${n.d}" fill="${n.fill}"${n.rule ? ` fill-rule="${n.rule}"` : ''}` +
-      `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${num(n.sw ?? 0)}"` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
+      `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${+(n.sw ?? 0).toFixed(5)}" stroke-linejoin="round" paint-order="stroke"` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
   }
   if (n.k === 'group') return `<g${n.tf ? ` transform="${n.tf}"` : ''}>${n.nodes.map(nodeToSvg).join('')}</g>`;
   return `<text x="${num(n.x)}" y="${num(n.y)}" font-size="${num(n.size)}" font-weight="${n.weight}" fill="${n.fill}" font-family="${esc(n.family)}" text-anchor="${n.anchor}" direction="${n.dir}">${esc(n.text)}</text>`;

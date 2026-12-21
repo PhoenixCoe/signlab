@@ -4,7 +4,7 @@
  */
 import { UK, UK_SCHEMES } from './colors';
 import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } from './geom';
-import { path, move, group, type Node, type Scene, type Box, type Issue } from './scene';
+import { path, move, group, part, type Node, type Scene, type Box, type Issue } from './scene';
 import { lanes } from './uk-lanes';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
@@ -25,8 +25,8 @@ export interface Layout {
 }
 
 const none = (): Drawn => ({ nodes: [], tiles: [] });
-/** Adds a drawing, noting which editor field its lettering comes from. */
-const from = (field: string, d: Drawn, into: Drawn) => textDrawn({ nodes: d.nodes, tiles: d.tiles.map((t) => ({ ...t, field })) }, into);
+/** Adds a drawing as a named part of the sign, so that it can be picked up and its words changed. */
+const from = (field: string, d: Drawn, into: Drawn) => textDrawn({ nodes: [part(field, d.nodes)], tiles: d.tiles.map((t) => ({ ...t, field })) }, into);
 
 const rectPlate = (doc: UkDoc) => (W: number, H: number): Node[] => {
   const s = scheme(doc.status, doc), b = borderSw(doc);
@@ -54,7 +54,7 @@ function stack(ctx: Ctx): Layout {
     return { r, bl, length, size, core, top, right: r.angle > 0, field: `rows.${doc.rows.indexOf(r)}` };
   });
   const titles = doc.junctionName.split('\n').map((v) => v.trim()).filter(Boolean)
-    .map((v) => line(ctx, s.font, [{ text: v.toLocaleUpperCase('en-GB'), fill: s.fg, font: doc.fonts?.junctionName }]));
+    .map((v) => line(ctx, s.font, [{ text: v.toLocaleUpperCase('en-GB'), fill: s.fg, font: doc.fonts?.junctionName, prop: 'junctionName' }]));
   const titleW = Math.max(0, ...titles.map((t) => t.w));
   // Fig 4-9: the junction name sits 2.8 below the border and 1.2 above its 1.5 divider.
   const titleH = titles.length ? 2.8 + titles.length * TILE + 1.2 : 0;
@@ -97,7 +97,7 @@ function stack(ctx: Ctx): Layout {
         const lx = row.right ? ax - EDGE - row.bl.w : ax + row.size.w + EDGE;
         from(row.field, row.bl.draw(lx, c.y + row.top + extra / 2), out);
         const a = arrowAt(ax + row.size.w / 2, c.y + c.h / 2, row.length, row.r.angle);
-        out.nodes.push(path(poly(a.pts), symbolInk(doc, s.fg)));
+        out.nodes.push(part(`arrow.${row.field}`, [path(poly(a.pts), symbolInk(doc, s.fg))]));
       });
       return out;
     },
@@ -192,7 +192,7 @@ function junction(ctx: Ctx): Layout {
       const gy = (H - h) / 2 + b + TOP - y0;
       const stemEnd = H - b - BOT - gy; // 5.7.2: stem base 1.5 above the border
       const full = pts.map(([x, y]) => [x, y === bottom ? Math.max(bottom, stemEnd) : y] as Pt);
-      out.nodes.push(path(roundedPoly(full, rad), symbolInk(doc, s.fg)));
+      out.nodes.push(part('map', [path(roundedPoly(full, rad), symbolInk(doc, s.fg))]));
       if (L) from('junction.left', L.bl.draw(-L.x - L.bl.w, legendY(L), 'left'), out);
       if (R) from('junction.right', R.bl.draw(R.x, legendY(R), 'left'), out);
       if (F) from('junction.ahead', F.bl.draw(fx, tip - tipGap - F.bl.h, 'left'), out);
@@ -286,10 +286,10 @@ function roundabout(ctx: Ctx): Layout {
       const gy = (H - h) / 2 + b + TOP - y0;
       const end = Math.max(bottom, H - b - BOT - gy);
       const ink = symbolInk(doc, s.fg);
-      out.nodes.push(path(ringPath(breakAt), ink));
-      out.nodes.push(path(rrect(-aw / 2, RING_OUT - 2, aw, end - RING_OUT + 2), ink), path(fillets(180, aw), ink));
+      out.nodes.push(part('ring', [path(ringPath(breakAt), ink)], [0, 0]));
+      out.nodes.push(part('stem', [path(rrect(-aw / 2, RING_OUT - 2, aw, end - RING_OUT + 2), ink), path(fillets(180, aw), ink)]));
       exits.forEach((x) => {
-        out.nodes.push(path(armShape(x.t, x.w, x.len), ink), path(fillets(x.t, x.w), ink));
+        out.nodes.push(part(`arm.${x.field}`, [path(armShape(x.t, x.w, x.len), ink), path(fillets(x.t, x.w), ink)], [0, 0]));
         from(x.field, x.bl.draw(x.lx, x.ly, 'left'), out);
       });
       return { nodes: [move(gx, gy, out.nodes)], tiles: out.tiles.map((t) => ({ ...t, x: t.x + gx, y: t.y + gy })) };
@@ -305,7 +305,7 @@ function flag(ctx: Ctx): Layout {
   const s = scheme(doc.status, doc), b = borderSw(doc);
   const f = doc.flag;
   const bl = block(ctx, f, f.dir === 'left' ? -1 : 1);
-  const dist = f.distance.trim() ? line(ctx, s.font, [{ text: f.distance.trim(), fill: s.fg, font: f.font }]) : null;
+  const dist = f.distance.trim() ? line(ctx, s.font, [{ text: f.distance.trim(), fill: s.fg, font: f.font, prop: 'distance' }]) : null;
   const bottom = bl.bottomEdge === 'panel' ? EDGE : BOT;
   const raw = bl.h + TOP + bottom + 2 * b;
   const h = ctx.up(raw);
@@ -351,9 +351,9 @@ function flag(ctx: Ctx): Layout {
       const yt = b + 1.5; // chevron ends 1.5 inside the border
       const at = (t: number, y: number) => (2 * t + H / 2 - y) * k;
       const mark: Pt[] = [[2 * t1 * k, H / 2], [at(t1, yt), yt], [at(t2, yt), yt], [2 * t2 * k, H / 2], [at(t2, yt), H - yt], [at(t1, yt), H - yt]];
-      out.nodes.push(...mirror(Wd, [path(poly(mark), symbolInk(doc, s.fg))]));
+      out.nodes.push(part('arrow.flag', mirror(Wd, [path(poly(mark), symbolInk(doc, s.fg))])));
       from('flag', bl.draw(flip ? Wd - uBl - bl.w : uBl, blockY), out);
-      if (dist) from('flag', dist.draw(flip ? Wd - uDist - distW : uDist, distY), out);
+      if (dist) from('flag.distance', dist.draw(flip ? Wd - uDist - distW : uDist, distY), out);
       return out;
     },
   };
@@ -364,15 +364,15 @@ function confirm(ctx: Ctx): Layout {
   const { doc } = ctx;
   const s = scheme(doc.status, doc), b = borderSw(doc);
   const routeText = normaliseRoutes(doc.confirm.route.trim());
-  const route = routeText ? line(ctx, s.font, [{ text: routeText, fill: s.route, font: doc.fonts?.['confirm.route'] }]) : null;
+  const route = routeText ? line(ctx, s.font, [{ text: routeText, fill: s.route, font: doc.fonts?.['confirm.route'], prop: 'route' }]) : null;
   const dests = doc.confirm.dests.filter((d) => d.name.trim()).map((d) => {
     const name = normaliseRoutes(d.name.trim());
     // A route number on its own line, with no distance, opens a second section.
     const heading = !d.miles.trim() && isRoute(name);
     const rows: Row[] = heading
-      ? [{ line: line(ctx, s.font, [{ text: name, fill: s.route, font: d.font }]), gap: 0 }]
+      ? [{ line: line(ctx, s.font, [{ text: name, fill: s.route, font: d.font, prop: 'names' }]), gap: 0 }]
       : nameRows(ctx, s, [name], [d.alt.trim()], undefined, d.font);
-    const miles: Line | null = d.miles.trim() ? line(ctx, s.font, [{ text: d.miles.trim(), fill: s.fg, font: d.font }]) : null;
+    const miles: Line | null = d.miles.trim() ? line(ctx, s.font, [{ text: d.miles.trim(), fill: s.fg, font: d.font, prop: 'miles' }]) : null;
     return { bl: stackLines(rows), miles, heading, twoLine: rows.length > 1, field: `confirm.dests.${doc.confirm.dests.indexOf(d)}` };
   });
   const distW = Math.max(0, ...dests.map((d) => d.miles?.w ?? 0));
@@ -460,7 +460,7 @@ function motorway(ctx: Ctx): Layout {
   const jn = m.junction.trim();
   const patch = jn ? junctionPatch(ctx, jn, doc.fonts?.['motorway.junction']) : null;
   const boxW = patch?.w ?? 0;
-  const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg, font: doc.fonts?.['motorway.distance'] }]) : null;
+  const dist = m.distance.trim() ? line(ctx, s.font, [{ text: `${m.distance.trim()} m`, fill: s.fg, font: doc.fonts?.['motorway.distance'], prop: 'distance' }]) : null;
 
   const innerBottom = 1.5; // stem base 1.5 above the border
   const bottomRow = patch || dist ? innerBottom - EDGE - TILE : 0;
@@ -491,7 +491,7 @@ function motorway(ctx: Ctx): Layout {
       const art = left
         ? group(`translate(${num(gx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)])
         : group(`matrix(-1 0 0 1 ${num(W - gx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)]);
-      const out: Drawn = { nodes: [art], tiles: [] };
+      const out: Drawn = { nodes: [part('map', [art])], tiles: [] };
       // For a right-hand exit the whole arrangement is mirrored but lettering still reads left to right.
       const place = (x: number, width: number) => (left ? gx + x : W - gx - x - width);
       const lift = gy - (H - h); // legend stays at the top when the sign is rounded up
@@ -510,7 +510,7 @@ function plate(ctx: Ctx): Layout {
   // A blank line starts a new message, set 2 sw below the last (2.5.3).
   const messages = (v: string) => v.split(/\n\s*\n/).map((m) => m.split('\n').map((t) => t.trim()).filter(Boolean)).filter((m) => m.length);
   const language = (v: string, second: boolean): Row[] => messages(v).flatMap((m, i) =>
-    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font }]), gap: i && !j ? 2 : 0 })));
+    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font, prop: second ? 'alt' : 'lines' }]), gap: i && !j ? 2 : 0 })));
   const first = language(doc.plate.lines, false);
   const other = doc.lang === 'en' ? [] : language(doc.plate.alt, true);
   const secondFirst = doc.lang === 'cy' || doc.lang === 'gd' || (doc.lang === 'other' && doc.second.order === 'above');

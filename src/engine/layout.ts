@@ -1,7 +1,8 @@
 /** One entry point for every kind of sign. */
 import { permit } from './backgrounds';
 import { layoutCustom } from './custom';
-import { layoutFree } from './free';
+import { layoutFree, placeItem } from './free';
+import { withParts, type Part } from './parts';
 import { layoutOfficial } from './official';
 import type { Doc } from './model';
 import { plainUs } from './own';
@@ -11,7 +12,7 @@ import { layoutUk } from './uk';
 import { typesetDeep } from './text';
 import { layoutUs, type UsFacts } from './us';
 
-export type Built = Scene & { missing: string[]; facts?: UsFacts };
+export type Built = Scene & { missing: string[]; facts?: UsFacts; parts: Part[] };
 
 /**
  * The sign as it will be drawn. Under the strict lock the background, letter height and road numbers
@@ -22,9 +23,21 @@ export function resolve(doc: Doc, strict: boolean): Doc {
   return { ...doc, uk: uk.xh ? uk : { ...uk, xh: xHeightFor(uk)?.want ?? 100 } };
 }
 
-/** Under the strict lock every override is ignored, so the sign follows the standard. */
+/** The sign, with the user's own changes on top of what the standard draws. */
 export function build(chosen: Doc, strict: boolean): Built {
   const doc = resolve(typesetDeep(chosen), strict);
+  const base = layout(doc, strict);
+  const added = (doc.edits?.added ?? []).map(placeItem);
+  return withParts({
+    ...base,
+    nodes: [...base.nodes, ...added.map((a) => a.node)],
+    tiles: [...base.tiles, ...added.flatMap((a) => a.tiles)],
+    missing: [...new Set([...base.missing, ...added.flatMap((a) => a.missing)])],
+  }, doc.edits);
+}
+
+/** Under the strict lock every override is ignored, so the drawing follows the standard. */
+function layout(doc: Doc, strict: boolean): Omit<Built, 'parts'> {
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
   if (type === 'free') return layoutFree(doc.free);
   if (type === 'custom') return layoutCustom(doc.custom);

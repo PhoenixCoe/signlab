@@ -3,7 +3,7 @@ import shapes from '../data/us-shapes.json';
 import { US } from './colors';
 import { run, atlasFor, type FontId } from './fonts';
 import { rrect, poly, num, type Pt } from './geom';
-import { path, move, group, type Node, type Scene, type Box } from './scene';
+import { path, move, group, part, type Node, type Scene, type Box } from './scene';
 import type { UsDoc, Interchange, ShieldKind, ArrowDir } from './model';
 import { ownRun } from './own';
 
@@ -33,11 +33,11 @@ const missing = new Set<string>();
 const text = (font: FontId, s: string, cap: number, fill: string, space = cap, own?: string) => {
   const r = ownRun(own, s, cap, fill, space) ?? run(font, s, cap / 1000, fill, { space: (space / cap) * 1000 });
   r.missing.forEach((c) => missing.add(c));
-  return { ...r, cap, at: (x: number, baseline: number, tiles?: Box[]) => { tiles?.push({ x, y: baseline - cap, w: r.w, h: cap }); return r.draw(x, baseline); } };
+  return { ...r, cap, at: (x: number, baseline: number, tiles?: Box[]) => { tiles?.push({ x, y: baseline - cap, w: r.w, h: cap, str: s }); return r.draw(x, baseline); } };
 };
 
 /** Notes which editor field the lettering added since `start` comes from. */
-const mark = (tiles: Box[], start: number, field: string) => { for (let i = start; i < tiles.length; i++) tiles[i] = { ...tiles[i], field }; };
+const mark = (tiles: Box[], start: number, field: string, prop: string) => { for (let i = start; i < tiles.length; i++) tiles[i] = { ...tiles[i], field, prop }; };
 
 const up = (v: number, step: number) => Math.ceil(v / step - 1e-6) * step;
 const corner = (w: number, h: number) => Math.min(12, Math.round((Math.min(w, h) / 8) * 2) / 2);
@@ -147,24 +147,26 @@ function guide(doc: UsDoc): Out {
     let x = (W - rowW) / 2;
     row.forEach((r) => {
       o.picks.push({ x, y, w: r.s.w, h: shieldH, field: r.field });
-      o.nodes.push(move(x, y, r.s.nodes)); x += r.s.w;
+      const drawn: Node[] = [move(x, y, r.s.nodes)]; x += r.s.w;
       const start = o.tiles.length;
-      if (r.c) { x += 12; o.nodes.push(...r.c.at(x, y + shieldH / 2 + r.c.cap / 2, o.tiles)); x += r.c.w; }
-      mark(o.tiles, start, r.field);
+      if (r.c) { x += 12; drawn.push(...r.c.at(x, y + shieldH / 2 + r.c.cap / 2, o.tiles)); x += r.c.w; }
+      o.nodes.push(part(r.field, drawn));
+      mark(o.tiles, start, r.field, 'dir');
       x += 18;
     });
   } });
-  names.forEach((n) => blocks.push({ h: cap, cap, draw: (y, W, o) => { o.nodes.push(n.at((W - n.w) / 2, y + cap, o.tiles)); mark(o.tiles, o.tiles.length - 1, 'dests'); } }));
+  names.forEach((n, i) => blocks.push({ h: cap, cap, draw: (y, W, o) => { o.nodes.push(part(`dests.${i}`, [n.at((W - n.w) / 2, y + cap, o.tiles)])); mark(o.tiles, o.tiles.length - 1, `dests.${i}`, 'name'); } }));
   if (dv) blocks.push({ h: num_, cap: num_, draw: (y, W, o) => {
     const x = (W - distW) / 2, start = o.tiles.length;
-    o.nodes.push(dv.at(x, y + num_, o.tiles));
-    if (du) o.nodes.push(du.at(x + dv.w + word, y + num_, o.tiles));
-    mark(o.tiles, start, 'distance');
+    const drawn = [dv.at(x, y + num_, o.tiles)];
+    if (du) drawn.push(du.at(x + dv.w + word, y + num_, o.tiles));
+    o.nodes.push(part('distance', drawn));
+    mark(o.tiles, start, 'distance', 'distance');
   } });
   if (ar) blocks.push({ h: ar.h, cap, draw: (y, W, o) => {
     const cx = doc.arrow === 'up-left' || doc.arrow === 'left' ? side + ar.w / 2 : W - side - ar.w / 2;
     o.picks.push({ x: cx - ar.w / 2, y, w: ar.w, h: ar.h, field: 'bottom' });
-    o.nodes.push(guideArrow(cx, y + ar.h / 2, arrowLen, doc.arrow, fg));
+    o.nodes.push(part('arrow.bottom', [guideArrow(cx, y + ar.h / 2, arrowLen, doc.arrow, fg)]));
   } });
 
   const top = row.length ? shieldH * 0.5 : cap;
@@ -183,16 +185,17 @@ function guide(doc: UsDoc): Out {
   blocks.forEach((b, i) => { y += gap(i); b.draw(y, W, out); y += b.h; });
   if (ex) {
     const py = H - border - panelH;
-    out.nodes.push(path(rrect(border, py, W - 2 * border, panelH, Math.max(0, r - border)), US.yellow.hex), path(rrect(border, py, W - 2 * border, panelH / 2, 0), US.yellow.hex));
+    const panel: Node[] = [path(rrect(border, py, W - 2 * border, panelH, Math.max(0, r - border)), US.yellow.hex), path(rrect(border, py, W - 2 * border, panelH / 2, 0), US.yellow.hex)];
     const al = word * 2;
     const total = ex[0].w + ex[1].w + al * 0.67 + word * 2;
     let x = (W - total) / 2;
     const base = py + panelH / 2 + word / 2;
-    out.nodes.push(ex[0].at(x, base, out.tiles)); x += ex[0].w + word;
-    out.nodes.push(guideArrow(x + al / 3, py + panelH / 2, al, 'down', US.black.hex)); x += al * 0.67 + word;
-    out.nodes.push(ex[1].at(x, base, out.tiles));
+    panel.push(ex[0].at(x, base, out.tiles)); x += ex[0].w + word;
+    panel.push(guideArrow(x + al / 3, py + panelH / 2, al, 'down', US.black.hex)); x += al * 0.67 + word;
+    panel.push(ex[1].at(x, base, out.tiles));
+    out.nodes.push(part('bottom', panel));
     out.picks.push({ x: border, y: py, w: W - 2 * border, h: panelH, field: 'bottom' });
-    mark(out.tiles, out.tiles.length - 2, 'bottom');
+    mark(out.tiles, out.tiles.length - 2, 'bottom', 'bottom');
   }
 
   let w = W, h = H, nodes = out.nodes, tiles = out.tiles, picks = out.picks;
@@ -203,8 +206,8 @@ function guide(doc: UsDoc): Out {
     const px = doc.exit.side === 'right' ? w - pw : 0;
     const sx = (w - W) / 2;
     h = H + ph;
-    nodes = [move(px, 0, p.nodes), move(sx, ph, out.nodes)];
-    tiles = [...p.tiles.map((t) => ({ ...t, x: t.x + px, field: 'exit' })), ...out.tiles.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
+    nodes = [part('exit', [move(px, 0, p.nodes)]), move(sx, ph, out.nodes)];
+    tiles = [...p.tiles.map((t) => ({ ...t, x: t.x + px, field: 'exit', prop: 'number' })), ...out.tiles.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
     picks = [{ x: px, y: 0, w: pw, h: ph, field: 'exit' }, ...out.picks.map((t) => ({ ...t, x: t.x + sx, y: t.y + ph }))];
   }
   return { w, h, nodes, tiles, picks, facts: { capHeight: cap, minCap }, border, radius: r, bg, fg, series: doc.series };
@@ -252,16 +255,15 @@ function conventional(doc: UsDoc): Out {
     nodes.push(path(rrect(edge, y + edge, W - 2 * edge, field - 2 * edge, r - edge), bg));
     const base = y + field / 2 + cap / 2, cy = y + field / 2;
     const rightArrow = row.l.arrow === 'right';
-    const ex = arrowExtent(al, row.l.arrow);
-    nodes.push(guideArrow(rightArrow ? W - margin - al / 2 : margin + al / 2, cy, al, row.l.arrow, fg));
-    void ex;
-    if (rightArrow) {
-      nodes.push(row.n.at(margin, base, tiles));
-      if (row.d) nodes.push(row.d.at(W - margin - al - gap - row.d.w, base, tiles));
-    } else {
-      nodes.push(row.n.at(margin + al + gap, base, tiles));
-      if (row.d) nodes.push(row.d.at(W - margin - row.d.w, base, tiles));
-    }
+    const id = `lines.${doc.lines.indexOf(row.l)}`;
+    nodes.push(part(`arrow.${id}`, [guideArrow(rightArrow ? W - margin - al / 2 : margin + al / 2, cy, al, row.l.arrow, fg)]));
+    const first = tiles.length;
+    const drawn = [row.n.at(rightArrow ? margin : margin + al + gap, base, tiles)];
+    mark(tiles, first, id, 'name');
+    const second = tiles.length;
+    if (row.d) drawn.push(row.d.at(rightArrow ? W - margin - al - gap - row.d.w : W - margin - row.d.w, base, tiles));
+    mark(tiles, second, id, 'distance');
+    nodes.push(part(id, drawn));
   });
   return { w: W, h: H, nodes, tiles, picks, facts: { capHeight: cap, minCap: 6 }, border: edge, radius: r, bg, fg, series: 'fhwa-d' };
 }
@@ -285,10 +287,12 @@ function street(doc: UsDoc): Out {
   const tiles: Box[] = [];
   const base = H / 2 + cap / 2;
   const x = (W - (name.w + (tail ? cap / 3 + tail : 0))) / 2;
-  nodes.push(name.at(x, base, tiles));
+  const words: Node[] = [name.at(x, base, tiles)];
+  mark(tiles, 0, 'street', 'name');
   const tx = x + name.w + cap / 3;
-  if (block) nodes.push(block.at(tx, base - cap + small, tiles));
-  if (suffix) nodes.push(suffix.at(tx, block ? base : base - cap + small, tiles));
+  if (block) { words.push(block.at(tx, base - cap + small, tiles)); mark(tiles, tiles.length - 1, 'street', 'block'); }
+  if (suffix) { words.push(suffix.at(tx, block ? base : base - cap + small, tiles)); mark(tiles, tiles.length - 1, 'street', 'suffix'); }
+  nodes.push(part('street', words));
   return { w: W, h: H, nodes, tiles, facts: { capHeight: cap, minCap: 6 }, border, radius: r, bg, fg, series: 'fhwa-d' };
 }
 
@@ -309,16 +313,16 @@ function marker(doc: UsDoc): Out {
     const panel = interstate ? darkPanel(W, 12, plateBg, 0.375, 1.5) : lightPanel(W, 12, plateBg, 0.375, 0.375, 1.5);
     const t: Box[] = [];
     const word = c.at(0, 0, t);
-    nodes.push(...panel, group(`translate(${num((W - c.w * fit) / 2)} ${num(9.5)}) scale(${num(fit)} 1)`, word));
-    tiles.push({ x: (W - c.w * fit) / 2, y: 2.5, w: c.w * fit, h: 7 });
+    nodes.push(part('marker.dir', [...panel, group(`translate(${num((W - c.w * fit) / 2)} ${num(9.5)}) scale(${num(fit)} 1)`, word)]));
+    tiles.push({ x: (W - c.w * fit) / 2, y: 2.5, w: c.w * fit, h: 7, field: 'marker.dir', prop: 'dir', str: m.dir });
     y = 12 + gap;
   }
-  nodes.push(move((W - s.w) / 2, y, s.nodes));
+  nodes.push(part('marker', [move((W - s.w) / 2, y, s.nodes)]));
   y += s.h;
   if (m.arrow !== 'none') {
     y += gap;
     const panel = interstate ? darkPanel(21, 15, plateBg, 0.375, 1.5) : lightPanel(21, 15, plateBg, 0.375, 0.375, 1.5);
-    nodes.push(move((W - 21) / 2, y, [...panel, guideArrow(10.5, 7.5, 13, m.arrow, ink)]));
+    nodes.push(part('arrow.marker', [move((W - 21) / 2, y, [...panel, guideArrow(10.5, 7.5, 13, m.arrow, ink)])]));
     y += 15;
   }
   return { w: W, h: y, nodes, tiles, facts: { capHeight: 7, minCap: 6 }, border: 0.375, radius: 1.5, bg: plateBg, fg: ink, series: 'fhwa-d' };
@@ -341,9 +345,9 @@ function speed(doc: UsDoc): Out {
   const fit = Math.min(1, 20 / v.w);
   nodes.push(move(ox, oy, [group(`scale(${num(k)})`, [
     ...artNodes(words),
-    group(`translate(${num(12 - (v.w * fit) / 2)} 26) scale(${num(fit)} 1)`, [v.at(0, 0)]),
+    part('speed', [group(`translate(${num(12 - (v.w * fit) / 2)} 26) scale(${num(fit)} 1)`, [v.at(0, 0)])]),
   ])]));
-  const tiles: Box[] = [{ x: ox + (12 - (v.w * fit) / 2) * k, y: oy + 16 * k, w: v.w * fit * k, h: 10 * k }];
+  const tiles: Box[] = [{ x: ox + (12 - (v.w * fit) / 2) * k, y: oy + 16 * k, w: v.w * fit * k, h: 10 * k, field: 'speed', prop: 'value', str: doc.speed.value }];
   return { w: W, h: H, nodes, tiles, facts: { capHeight: 4 * k, minCap: 4 * k }, border, radius: r, bg: US.white.hex, fg: US.black.hex, series: 'fhwa-e' };
 }
 
@@ -377,7 +381,7 @@ function regulatory(doc: UsDoc): Out {
   const nodes = lightPanel(W, H, bg, inset, border, r, fg);
   const tiles: Box[] = [];
   let y = (H - block) / 2;
-  words.forEach((w) => { const t = text(fit.font, w, cap, fg, cap * 0.7, own); nodes.push(t.at((W - t.w) / 2, y + cap, tiles)); y += cap + gap; });
+  words.forEach((w) => { const t = text(fit.font, w, cap, fg, cap * 0.7, own); nodes.push(part('word', [t.at((W - t.w) / 2, y + cap, tiles)])); mark(tiles, tiles.length - 1, 'word', 'text'); y += cap + gap; });
   return { w: W, h: H, nodes, tiles, facts: { capHeight: cap, minCap: 4, shrunk: fit.font, overflow: fit.overflow }, border, radius: r, bg, fg, series: fit.font };
 }
 
@@ -406,7 +410,8 @@ function warning(doc: UsDoc): Out {
   const tiles: Box[] = [];
   words.forEach((w, i) => {
     const t = text(fit.font, w, cap, fg, cap * 0.7, own);
-    nodes.push(t.at(c - t.w / 2, topY + i * (cap + gap) + cap, tiles));
+    nodes.push(part('word', [t.at(c - t.w / 2, topY + i * (cap + gap) + cap, tiles)]));
+    mark(tiles, tiles.length - 1, 'word', 'text');
   });
   return { w: D, h: D, nodes, tiles, facts: { capHeight: cap, minCap: 4, shrunk: fit.font, overflow: fit.overflow }, border, radius: r, bg, fg, series: fit.font };
 }

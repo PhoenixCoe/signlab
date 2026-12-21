@@ -7,7 +7,7 @@
  * heights measured up from the bottom; a drop on the right is the mirror image with the lettering unmirrored.
  */
 import { bbox, poly, rotatePts, type Pt } from './geom';
-import { path, type Node } from './scene';
+import { path, part, type Node } from './scene';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, nameRows, stackLines, arrowPts, motorwayNumber, junctionPatch,
   symbolInk, textDrawn, type Ctx, type Drawn,
@@ -124,7 +124,7 @@ export function lanes(ctx: Ctx): Layout {
   const nE = clamp(L.exit.lanes, 2), nA = clamp(L.ahead.lanes, 4);
   const exit = column(ctx, L.exit), ahead = column(ctx, L.ahead);
   const miles = L.layout === 'plain' ? L.distance.trim() : '';
-  const dist = miles ? line(ctx, s.font, [{ text: `${miles} m`, fill: s.fg, font: doc.fonts?.['lanes.distance'] }]) : null;
+  const dist = miles ? line(ctx, s.font, [{ text: `${miles} m`, fill: s.fg, font: doc.fonts?.['lanes.distance'], prop: 'distance' }]) : null;
   const patch = L.junction.trim() ? junctionPatch(ctx, L.junction.trim(), doc.fonts?.['lanes.junction']) : null;
 
   // Figure 6-2: a distance has its own row under the arrows, which lift to 1.5 above it.
@@ -204,30 +204,32 @@ export function lanes(ctx: Ctx): Layout {
 
       // Between the two destinations: the chevron marking, or a lane line the height of the sign.
       if (marked) {
-        out.nodes.push(shape(markingOutline(split ? 'split' : 'drop').map(([x, h]): Pt => [left + x, foot + h])));
-        chevrons(split ? 'split' : 'drop').forEach((c) => out.nodes.push(shape(c.map(([x, h]): Pt => [left + x, foot + h]))));
-        laneMarks(anchor, foot - SPACE).forEach(([h1, h2]) => out.nodes.push(box(left, left + LINE, h1, h2)));
-      } else laneMarks(anchor, Hi - BOT).forEach(([h1, h2]) => out.nodes.push(box(left, left + LINE, h1, h2)));
+        out.nodes.push(part('marking', [
+          shape(markingOutline(split ? 'split' : 'drop').map(([x, h]): Pt => [left + x, foot + h])),
+          ...chevrons(split ? 'split' : 'drop').map((c) => shape(c.map(([x, h]): Pt => [left + x, foot + h]))),
+        ]));
+        out.nodes.push(part('lines', laneMarks(anchor, foot - SPACE).map(([h1, h2]) => box(left, left + LINE, h1, h2))));
+      } else out.nodes.push(part('lines', laneMarks(anchor, Hi - BOT).map(([h1, h2]) => box(left, left + LINE, h1, h2))));
 
       /** The lanes of one group: lines between them, their arrows and the bar over them. */
-      const group = (from: number, width: number, n: number, angle: number, barFrom: number, barTo: number) => {
+      const group = (side: 'exit' | 'ahead', from: number, width: number, n: number, angle: number, barFrom: number, barTo: number) => {
         const lane = each(width, n);
         for (let i = 0; i < n; i++) {
           const x = from + i * (lane + LINE);
-          if (i) laneMarks(anchor, anchor).forEach(([h1, h2]) => out.nodes.push(box(x - LINE, x, h1, h2)));
+          if (i) out.nodes.push(part('lines', laneMarks(anchor, anchor).map(([h1, h2]) => box(x - LINE, x, h1, h2))));
           const pts = leanPts(angle), bounds = bbox(pts);
           // 6.1.4: each arrow is centred in its lane.
-          out.nodes.push(shape(pts.map(([px, py]): Pt => [x + lane / 2 + px - bounds.x - bounds.w / 2, arrowTop - (py - bounds.y)])));
+          out.nodes.push(part(`arrow.lanes.${side}.${i}`, [shape(pts.map(([px, py]): Pt => [x + lane / 2 + px - bounds.x - bounds.w / 2, arrowTop - (py - bounds.y)]))]));
         }
-        if (n > 1) out.nodes.push(box(barFrom, barTo, arrowTop + EDGE, arrowTop + EDGE + LINE));
+        if (n > 1) out.nodes.push(part(`bar.${side}`, [box(barFrom, barTo, arrowTop + EDGE, arrowTop + EDGE + LINE)]));
       };
       const barTop = arrowTop + EDGE + LINE;
-      group(0, left, nE, slant ? -LEAN : 0, EDGE, left - reach(barTop) - EDGE);
-      group(left + LINE, right, nA, split ? LEAN : 0, left + LINE + (split ? reach(barTop) : 0) + EDGE, Wi - EDGE);
+      group('exit', 0, left, nE, slant ? -LEAN : 0, EDGE, left - reach(barTop) - EDGE);
+      group('ahead', left + LINE, right, nA, split ? LEAN : 0, left + LINE + (split ? reach(barTop) : 0) + EDGE, Wi - EDGE);
 
       // Lettering is placed, not mirrored.
       const at = (x: number, width: number) => (mirrored ? W - b - x - width : b + x);
-      const put = (field: string, d: Drawn) => textDrawn({ nodes: d.nodes, tiles: d.tiles.map((t) => ({ ...t, field })) }, out);
+      const put = (field: string, d: Drawn) => textDrawn({ nodes: [part(field, d.nodes)], tiles: d.tiles.map((t) => ({ ...t, field })) }, out);
       put('lanes.exit', exit.draw(at(EDGE, exit.w), Y(topOf(exit, E, A, Hi))));
       // The other legend starts at the lane line, centred where its lanes are wider than it needs (6.1.4).
       const aheadX = split ? Wi - EDGE - ahead.w : left + LINE + Math.max(EDGE, (right - ahead.w) / 2);

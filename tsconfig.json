@@ -13,7 +13,7 @@
     "esModuleInterop": true,
     "incremental": true,
     "allowJs": true,
-    "types": ["node"],
+    "types": ["node", "vite/client"],
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"] }
   },

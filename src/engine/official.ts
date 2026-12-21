@@ -9,7 +9,9 @@ import { ownRun } from './own';
 import { rrect, num } from './geom';
 import type { OfficialDoc, UkDoc } from './model';
 import { CIRCLE, circlePlate, DISTANCE, EXTRA, WARNING, warningPlate, type PlateText } from './plates';
-import { group, path, type Box, type Issue, type Node, type Scene } from './scene';
+import { group, part, path, type Box, type Issue, type Node, type Scene } from './scene';
+import { clusters } from './parts';
+import { mul, parseTransform } from './path';
 
 export type Shape = 'triangle' | 'circle' | 'octagon' | null;
 export interface Official { id: string; category: string; code: string; name: string; vw: number; vh: number; group: string; sizes: number[] | null; shape: Shape }
@@ -68,6 +70,14 @@ export function art(sign: Official, width: number): Node[] | null {
   });
   const k = width / sign.vw;
   return [group(`scale(${+k.toFixed(6)})`, [group(inner, nodes)])];
+}
+
+/** The sign picture with its symbols and words named, so that each can be picked up. */
+function pieces(nodes: Node[]): Node[] {
+  const outer = nodes[0];
+  const inner = outer?.k === 'group' ? outer.nodes[0] : undefined;
+  if (outer?.k !== 'group' || inner?.k !== 'group') return nodes;
+  return [{ ...outer, nodes: [{ ...inner, nodes: clusters(inner.nodes, mul(parseTransform(outer.tf), parseTransform(inner.tf)), 'art') }] }];
 }
 
 /** Sign size in mm: heights for triangles, circles and octagons, widths otherwise. */
@@ -151,16 +161,16 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
   const parts: Part[] = [];
   const mainArt = art(sign, main.w);
   if (!mainArt) issues.push({ level: 'info', title: 'Fetching the artwork', detail: 'The drawing appears as soon as it has loaded.' });
-  parts.push({ w: main.w, h: main.h, draw: (x, y) => [group(`translate(${num(x)} ${num(y)})`, mainArt ?? [])] });
+  parts.push({ w: main.w, h: main.h, draw: (x, y) => [group(`translate(${num(x)} ${num(y)})`, mainArt ? pieces(mainArt) : [])] });
 
   // Only the second plates this sign may carry.
   const extras = o.extra.map(byCode).filter((s): s is Official => !!s && (EXTRA[sign.group] ?? []).some((c) => s.group === c.replace(/A$/, '') || s.code.startsWith(c)));
-  for (const e of extras) {
+  extras.forEach((e, i) => {
     const h = (EXTRA_SW[e.group] ?? 31) * sw;
     const w = (h * e.vw) / e.vh;
     const nodes = art(e, w);
-    parts.push({ w, h, draw: (x, y) => [group(`translate(${num(x)} ${num(y)})`, nodes ?? [])] });
-  }
+    parts.push({ w, h, draw: (x, y) => [part(`extra.${i}`, [group(`translate(${num(x)} ${num(y)})`, nodes ?? [])])] });
+  });
 
   const text = plateText(sign, o, strict);
   if (text && (text.groups.length || text.arrow)) {
@@ -169,7 +179,7 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
       w: p.w * sw, h: p.h * sw,
       draw: (x, y) => {
         ctx.tiles.push(...p.tiles.map((t) => ({ x: x + t.x * sw, y: y + t.y * sw, w: t.w * sw, h: t.h * sw, field: 'official.plate' })));
-        return [group(`translate(${num(x)} ${num(y)}) scale(${+sw.toFixed(6)})`, p.nodes)];
+        return [part('official.plate', [group(`translate(${num(x)} ${num(y)}) scale(${+sw.toFixed(6)})`, p.nodes)])];
       },
     });
   }

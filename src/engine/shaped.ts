@@ -74,6 +74,7 @@ export function shaped(key: string, text: string, cap: number, fill: string): Sh
     missing,
     draw: (ox, baseline) => ({
       k: 'group',
+      ink: true,
       tf: `translate(${num(ox)} ${num(baseline)}) scale(${+k.toFixed(7)} ${+(-k).toFixed(7)})`,
       nodes: paths.map((p) => ({ k: 'path' as const, d: p.d, fill, tf: p.x || p.y ? `translate(${num(p.x)} ${num(p.y)})` : undefined })),
     }),

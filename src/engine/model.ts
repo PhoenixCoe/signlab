@@ -1,7 +1,11 @@
 import { UK, US, type UkStatus } from './colors';
 import type { FontId } from './fonts';
 
-export interface Arm { names: string; alt: string; route: string; status: UkStatus; bracket: boolean }
+export interface Arm {
+  names: string; alt: string; route: string; status: UkStatus; bracket: boolean;
+  /** Cycle route numbers sit on a red patch (national) or a blue one (regional). */
+  network?: 'national' | 'regional';
+}
 export const arm = (names = '', route = '', status: UkStatus = 'primary', alt = '', bracket = false): Arm => ({ names, route, status, alt, bracket });
 
 export type UkType = 'stack' | 'junction' | 'roundabout' | 'flag' | 'confirm' | 'motorway' | 'plate' | 'official' | 'custom' | 'free';
@@ -72,6 +76,10 @@ export interface UkDoc {
   motorway: { junction: string; arm: Arm; distance: string; arrow: 'left' | 'right' };
   plate: { lines: string; alt: string };
   official: OfficialDoc;
+  /** Pedestrian signs may use any contrasting colours and may leave off the border. */
+  walking: { bg: string; fg: string; border: boolean };
+  /** Cycle signs showing only tourist places may be brown. */
+  brown: boolean;
   override: Overrides;
 }
 
@@ -172,6 +180,8 @@ export const DEFAULT_UK: UkDoc = {
   motorway: { junction: '25', arm: arm('Nottingham', 'A52', 'motorway'), distance: '½', arrow: 'left' },
   plate: { lines: 'Unsuitable for\nheavy goods vehicles', alt: 'Anaddas i\ngerbydau nwyddau trwm' },
   official: DEFAULT_OFFICIAL,
+  walking: { bg: UK.black.hex, fg: UK.yellow.hex, border: true },
+  brown: false,
   override: {},
 };
 

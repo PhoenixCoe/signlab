@@ -6,6 +6,8 @@ import { UK, UK_SCHEMES, type Scheme, type UkStatus } from './colors';
 import { run } from './fonts';
 import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
+import { RULES } from './backgrounds';
+import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { shaped } from './shaped';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
 import type { Arm, UkDoc } from './model';
@@ -25,6 +27,11 @@ export interface Ctx {
 
 export function scheme(status: UkStatus, doc: UkDoc): Scheme {
   const s = { ...UK_SCHEMES[status] };
+  if (status === 'cycle' && doc.brown) s.bg = UK.brown.hex;
+  if (status === 'pedestrian') {
+    const { bg, fg, border } = doc.walking;
+    Object.assign(s, { bg, fg, route: fg, border: border ? fg : bg, font: isDark(bg) ? 'transport-medium' : 'transport-heavy' });
+  }
   const o = doc.override;
   if (status === doc.status) {
     if (o.bg) s.bg = o.bg;
@@ -215,22 +222,93 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
   return rows;
 }
 
+/** Which way a direction points: it decides where the symbol goes and which way it faces. */
+export type Facing = -1 | 0 | 1;
+
+/** A cycle route number on its red or blue patch, at 80% of the sign's x-height (P2602.2). */
+function cyclePatch(ctx: Ctx, a: Arm, sign: Scheme) {
+  const text = a.route.trim();
+  if (!text) return null;
+  const k = 0.8;
+  const number = line(ctx, 'transport-medium', [{ text: a.bracket ? `(${text})` : text, fill: UK.white.hex, size: k }]);
+  const w = number.w + 3 * k, h = 10.5 * k;
+  const fill = a.network === 'regional' ? UK.blue.hex : UK.red.hex;
+  return {
+    w, h,
+    draw: (x: number, y: number): Drawn => {
+      const d = number.draw(x + 1.5 * k, y);
+      return {
+        nodes: [
+          path(rrect(x, y, w, h, 1.5 * k), UK.white.hex === sign.bg ? UK.black.hex : UK.white.hex),
+          path(rrect(x + 0.5 * k, y + 0.5 * k, w - k, h - k, k), fill), ...d.nodes,
+        ],
+        tiles: d.tiles,
+      };
+    },
+  };
+}
+
+/** The legend with the symbol its background calls for: lorry below, P before, cycle and walker behind. */
+function withSymbol(ctx: Ctx, a: Arm, inner: Block, id: SymbolId, s: Scheme, facing: Facing): Block {
+  const size = symbolSize(id);
+  const art = (x: number, y: number): Drawn => ({
+    nodes: [symbolNode(id, x, y, s.fg, facing)],
+    tiles: [{ x, y, w: size.w, h: size.h, tag: 'symbol' }],
+  });
+  const patch = id === 'cycle' ? cyclePatch(ctx, a, s) : null;
+  const join = (...parts: Drawn[]): Drawn => ({ nodes: parts.flatMap((p) => p.nodes), tiles: parts.flatMap((p) => p.tiles) });
+  const has = inner.lines > 0;
+  const gap = has ? 2.5 : 0;
+
+  if (id === 'lorry') {
+    // P2805: 0.5 below the legend, 1 under a descender or a route number in brackets.
+    const down = !has ? 0 : inner.descender || (a.route.trim() && a.bracket) ? 1 : 0.5;
+    const w = Math.max(inner.w, size.w), h = inner.h + down + size.h;
+    return {
+      ...inner, w, h, bottomEdge: 'panel', descender: false,
+      draw: (x, y) => join(inner.draw(x + (w - inner.w) / 2, y, 'centre'), art(x + (w - size.w) / 2, y + inner.h + down)),
+    };
+  }
+
+  // Everything else sits beside the legend: P before it, the others on the side away from the point.
+  const before = id === 'parking' || facing === 1;
+  const patchW = patch ? patch.w + 2.5 : 0;
+  const side = size.w + patchW;
+  const w = inner.w + gap + side, h = Math.max(inner.h, size.h, patch?.h ?? 0);
+  const tall = size.h >= inner.h;
+  return {
+    ...inner, w, h, descender: tall ? false : inner.descender,
+    topEdge: tall ? 'panel' : inner.topEdge, bottomEdge: tall ? 'panel' : inner.bottomEdge,
+    draw: (x, y, align = 'left') => {
+      const lx = before ? x + side + gap : x;
+      const sx = before ? x + patchW : x + inner.w + gap;
+      const parts = [inner.draw(lx, y + (h - inner.h) / 2, align), art(sx, y + (h - size.h) / 2)];
+      if (patch) parts.push(patch.draw(before ? x : sx + size.w + 2.5, y + (h - patch.h) / 2));
+      return join(...parts);
+    },
+  };
+}
+
 /**
- * Destination block for one direction: place names, route number, and a coloured panel or patch
- * where the route status differs from the sign (3.2, 3.3, 3.7).
+ * Destination block for one direction: place names, route number, a coloured panel or patch
+ * where the route status differs from the sign (3.2, 3.3, 3.7), and any symbol the background needs.
  */
-export function block(ctx: Ctx, a: Arm): Block {
+export function block(ctx: Ctx, a: Arm, facing: Facing = 0): Block {
   const { doc } = ctx;
   const sign = scheme(doc.status, doc);
   const own = scheme(a.status, doc);
   const differs = own.bg !== sign.bg;
   const lower = a.status === 'nonprimary' || a.status === 'local';
-  const patch = differs && a.bracket && !lower;
-  const panel = differs && !a.bracket;
+  // On a goods route sign a motorway or primary number sits on its own patch; nothing gets a panel.
+  const goods = doc.status === 'goods';
+  const roadClass = goods && (a.status === 'motorway' || a.status === 'primary');
+  const cycle = a.status === 'cycle';
+  const patch = roadClass || (!goods && !cycle && differs && a.bracket && !lower);
+  const panel = !goods && differs && !a.bracket;
   const s = panel ? own : sign;
   const names = split(a.names);
   const alts = doc.lang === 'en' ? [] : split(a.alt);
-  const bare = normaliseRoutes(a.route.trim());
+  const bare = cycle ? '' : normaliseRoutes(a.route.trim());
   const route = bare ? (a.bracket ? `(${bare})` : bare) : '';
   const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined } : null;
   const bilingual = alts.some((v, i) => v && v !== names[i]);
@@ -245,8 +323,10 @@ export function block(ctx: Ctx, a: Arm): Block {
   }
 
   const gaelic = doc.lang === 'gd' && alts[0] && alts[0] !== names[0] ? alts[0] : '';
-  const inner = stackLines(rows, hasAccentedCapital(gaelic) && !panel ? 0.5 : 0);
-  if (!panel || !rows.length) return inner;
+  const legend = stackLines(rows, hasAccentedCapital(gaelic) && !panel ? 0.5 : 0);
+  const id = goods ? 'lorry' : RULES[a.status].symbol;
+  const inner = id ? withSymbol(ctx, a, legend, id, s, facing) : legend;
+  if (!panel || (!rows.length && !id)) return inner;
 
   // Fig 3-9: panel sides 2.5, top 2.5, bottom 1.5; white 0.5 border only for a dark panel on a dark sign.
   const mod = a.status === 'mod';

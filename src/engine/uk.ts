@@ -8,7 +8,7 @@ import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } fro
 import { path, move, group, type Node, type Scene, type Box, type Issue } from './scene';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
-  textDrawn, type Ctx, type Drawn, type Block, type Line, type Row,
+  textDrawn, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
 } from './uk-common';
 import { isRoute, normaliseRoutes } from './uk-text';
 import type { Arm, UkDoc } from './model';
@@ -23,6 +23,8 @@ interface Layout {
 }
 
 const none = (): Drawn => ({ nodes: [], tiles: [] });
+/** Arrows and route symbols are the legend colour, except on military signs where they are red (Schedule 12 Parts 5 and 7). */
+const symbolInk = (doc: UkDoc, fg: string) => (doc.status === 'mod' && !doc.override.fg ? UK.red.hex : fg);
 
 const rectPlate = (doc: UkDoc) => (W: number, H: number): Node[] => {
   const s = scheme(doc.status, doc), b = borderSw(doc);
@@ -38,7 +40,7 @@ function stack(ctx: Ctx): Layout {
   // 4.3.3: ahead, then left turns anticlockwise, then right turns clockwise.
   const order = (angle: number) => (angle === 0 ? 0 : angle < 0 ? 1000 - angle : 2000 + angle);
   const rows = [...usable].sort((a, z) => order(a.angle) - order(z.angle)).map((r) => {
-    const bl = block(ctx, r);
+    const bl = block(ctx, r, r.angle < 0 ? -1 : r.angle > 0 ? 1 : 0);
     const length = r.angle === 0 && bl.lines === 1 && bl.h <= 14 ? 14 : 16;
     const size = arrowSize(length, r.angle);
     const byLegend = bl.h + TOP + (bl.bottomEdge === 'panel' ? EDGE : BOT);
@@ -93,7 +95,7 @@ function stack(ctx: Ctx): Layout {
         const lx = row.right ? ax - EDGE - row.bl.w : ax + row.size.w + EDGE;
         textDrawn(row.bl.draw(lx, c.y + row.top + extra / 2), out);
         const a = arrowAt(ax + row.size.w / 2, c.y + c.h / 2, row.length, row.r.angle);
-        out.nodes.push(path(poly(a.pts), doc.status === 'mod' ? UK.red.hex : s.fg));
+        out.nodes.push(path(poly(a.pts), symbolInk(doc, s.fg)));
       });
       return out;
     },
@@ -103,8 +105,8 @@ function stack(ctx: Ctx): Layout {
 /* ───────────── map-type: side legends ───────────── */
 interface SideArm { bl: Block; w: number; len: number; x: number }
 /** Figure 5-2: the arm's point reaches two thirds of the way along its longest legend line. */
-function sideArm(ctx: Ctx, a: Arm, inner: number, clear: number): SideArm {
-  const bl = block(ctx, a);
+function sideArm(ctx: Ctx, a: Arm, inner: number, clear: number, facing: Facing): SideArm {
+  const bl = block(ctx, a, facing);
   const w = UK_SCHEMES[a.status].arm;
   const x0 = inner + clear;
   const len = Math.max(inner + 12 + w / 2, x0 + (2 / 3) * bl.w); // 5.4.4: at least 12 sw of arm
@@ -129,8 +131,8 @@ function junction(ctx: Ctx): Layout {
   const sh = UK_SCHEMES[doc.approach].arm / 2;
   const { ahead, left, right } = doc.junction;
   const above = doc.sideLegend === 'above';
-  const L = isEmptyArm(left) ? null : sideArm(ctx, left, sh, 4);
-  const R = isEmptyArm(right) ? null : sideArm(ctx, right, sh, 4);
+  const L = isEmptyArm(left) ? null : sideArm(ctx, left, sh, 4, -1);
+  const R = isEmptyArm(right) ? null : sideArm(ctx, right, sh, 4, 1);
   const F = isEmptyArm(ahead) ? null : { bl: block(ctx, ahead), h: UK_SCHEMES[ahead.status].arm / 2 };
   const hl = L ? L.w / 2 : 0, hr = R ? R.w / 2 : 0, hs = Math.max(hl, hr);
   const legendY = (m: SideArm) => (above ? -m.w / 2 - (m.bl.bottomEdge === 'panel' ? 2.5 : 1.5) - m.bl.h : m.w / 2 + 2.5);
@@ -188,7 +190,7 @@ function junction(ctx: Ctx): Layout {
       const gy = (H - h) / 2 + b + TOP - y0;
       const stemEnd = H - b - BOT - gy; // 5.7.2: stem base 1.5 above the border
       const full = pts.map(([x, y]) => [x, y === bottom ? Math.max(bottom, stemEnd) : y] as Pt);
-      out.nodes.push(path(roundedPoly(full, rad), s.fg));
+      out.nodes.push(path(roundedPoly(full, rad), symbolInk(doc, s.fg)));
       if (L) textDrawn(L.bl.draw(-L.x - L.bl.w, legendY(L), 'left'), out);
       if (R) textDrawn(R.bl.draw(R.x, legendY(R), 'left'), out);
       if (F) textDrawn(F.bl.draw(fx, tip - tipGap - F.bl.h, 'left'), out);
@@ -241,12 +243,12 @@ function roundabout(ctx: Ctx): Layout {
   const exits = doc.exits.filter((x) => !isEmptyArm(x)).map((x) => {
     const w = UK_SCHEMES[x.status].arm, t = x.bearing;
     if (Math.abs(t) === 90) {
-      const side = sideArm(ctx, x, RING_OUT, EDGE);
+      const side = sideArm(ctx, x, RING_OUT, EDGE, t > 0 ? 1 : -1);
       const lx = t > 0 ? side.x : -side.x - side.bl.w;
       const ly = above ? -w / 2 - (side.bl.bottomEdge === 'panel' ? 2.5 : 1.5) - side.bl.h : w / 2 + 2.5;
       return { t, w, bl: side.bl, len: side.len, lx, ly };
     }
-    const bl = block(ctx, x);
+    const bl = block(ctx, x, t < 0 ? -1 : t > 0 ? 1 : 0);
     const len = RING_OUT + 12;
     const tip = polar(0, 0, len, t);
     // Fig 5-2 and 5-4: tiles may sit on a vertical arm; 2.5 from an inclined one (1.5 directly above).
@@ -281,10 +283,11 @@ function roundabout(ctx: Ctx): Layout {
       const gx = ox + b + EDGE - x0;
       const gy = (H - h) / 2 + b + TOP - y0;
       const end = Math.max(bottom, H - b - BOT - gy);
-      out.nodes.push(path(ringPath(breakAt), s.fg));
-      out.nodes.push(path(rrect(-aw / 2, RING_OUT - 2, aw, end - RING_OUT + 2), s.fg), path(fillets(180, aw), s.fg));
+      const ink = symbolInk(doc, s.fg);
+      out.nodes.push(path(ringPath(breakAt), ink));
+      out.nodes.push(path(rrect(-aw / 2, RING_OUT - 2, aw, end - RING_OUT + 2), ink), path(fillets(180, aw), ink));
       exits.forEach((x) => {
-        out.nodes.push(path(armShape(x.t, x.w, x.len), s.fg), path(fillets(x.t, x.w), s.fg));
+        out.nodes.push(path(armShape(x.t, x.w, x.len), ink), path(fillets(x.t, x.w), ink));
         textDrawn(x.bl.draw(x.lx, x.ly, 'left'), out);
       });
       return { nodes: [move(gx, gy, out.nodes)], tiles: out.tiles.map((t) => ({ ...t, x: t.x + gx, y: t.y + gy })) };
@@ -299,7 +302,7 @@ function flag(ctx: Ctx): Layout {
   const { doc } = ctx;
   const s = scheme(doc.status, doc), b = borderSw(doc);
   const f = doc.flag;
-  const bl = block(ctx, f);
+  const bl = block(ctx, f, f.dir === 'left' ? -1 : 1);
   const dist = f.distance.trim() ? line(ctx, s.font, [{ text: f.distance.trim(), fill: s.fg }]) : null;
   const bottom = bl.bottomEdge === 'panel' ? EDGE : BOT;
   const raw = bl.h + TOP + bottom + 2 * b;
@@ -346,7 +349,7 @@ function flag(ctx: Ctx): Layout {
       const yt = b + 1.5; // chevron ends 1.5 inside the border
       const at = (t: number, y: number) => (2 * t + H / 2 - y) * k;
       const mark: Pt[] = [[2 * t1 * k, H / 2], [at(t1, yt), yt], [at(t2, yt), yt], [2 * t2 * k, H / 2], [at(t2, yt), H - yt], [at(t1, yt), H - yt]];
-      out.nodes.push(...mirror(Wd, [path(poly(mark), s.fg)]));
+      out.nodes.push(...mirror(Wd, [path(poly(mark), symbolInk(doc, s.fg))]));
       textDrawn(bl.draw(flip ? Wd - uBl - bl.w : uBl, blockY), out);
       if (dist) textDrawn(dist.draw(flip ? Wd - uDist - distW : uDist, distY), out);
       return out;

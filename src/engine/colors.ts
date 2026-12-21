@@ -27,7 +27,7 @@ export const US = {
   purple: { hex: '#59315F', name: 'Purple', ref: 'Pantone 519 C (screen approximation)' },
 } satisfies Record<string, Swatch>;
 
-export type UkStatus = 'motorway' | 'primary' | 'nonprimary' | 'local' | 'tourist' | 'temporary' | 'mod';
+export type UkStatus = 'motorway' | 'primary' | 'nonprimary' | 'local' | 'tourist' | 'temporary' | 'mod' | 'parking' | 'goods' | 'cycle' | 'pedestrian';
 export interface Scheme { bg: string; fg: string; border: string; route: string; font: 'transport-medium' | 'transport-heavy'; label: string; arm: number }
 
 const W = UK.white.hex, K = UK.black.hex;
@@ -39,4 +39,9 @@ export const UK_SCHEMES: Record<UkStatus, Scheme> = {
   tourist: { bg: UK.brown.hex, fg: W, border: W, route: W, font: 'transport-medium', label: 'Tourist (brown)', arm: 4 },
   temporary: { bg: UK.yellow.hex, fg: K, border: K, route: K, font: 'transport-heavy', label: 'Temporary / diversion (yellow)', arm: 4 },
   mod: { bg: W, fg: K, border: UK.red.hex, route: K, font: 'transport-heavy', label: 'Ministry of Defence (red border)', arm: 4 },
+  parking: { bg: UK.blue.hex, fg: W, border: W, route: W, font: 'transport-medium', label: 'Parking places (blue)', arm: 4 },
+  goods: { bg: K, fg: W, border: W, route: W, font: 'transport-medium', label: 'Goods vehicle route (black)', arm: 4 },
+  cycle: { bg: UK.blue.hex, fg: W, border: W, route: W, font: 'transport-medium', label: 'Cycle route (blue)', arm: 4 },
+  // Schedule 12 Part 2 item 9 allows any contrasting colours; these are the DfT image's.
+  pedestrian: { bg: K, fg: UK.yellow.hex, border: UK.yellow.hex, route: UK.yellow.hex, font: 'transport-medium', label: 'Pedestrian route (your colours)', arm: 4 },
 };

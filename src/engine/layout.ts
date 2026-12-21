@@ -1,4 +1,5 @@
 /** One entry point for every kind of sign. */
+import { permit } from './backgrounds';
 import { layoutCustom } from './custom';
 import { layoutFree } from './free';
 import { layoutOfficial } from './official';
@@ -11,14 +12,18 @@ import { layoutUs, type UsFacts } from './us';
 
 export type Built = Scene & { missing: string[]; facts?: UsFacts };
 
-/** Fill in anything left at "recommended": an x-height of 0 takes Appendix E's figure for the speed. */
-export function resolve(doc: Doc): Doc {
-  return doc.uk.xh ? doc : { ...doc, uk: { ...doc.uk, xh: xHeightFor(doc.uk)?.want ?? 100 } };
+/**
+ * The sign as it will be drawn. Under the strict lock the background, letter height and road numbers
+ * are kept to what Schedule 12 allows; an x-height of 0 takes Appendix E's figure for the speed.
+ */
+export function resolve(doc: Doc, strict: boolean): Doc {
+  const uk = strict ? permit(doc.uk) : doc.uk;
+  return { ...doc, uk: uk.xh ? uk : { ...uk, xh: xHeightFor(uk)?.want ?? 100 } };
 }
 
 /** Under the strict lock every override is ignored, so the sign follows the standard. */
 export function build(chosen: Doc, strict: boolean): Built {
-  const doc = resolve(typesetDeep(chosen));
+  const doc = resolve(typesetDeep(chosen), strict);
   const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
   if (type === 'free') return layoutFree(doc.free);
   if (type === 'custom') return layoutCustom(doc.custom);

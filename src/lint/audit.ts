@@ -2,12 +2,14 @@
 import { isReplaced } from '../engine/fonts';
 import { badDistance, officialFor, permittedPlates, plateText, signSize } from '../engine/official';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
+import { RULES, armStatuses, signStatuses } from '../engine/backgrounds';
+import { isDark } from '../engine/uk-common';
 import type { Built } from '../engine/layout';
-import type { Doc, UkDoc, UsDoc } from '../engine/model';
+import type { Arm, Doc, UkDoc, UsDoc } from '../engine/model';
 import type { Box, Issue } from '../engine/scene';
 import { LETTERS } from '../engine/us';
 
-export const X_HEIGHTS = [50, 60, 75, 100, 125, 150, 200, 250, 300, 400];
+export const X_HEIGHTS = [25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400];
 
 /** Appendix E: [upper speed in mph, recommended x-height, minimum x-height]. */
 export const X_TABLE = {
@@ -20,9 +22,27 @@ export const X_TABLE = {
 export function xHeightFor(doc: UkDoc): { want: number; min: number } | null {
   const table = doc.type === 'flag' ? X_TABLE.direction : doc.type === 'confirm' ? X_TABLE.confirm
     : doc.type === 'motorway' ? X_TABLE.motorway : doc.type === 'plate' || doc.type === 'custom' ? null : X_TABLE.advance;
+  const status: UkStatus = doc.type === 'motorway' ? 'motorway' : doc.status;
+  const [low, high] = RULES[status].xh;
+  // Cycle and pedestrian signs are read at walking pace; the law gives only the range.
+  if (high <= 60) return { want: 40, min: low };
   if (!table) return null;
   const row = table.find(([mph]) => doc.speed <= mph) ?? table[table.length - 1];
-  return { want: row[1], min: row[2] };
+  const fit = (v: number) => Math.min(high, Math.max(low, v));
+  return { want: fit(row[1]), min: fit(row[2]) };
+}
+
+/** How far apart two colours are in lightness, 1 (the same) to 21 (black on white). */
+export function contrast(a: string, b: string): number {
+  const light = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [light(a), light(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
 }
 
 const fontName = (id: string) => (id === 'transport-medium' ? 'Transport Medium' : 'Transport Heavy');
@@ -50,8 +70,17 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   const o = strict ? {} : doc.override;
   const status: UkStatus = doc.type === 'motorway' ? 'motorway' : doc.status;
   const scheme = UK_SCHEMES[status];
-  const need = scheme.font;
+  const need = status !== 'pedestrian' ? scheme.font : isDark(doc.walking.bg) ? 'transport-medium' : 'transport-heavy';
   const route = scheme.label.replace(/ \(.*\)/, '');
+  const rule = RULES[status];
+
+  if (!signStatuses(doc.type).includes(status)) add('fail', 'Violation: this background cannot be used on this kind of sign', `${scheme.label} has no route symbols or is not provided for here.`, rule.ref);
+  else if (doc.xh < rule.xh[0] || doc.xh > rule.xh[1]) add('fail', 'Violation: x-height outside the legal range', `This background takes ${rule.xh[0]} to ${rule.xh[1]} mm.`, rule.ref);
+  else add('pass', 'Background allowed', `x-height ${rule.xh[0]} to ${rule.xh[1]} mm`, rule.ref);
+  const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : [];
+  if (arms.some((a) => !armStatuses(status).includes(a.status))) add('fail', 'Violation: a panel this sign cannot carry', `On a ${route.toLowerCase()} sign the directions may be: ${armStatuses(status).map((v) => UK_SCHEMES[v].label).join(', ')}.`, 'TSRGD 2016 Sch 12 Part 8');
+  if (arms.some((a) => a.route.trim() && !RULES[a.status].routes)) add('fail', 'Violation: route numbers are not allowed here', 'Parking, tourist, military and pedestrian legends carry no road numbers.', 'TSRGD 2016 Sch 12 Part 3 item 4');
+  if (status === 'pedestrian' && contrast(doc.walking.bg, doc.walking.fg) < 3) add('fail', 'Violation: colours do not contrast', 'Pick a lighter or darker lettering colour.', rule.ref);
 
   if (o.font && o.font !== need) {
     add('fail', `Violation: ${route} text must use ${fontName(need)}, not ${fontName(o.font).split(' ')[1]}`, 'The alphabet is fixed by the background colour.', 'TSM Ch7 2.1.1');
@@ -66,7 +95,7 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (o.wordSw !== undefined && o.wordSw !== 2.5) add('fail', 'Violation: word space must be 2.5 sw', `It is set to ${o.wordSw} sw.`, 'TSM Ch7 2.3.2');
 
   if (!X_HEIGHTS.includes(doc.xh)) add('fail', 'Violation: not a standard x-height', `Use one of ${X_HEIGHTS.join(', ')} mm.`, 'TSM Ch7 2.5.9');
-  const xt = xHeightFor(doc);
+  const xt = rule.xh[1] <= 60 ? null : xHeightFor(doc);
   if (xt) {
     if (doc.xh < xt.min) add('fail', 'Violation: x-height too small for the speed', `${doc.speed} mph needs ${xt.want} mm (${xt.min} mm at the least).`, 'TSM Ch7 App E');
     else if (doc.xh < xt.want) add('warn', 'x-height at the reduced size', `${xt.want} mm is recommended at ${doc.speed} mph; ${xt.min} mm is for restricted sites.`, 'TSM Ch7 App E');
@@ -81,7 +110,8 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (overlaps(built.tiles, 0.2)) add('fail', 'Legend overlaps', 'Two tile groups occupy the same space. Shorten a name, break it with | or change the layout.');
 
   if (doc.lang === 'cy') add('info', 'Welsh goes above English', 'Bilingual direction signs need Welsh Government authorisation.', 'TSM Ch7 16');
-  if (doc.lang === 'gd') add('warn', 'Gaelic is prescribed in Scotland only', 'Gaelic goes above English in the contrasting colour.', 'TSM Ch7 15');
+  if (doc.lang === 'gd') add('warn', 'Gaelic is prescribed in Scotland only', ['primary', 'nonprimary', 'local', 'tourist'].includes(status)
+    ? 'Gaelic goes above English in the contrasting colour.' : 'It is only provided for on primary, non-primary and tourist signs.', 'TSRGD 2016 Sch 12 Part 3');
   if (doc.lang === 'other') add('warn', 'Second language of your own', 'Laid out by the Welsh or Gaelic rules, but it is not a TSRGD-prescribed sign.');
 
   add('info', 'How far this is verified', 'Spacing follows the Chapter 7 figures. Tile widths come from the loaded alphabets, not from DfT working drawings.');

@@ -94,7 +94,7 @@ export function App() {
   }, [needed]);
 
   const country = doc.country;
-  const real = useMemo(() => resolve(doc), [doc]);
+  const real = useMemo(() => resolve(doc, strict), [doc, strict]);
   const built = useMemo(() => build(real, strict), [real, strict, fontsReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => audit(real, built, strict), [real, built, strict]);
 

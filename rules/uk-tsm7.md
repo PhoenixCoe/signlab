@@ -142,3 +142,15 @@ READ: PDF 103-110 (printed 101-108), PDF 163-166 (161-164), 172-175 (170-173)
   51-60:200(150); 61-70:250(200); 70 limit:300(250) [400 post-mounted, 4+ lanes].
 - App E direction signs x: 60(50), 75(60), 100(75), 125(100)[150 nose], 150(125)[200], 200(150)[250], 300(250)[400].
 - App E confirmatory x: n/a, 75(60), 100(75), 125(100), 150(125), 200(150), 300(250)[400]. Intermediate sizes to nearest 5 mm allowed.
+
+READ: PDF 13-15 (Figs 2-1..2-5), 22-23 (Fig 3-9), 59 (Fig 5-11), 96 (Fig 7-1), 112-124 (10.1-10.3)
+- Fig 2-2 gaps: word 2.5; route letter|digits 1; after comma 1.5; "400 yards","2 miles","Junction 21" 2.5; "1 m","J 6A" 1; "£25m" 0.5;
+  "200 yds","8.30 am","40 mins","B & B" 1.5. Fig 2-3: after "M." 1.5; each side of a hyphen 1.5; apostrophe before b h k l 0.5.
+- Fig 3-9: patch sides 1, top 1.5, bottom 0 to tile; border (if any) 0.5, r internal 1 external 1.5. Panel sides 2.5, top 2.5, bottom 1.5
+  to inner edge; border 0.5 only for dark panel on dark background (r1 inside, 1.5 outside), else r1. Light panels/patches get NO border.
+- Fig 5-11 grade separated map: all arms 5; side arm 60 deg from vertical, >=24 centre line, point 45 deg each side; lower edge meets stem 7
+  above base; stem base 1.5 above border; stem 4 from right border; r1 fillets; legend 2.5 from arm; 7 min to distance.
+- Fig 7-1: chevron W measured square to the arm, outer edge W/2 inside the border, ends horizontal 1.5 inside border, legend limit 2 beyond.
+- Fig 10-2 junction patch at 80% x (in junction sw: width 8/14/20 for 1/2/3 chars, height 10, border 0.5, r .5 in 1 out); 2.5 to M number.
+- 10.3 main carriageway: route numbers in Motorway alphabet; name->route line gap 2; block gap 4 (same line) or 5 (route below);
+  junction patch bottom left; 5 min to legend; distance 7 min from patch; no name panel, no destination panels.

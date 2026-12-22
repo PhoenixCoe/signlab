@@ -234,10 +234,20 @@ export function lanes(ctx: Ctx): Layout {
       // Lettering is placed, not mirrored.
       const at = (x: number, width: number) => (mirrored ? W - b - x - width : b + x);
       const put = (field: string, d: Drawn) => textDrawn({ nodes: [part(field, d.nodes)], tiles: d.tiles.map((t) => ({ ...t, field })) }, out);
-      put('lanes.exit', exit.draw(at(EDGE, exit.w), Y(topOf(exit, E, A, Hi))));
+      // 6.1.4 and 9.1.4: where the lanes are wider than the legend needs, the legend is centred over them.
+      // A sign widened to the road (laneWidth) does this on both branches, but never closer to the chevron marking than the natural sign keeps it.
+      const exitTopH = topOf(exit, E, A, Hi), aheadTopH = topOf(ahead, A, E, Hi);
+      const exitFar = split ? false : mirrored;
+      const exitTiles = exit.draw(0, 0).tiles, aheadTiles = ahead.draw(0, 0).tiles;
+      const exitMost = Math.min(...exitTiles.map((t) => left - EDGE - reach(exitTopH - t.y) - (exitFar ? exit.w - t.x : t.x + t.w)), left - EDGE - exit.w);
+      const exitX = L.laneWidth ? Math.max(EDGE, Math.min(left / 2 - exit.w / 2, exitMost)) : EDGE;
+      put('lanes.exit', exit.draw(at(exitX, exit.w), Y(exitTopH)));
       // The other legend starts at the lane line, centred where its lanes are wider than it needs (6.1.4).
-      const aheadX = split ? Wi - EDGE - ahead.w : left + LINE + Math.max(EDGE, (right - ahead.w) / 2);
-      put('lanes.ahead', ahead.draw(at(aheadX, ahead.w), Y(topOf(ahead, A, E, Hi))));
+      const aheadLeast = left + LINE + EDGE + Math.max(0, ...aheadTiles.map((t) => reach(aheadTopH - t.y) - t.x));
+      const aheadX = split
+        ? (L.laneWidth ? Math.min(Wi - EDGE - ahead.w, Math.max(aheadLeast, left + LINE + (right - ahead.w) / 2)) : Wi - EDGE - ahead.w)
+        : left + LINE + Math.max(EDGE, (right - ahead.w) / 2);
+      put('lanes.ahead', ahead.draw(at(aheadX, ahead.w), Y(aheadTopH)));
 
       const row = Y((dist ? BOT : EDGE) + TILE);
       if (patch) put('lanes.junction', patch.draw(at(EDGE, patch.w), row));

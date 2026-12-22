@@ -117,3 +117,21 @@ describe('the width of a road lane (TSM 9.1.4)', () => {
     expect(build(split(200), true).w).toBe(build(split(), true).w);
   });
 });
+
+describe('legends over a sign as wide as the road (TSM 6.1.4, 9.1.4)', () => {
+  const fork = (laneWidth?: number) => make({ layout: 'split', road: 'motorway', laneWidth, exit: group('Ely', 'A10', 2, 'primary'), ahead: group('Luton', 'M1', 2, 'motorway') });
+  const centre = (doc: Doc, field: string) => {
+    const s = build(doc, true), tiles = s.tiles.filter((t) => t.field === field);
+    return (Math.min(...tiles.map((t) => t.x)) + Math.max(...tiles.map((t) => t.x + t.w))) / 2 / s.w;
+  };
+  it('are centred over their own two lanes on both branches', () => {
+    const doc = fork(3650);
+    expect(Math.abs(centre(doc, 'lanes.exit') - 0.25)).toBeLessThan(0.03);
+    expect(Math.abs(centre(doc, 'lanes.ahead') - 0.75)).toBeLessThan(0.03);
+  });
+  it('keep hugging the outer edges on a sign at its natural width', () => {
+    const doc = fork();
+    expect(centre(doc, 'lanes.exit')).toBeLessThan(0.25);
+    expect(centre(doc, 'lanes.ahead')).toBeGreaterThan(0.75);
+  });
+});

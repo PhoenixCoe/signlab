@@ -72,7 +72,13 @@ export function clearSpot(d: Doc, built: Built, item: FreeItem): FreeItem {
       if (clear && (!best || d2 < best.d)) best = { x, y, d: d2 };
     }
   }
-  return best ? { ...item, x: Math.round(best.x), y: Math.round(best.y) } : item;
+  if (best) return { ...item, x: Math.round(best.x), y: Math.round(best.y) };
+  // No room left on a blank sign that grows: hang the new thing below the lowest one, and the sign grows to hold it.
+  if (isFreeDoc(d) && d.free.grow !== false && taken.length) {
+    const low = Math.max(...taken.map((b) => b.y + b.h));
+    return { ...item, x: Math.round(built.w / 2), y: Math.round(low + gap * 2 + size.h / 2) };
+  }
+  return item;
 }
 
 export function addItem(d: Doc, item: FreeItem): Doc {

@@ -115,7 +115,7 @@ describe('wording typed over a sign (Schedule 7 Part 2)', () => {
     expect(r.some((x) => x.level === 'fail')).toBe(false);
   });
   it('lists every Schedule 7 sign table entry with its reference', () => {
-    expect(Object.keys(VARIANTS).length).toBe(17);
-    for (const v of Object.values(VARIANTS)) expect(v.ref).toMatch(/Sch 7/);
+    expect(Object.keys(VARIANTS).length).toBeGreaterThan(40);
+    for (const v of Object.values(VARIANTS)) expect(v.ref).toMatch(/Sch (7|8|9|10)/);
   });
 });

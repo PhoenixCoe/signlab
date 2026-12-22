@@ -143,13 +143,14 @@ const UK_SECTIONS: Section[] = [
     ] }],
   },
   {
-    title: 'Parking and stopping signs (Schedule 7)', status: 'checked', source: 'TSRGD 2016 Schedule 7 Parts 1 and 2, as made',
+    title: 'Permitted wording variants (Schedules 7 to 10)', status: 'checked', source: 'TSRGD 2016 Schedule 7 Parts 1 and 2, as made',
     blocks: [{ list: [
       'Items 1, 3, 4, 5, 7, 8, 9, 10, 11, 16 and 17 (diagrams 664, 664.1, 664.2, 640.5, 647, 642.4, 642.5, 663.4, 664.3, 667.2 and 668.2) have no permitted variants. Their wording is fixed.',
       'Diagram 646: the days of the week may be varied, and the times in the am and pm panels may be any other periods.',
       'Diagram 666: the number on the lorry symbol may be varied, and the lorry or the bus symbol may be left out.',
       'Diagrams 667 and 668: an arrow pointing left or right may be added.',
       'Diagrams 667.1 and 668.1: an arrow may be added in the lower panel, “In marked bays” may be added or put in place of the times, and the time period may be varied.',
+      'Schedules 8 and 10, and the tables of Schedule 9 that list variants, are read the same way: pedestrian zone and charging signs (618.3B, 618.3C, 677, 678, 818.6, 818.7, 894), junction and other regulatory signs (651, 626.2A, 622.10, 784.1, 959.1, 959B, 2602.3, 2901, 2930) and speed limit signs (670, 672 to 675A).',
       'SignLab checks these when the words of one of these signs are typed over.',
     ] }],
   },
@@ -205,7 +206,7 @@ const UK_SECTIONS: Section[] = [
     blocks: [{ list: [
       'Chapter 7 sections 11 to 14 and appendices A, B, C, F and G.',
       'The other chapters of the Traffic Signs Manual.',
-      'The parts of the TSRGD 2016 schedules other than Schedule 7 Parts 1 and 2: Schedules 1, 4, 6 and 16 to 19, and the variants in the other sign tables.',
+      'The parts of the TSRGD 2016 schedules other than Schedule 7 Parts 1 and 2: Schedules 1, 4, 6 and 16 to 19, the rest of Schedule 9, and the variants in Schedules 11 to 15.',
       'The working drawings for individual signs.',
     ] }],
   },

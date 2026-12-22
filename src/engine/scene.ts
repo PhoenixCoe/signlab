@@ -1,7 +1,7 @@
 import { num } from './geom';
 
 export type Node =
-  | { k: 'path'; d: string; fill: string; tf?: string; stroke?: string; sw?: number; rule?: 'evenodd'; under?: boolean }
+  | { k: 'path'; d: string; fill: string; tf?: string; stroke?: string; sw?: number; rule?: 'evenodd'; under?: boolean; miter?: boolean }
   /** A library picture that cannot be taken apart, drawn whole. */
   | { k: 'raw'; svg: string; tf?: string }
   /** A picture the user added, drawn at x, y, w by h. */
@@ -50,7 +50,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export function nodeToSvg(n: Node, named = false): string {
   if (n.k === 'path') {
     return `<path d="${n.d}" fill="${n.fill}"${n.rule ? ` fill-rule="${n.rule}"` : ''}` +
-      `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${+(n.sw ?? 0).toFixed(5)}"${n.under ? ' stroke-linejoin="round" paint-order="stroke"' : ''}` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
+      `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${+(n.sw ?? 0).toFixed(5)}"${n.under ? ` stroke-linejoin="${n.miter ? 'miter" stroke-miterlimit="4' : 'round'}" paint-order="stroke"` : ''}` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
   }
   if (n.k === 'group') return `<g${named && n.id ? ` data-part="${esc(n.id)}"` : ''}${n.tf ? ` transform="${n.tf}"` : ''}>${n.nodes.map((c) => nodeToSvg(c, named)).join('')}</g>`;
   if (n.k === 'image') return `<image href="${esc(n.href)}" x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" preserveAspectRatio="none"/>`;

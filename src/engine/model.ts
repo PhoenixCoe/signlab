@@ -25,6 +25,10 @@ export interface SecondLanguage {
   colour: string;
   /** Empty for the sign's own alphabet, else the key of a loaded font. */
   font: string;
+  /** How big the English line is next to the second language, in percent; 100 or empty for the same size. */
+  small?: number;
+  /** 'own': the font's strokes as drawn. Empty or 'match': thickened to the English lettering's strokes when the font is thinner. */
+  weight?: 'own' | 'match';
 }
 export const DEFAULT_SECOND: SecondLanguage = { label: 'Second language', order: 'above', style: 'welsh', colour: '', font: '' };
 

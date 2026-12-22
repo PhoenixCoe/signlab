@@ -704,7 +704,7 @@ export function signPanel(ctx: Ctx, d: Doc): SignPanel {
       const alt = partPanel(ctx, d, r.key)?.fields.find((v) => v.t === 'text' && v.prop === 'alt');
       if (alt && alt.t === 'text') names.push({ ...alt, label: `${alt.label}: ${r.name.split(/[\n|]/)[0]}` });
     }
-    const langFields = ['Second language', 'Language name', 'Goes', 'Set like', 'Lettering of the second language'];
+    const langFields = ['Second language', 'Language name', 'Goes', 'Set like', 'English line size', 'Lettering of the second language', 'Thickness of the second language'];
     const at = out.fields.reduce((n, v, i) => (langFields.includes(v.label) ? i : n), -1);
     if (names.length && at >= 0) out.fields.splice(at + 1, 0, ...names);
   }
@@ -772,8 +772,10 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
       { t: 'text', label: 'Language name', value: u.second.label, set: (d, label) => uk(d, { second: { ...d.uk.second, label } }) },
       { t: 'pick', label: 'Goes', value: u.second.order, options: [['above', 'Above the English'], ['below', 'Below the English']], set: (d, v) => uk(d, { second: { ...d.uk.second, order: v as 'above' | 'below' } }) },
       { t: 'pick', label: 'Set like', value: u.second.style, options: [['welsh', 'Welsh'], ['gaelic', 'Gaelic']], set: (d, v) => uk(d, { second: { ...d.uk.second, style: v as 'welsh' | 'gaelic' } }) },
+      { t: 'num', label: 'English line size', value: u.second.small ?? 100, unit: '%', min: 40, max: 100, step: 5, slider: true, set: (d, small) => uk(d, { second: { ...d.uk.second, small } }) },
       { t: 'pick', label: 'Lettering of the second language', value: u.second.font ?? '', font: true, options: [['', 'Transport (matched)'], ...ctx.fonts.filter(([k]) => !FONT_NAMES[k])], set: (d, v) => uk(d, { second: { ...d.uk.second, font: v } }) },
     );
+    if (u.lang === 'other' && u.second.font) f.push({ t: 'pick', label: 'Thickness of the second language', value: u.second.weight ?? 'match', options: [['match', 'Same as the English lettering'], ['own', "The font's own"]], set: (d, v) => uk(d, { second: { ...d.uk.second, weight: v as 'match' | 'own' } }) });
     if (!walking) f.push({ t: 'num', label: 'Road speed', value: u.speed, unit: 'mph', min: 20, max: 70, step: 5, set: (d, speed) => uk(d, { speed }) });
     if (status === 'cycle') f.push({ t: 'check', label: 'Tourist places only', value: u.brown, set: (d, brown) => uk(d, { brown }) });
     if (status === 'pedestrian') {

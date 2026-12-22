@@ -48,7 +48,10 @@
    "group": "border",
    "when": "Warns drivers heading for Audentaria that the border is coming. Put it 2 miles before the border, and use a second one that says 1 mile nearer to it.",
    "w": 1500,
-   "h": 1317
+   "h": 1317,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "1aed45a7cef7"
   },
   {
    "n": "002",
@@ -56,7 +59,10 @@
    "group": "border",
    "when": "Tells drivers heading for Audentaria that the flyover where traffic swaps to the right-hand side is coming. Use it 1 mile before the flyover, on the Verduva side.",
    "w": 1500,
-   "h": 2419
+   "h": 2419,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "37f17656bff3"
   },
   {
    "n": "003",
@@ -64,7 +70,10 @@
    "group": "border",
    "when": "Tells drivers coming in from Audentaria that the flyover where traffic swaps to the left-hand side is coming. Use it 1 mile before the flyover, just inside Verduva.",
    "w": 1500,
-   "h": 2398
+   "h": 2398,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "284e569fea01"
   },
   {
    "n": "004",
@@ -72,7 +81,10 @@
    "group": "border",
    "when": "Marks the customs and passport control area and sends cars and buses to their own lanes. Use it in both directions, at the point where the lanes split.",
    "w": 1500,
-   "h": 2830
+   "h": 2830,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "f3493b1fa939"
   },
   {
    "n": "005",
@@ -80,7 +92,10 @@
    "group": "border",
    "when": "Goes at the border line facing drivers who are leaving Verduva. It says which side to drive on and that speeds are in kilometres per hour in Audentaria.",
    "w": 1500,
-   "h": 1801
+   "h": 1801,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "701d3633b72f"
   },
   {
    "n": "006",
@@ -88,7 +103,10 @@
    "group": "border",
    "when": "Goes at the border line facing drivers who are entering Verduva. It says which side to drive on and that speeds are in miles per hour here.",
    "w": 1500,
-   "h": 3007
+   "h": 3007,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "033ee53ae87f"
   },
   {
    "n": "007",
@@ -96,7 +114,10 @@
    "group": "motorway",
    "when": "Marks where motorway rules begin, including the national speed limit. Put it on the slip road, where it joins the motorway.",
    "w": 600,
-   "h": 295
+   "h": 295,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "cc8dd7b2a9ce"
   },
   {
    "n": "008",
@@ -104,7 +125,10 @@
    "group": "motorway",
    "when": "On an R road, points drivers to the motorway. Use it on the approach to the junction with the slip road.",
    "w": 2510,
-   "h": 2560
+   "h": 2560,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "64a9f12bc409"
   },
   {
    "n": "009",
@@ -112,7 +136,10 @@
    "group": "motorway",
    "when": "Put it ½ mile before exit 1. The slip road leaves on the left.",
    "w": 3795,
-   "h": 3615
+   "h": 3615,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "f09e7c1c7c1b"
   },
   {
    "n": "010",
@@ -120,7 +147,10 @@
    "group": "motorway",
    "when": "Put it ¾ mile before exit 2. The slip road leaves on the left.",
    "w": 4710,
-   "h": 3600
+   "h": 3600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "82db1b95c0bf"
   },
   {
    "n": "011",
@@ -128,7 +158,10 @@
    "group": "motorway",
    "when": "Put it 1 mile before exit 3, the services. The slip road leaves on the left.",
    "w": 5505,
-   "h": 2865
+   "h": 2865,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "359dcba701f4"
   },
   {
    "n": "012",
@@ -136,7 +169,10 @@
    "group": "motorway",
    "when": "Put it ½ mile before exit 4, the airport. The slip road leaves on the left.",
    "w": 6945,
-   "h": 2790
+   "h": 2790,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c4da949bf0e2"
   },
   {
    "n": "013",
@@ -144,7 +180,10 @@
    "group": "motorway",
    "when": "Put it 2 miles before exit 5, the motorway services. The slip road leaves on the left.",
    "w": 8370,
-   "h": 2865
+   "h": 2865,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "14c19ab2f55b"
   },
   {
    "n": "014",
@@ -152,7 +191,10 @@
    "group": "motorway",
    "when": "Shows which lane goes where, ½ mile before exit 2. Put it where the lane for the exit starts.",
    "w": 8070,
-   "h": 5295
+   "h": 5295,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d0dd5d67473a"
   },
   {
    "n": "015",
@@ -160,7 +202,10 @@
    "group": "motorway",
    "when": "Where a motorway lane leaves as an exit lane. Put it at the start of the lane drop.",
    "w": 9285,
-   "h": 4725
+   "h": 4725,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "4d86292cca10"
   },
   {
    "n": "016",
@@ -168,7 +213,10 @@
    "group": "motorway",
    "when": "Confirms you are on M1 and gives the distance to the next places. Put it after every junction.",
    "w": 2070,
-   "h": 1710
+   "h": 1710,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "de80a5d335d8"
   },
   {
    "n": "017",
@@ -176,7 +224,10 @@
    "group": "motorway",
    "when": "Confirms you are on M2 and gives the distance to the next places. Put it after every junction.",
    "w": 2200,
-   "h": 1680
+   "h": 1680,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b017fbc7a9e2"
   },
   {
    "n": "018",
@@ -184,7 +235,10 @@
    "group": "motorway",
    "when": "Marks where motorway rules end, including the national speed limit. Put it at the end of the motorway or on the exit slip road.",
    "w": 600,
-   "h": 596
+   "h": 596,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "9d03f801055b"
   },
   {
    "n": "019",
@@ -192,7 +246,10 @@
    "group": "r-roads",
    "when": "At a junction where an R road splits three ways: Inaru ahead on R1, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 2660,
-   "h": 3610
+   "h": 3610,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "42f549bb48e2"
   },
   {
    "n": "020",
@@ -200,7 +257,10 @@
    "group": "r-roads",
    "when": "At a junction on R2: Neraskoura ahead and Revkoniko to the right.",
    "w": 2510,
-   "h": 2300
+   "h": 2300,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0da69ce06b6f"
   },
   {
    "n": "021",
@@ -208,7 +268,10 @@
    "group": "r-roads",
    "when": "At a junction on R3: Ammovouni to the left, Elaiokipos ahead and Kalogeros to the right on E253.",
    "w": 2880,
-   "h": 3610
+   "h": 3610,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c49bb379f252"
   },
   {
    "n": "022",
@@ -216,7 +279,10 @@
    "group": "r-roads",
    "when": "At a junction with R4: Agios de Lefkara ahead and Audentaria to the right on R1, the road to the border.",
    "w": 3180,
-   "h": 2330
+   "h": 2330,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "8596200ba411"
   },
   {
    "n": "023",
@@ -224,7 +290,10 @@
    "group": "r-roads",
    "when": "On the road to the border: Audentaria ahead, and the border crossing.",
    "w": 2310,
-   "h": 2030
+   "h": 2030,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "8e764a552396"
   },
   {
    "n": "024",
@@ -232,7 +301,10 @@
    "group": "r-roads",
    "when": "Inaru ahead, the town centre to the left and the port to the right. Use it where R1 meets the town and the port roads.",
    "w": 2350,
-   "h": 2820
+   "h": 2820,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d9432149baad"
   },
   {
    "n": "025",
@@ -240,7 +312,10 @@
    "group": "r-roads",
    "when": "A crossroads on R2 and R3: Neraskoura to the left, Ammovouni to the right.",
    "w": 2690,
-   "h": 2300
+   "h": 2300,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0b0d26db8412"
   },
   {
    "n": "026",
@@ -248,7 +323,10 @@
    "group": "r-roads",
    "when": "Where an R road forks into two R roads that both go ahead: Revkoniko on R2 and Elaiokipos on R3.",
    "w": 2370,
-   "h": 2300
+   "h": 2300,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "e19603faa797"
   },
   {
    "n": "027",
@@ -256,7 +334,10 @@
    "group": "r-roads",
    "when": "Where E roads leave an R road: Kalogeros on E254 to the left and Agios de Lefkara on E1495 to the right.",
    "w": 3770,
-   "h": 2720
+   "h": 2720,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "9cc35d1dcadc"
   },
   {
    "n": "028",
@@ -264,7 +345,10 @@
    "group": "r-roads",
    "when": "Inaru ahead on R1 and the airport to the right. Use it at the junction for the airport road.",
    "w": 3050,
-   "h": 2000
+   "h": 2000,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "a49150c85f9e"
   },
   {
    "n": "029",
@@ -272,7 +356,10 @@
    "group": "r-roads",
    "when": "Side-road flag for a left-hand junction on to R1 to Inaru, 1 mile ahead.",
    "w": 2360,
-   "h": 1010
+   "h": 1010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "12c648d7391b"
   },
   {
    "n": "030",
@@ -280,7 +367,10 @@
    "group": "r-roads",
    "when": "Side-road flag for a right-hand junction on to R2 to Revkoniko, 2 miles ahead.",
    "w": 2920,
-   "h": 1000
+   "h": 1000,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "99544c78f627"
   },
   {
    "n": "031",
@@ -288,7 +378,10 @@
    "group": "r-roads",
    "when": "Side-road flag for a left-hand junction to Neraskoura on R2. Use it at the junction.",
    "w": 2160,
-   "h": 980
+   "h": 980,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "15418ad3571d"
   },
   {
    "n": "032",
@@ -296,7 +389,10 @@
    "group": "r-roads",
    "when": "Side-road flag for a right-hand junction on to R1 to Audentaria, 4 miles ahead.",
    "w": 3020,
-   "h": 1010
+   "h": 1010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "fe08f29a6170"
   },
   {
    "n": "033",
@@ -304,7 +400,10 @@
    "group": "r-roads",
    "when": "Confirms you are on R1 after a junction: Inaru 12 miles, Audentaria 27 miles.",
    "w": 2100,
-   "h": 1710
+   "h": 1710,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c5df08d8cc41"
   },
   {
    "n": "034",
@@ -312,7 +411,10 @@
    "group": "r-roads",
    "when": "Confirms you are on R2 after a junction: Revkoniko 8 miles, Neraskoura 19 miles.",
    "w": 2140,
-   "h": 1680
+   "h": 1680,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "6f01bf4146c4"
   },
   {
    "n": "035",
@@ -320,7 +422,10 @@
    "group": "r-roads",
    "when": "Confirms you are on R3 after a junction: Ammovouni 5 miles, Elaiokipos 14 miles.",
    "w": 2130,
-   "h": 1680
+   "h": 1680,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "67d0ffce9c07"
   },
   {
    "n": "036",
@@ -328,7 +433,10 @@
    "group": "r-roads",
    "when": "Confirms you are on R4 after a junction: Agios de Lefkara 6 miles, Inaru 22 miles.",
    "w": 2850,
-   "h": 1710
+   "h": 1710,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b58e78fd81ed"
   },
   {
    "n": "037",
@@ -336,7 +444,10 @@
    "group": "r-roads",
    "when": "Roundabout on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 4560,
-   "h": 3330
+   "h": 3330,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c56589738536"
   },
   {
    "n": "038",
@@ -344,7 +455,10 @@
    "group": "r-roads",
    "when": "Roundabout on R3 by the coast: Ammovouni left, Elaiokipos ahead, Kalogeros right on E253.",
    "w": 4800,
-   "h": 3330
+   "h": 3330,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "3495166783e7"
   },
   {
    "n": "039",
@@ -352,7 +466,10 @@
    "group": "r-roads",
    "when": "Roundabout on the road to the border: Audentaria ahead on R1, the border to the right.",
    "w": 2350,
-   "h": 2950
+   "h": 2950,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "55f2e452490e"
   },
   {
    "n": "040",
@@ -360,7 +477,10 @@
    "group": "r-roads",
    "when": "A T-junction on R2: Revkoniko to the left and Neraskoura to the right.",
    "w": 4030,
-   "h": 1580
+   "h": 1580,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "af988ae67c07"
   },
   {
    "n": "041",
@@ -368,7 +488,10 @@
    "group": "r-roads",
    "when": "Junction ahead on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 4000,
-   "h": 3010
+   "h": 3010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "7ea1695b4512"
   },
   {
    "n": "042",
@@ -376,7 +499,10 @@
    "group": "r-roads",
    "when": "Junction ahead: Inaru on R1 straight on and the harbour to the left.",
    "w": 1560,
-   "h": 2600
+   "h": 2600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "7f6f403be64a"
   },
   {
    "n": "043",
@@ -384,7 +510,10 @@
    "group": "r-roads",
    "when": "At a lane drop on an R road: one lane goes to Revkoniko on R2, two lanes carry on to Inaru on R1.",
    "w": 4250,
-   "h": 2370
+   "h": 2370,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "03dcaa7be62e"
   },
   {
    "n": "044",
@@ -392,7 +521,10 @@
    "group": "r-roads",
    "when": "At a lane drop to the right on an R road: one lane to Neraskoura on R2, two lanes ahead to Audentaria on R1.",
    "w": 4580,
-   "h": 2370
+   "h": 2370,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "4672ede2e427"
   },
   {
    "n": "045",
@@ -400,7 +532,10 @@
    "group": "e-roads",
    "when": "A three-way junction on an E road: Kalovera ahead on E148, Kalogeros left on E253 and Agios de Lefkara right on E254.",
    "w": 3580,
-   "h": 3430
+   "h": 3430,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "585312b36d1d"
   },
   {
    "n": "046",
@@ -408,7 +543,10 @@
    "group": "e-roads",
    "when": "A crossroads on E roads: Elaiokipos to the left on E1495, Ammovouni to the right on E148.",
    "w": 2730,
-   "h": 2310
+   "h": 2310,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "abca4d5fd435"
   },
   {
    "n": "047",
@@ -416,7 +554,10 @@
    "group": "e-roads",
    "when": "A village junction with no road numbers: Kalovera ahead, Kalogeros to the right.",
    "w": 2690,
-   "h": 1730
+   "h": 1730,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0c8124ebee4d"
   },
   {
    "n": "048",
@@ -424,7 +565,10 @@
    "group": "e-roads",
    "when": "A junction on E148 with the beach to the left and Ammovouni ahead.",
    "w": 2280,
-   "h": 2010
+   "h": 2010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "37194140ddcc"
   },
   {
    "n": "049",
@@ -432,7 +576,10 @@
    "group": "e-roads",
    "when": "Flag for a left-hand junction on to E148 to Kalovera, ½ mile ahead.",
    "w": 2950,
-   "h": 980
+   "h": 980,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "634474bb41b7"
   },
   {
    "n": "050",
@@ -440,7 +587,10 @@
    "group": "e-roads",
    "when": "Flag for a right-hand junction on to E253 to Kalogeros. Use it at the junction.",
    "w": 2150,
-   "h": 1010
+   "h": 1010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "3b39338b2db4"
   },
   {
    "n": "051",
@@ -448,7 +598,10 @@
    "group": "e-roads",
    "when": "Flag for a left-hand junction on to E148 to Ammovouni, 1½ miles ahead.",
    "w": 3280,
-   "h": 1010
+   "h": 1010,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "44b0e6b400a7"
   },
   {
    "n": "052",
@@ -456,7 +609,10 @@
    "group": "e-roads",
    "when": "Flag for a right-hand junction on to E1495 to Elaiokipos, 3 miles ahead.",
    "w": 3150,
-   "h": 980
+   "h": 980,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "af3a9e587ad7"
   },
   {
    "n": "053",
@@ -464,7 +620,10 @@
    "group": "e-roads",
    "when": "Confirms you are on E148 after a junction: Kalovera 3 miles, Ammovouni 9 miles.",
    "w": 1960,
-   "h": 1690
+   "h": 1690,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "458e9fd2236c"
   },
   {
    "n": "054",
@@ -472,7 +631,10 @@
    "group": "e-roads",
    "when": "Confirms you are on E253 after a junction: Kalogeros 4 miles, Kalovera 11 miles.",
    "w": 2100,
-   "h": 1690
+   "h": 1690,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "28c5856ae8bb"
   },
   {
    "n": "055",
@@ -480,7 +642,10 @@
    "group": "e-roads",
    "when": "Roundabout on an E road: the town centre ahead, Kalovera to the left on E148, Kalogeros to the right on E253.",
    "w": 4560,
-   "h": 2920
+   "h": 2920,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b53d9b3bd3bc"
   },
   {
    "n": "056",
@@ -488,7 +653,10 @@
    "group": "e-roads",
    "when": "Junction ahead on E roads: Kalovera on E148 ahead and Kalogeros on E253 to the left.",
    "w": 2360,
-   "h": 2830
+   "h": 2830,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "745ebf3b195b"
   },
   {
    "n": "057",
@@ -496,7 +664,10 @@
    "group": "e-roads",
    "when": "Where an E road splits into two roads of one lane each: Kalovera on E148 and Kalogeros on E253.",
    "w": 4390,
-   "h": 1980
+   "h": 1980,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "13f3922bcaf0"
   },
   {
    "n": "058",
@@ -504,7 +675,10 @@
    "group": "towns",
    "when": "Directs lorries to the industrial estate. Black means a recommended route for goods vehicles. Put it where lorries should turn off, with the E253 road to Kalovera ahead.",
    "w": 3890,
-   "h": 2700
+   "h": 2700,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d36d28d63d7f"
   },
   {
    "n": "059",
@@ -512,7 +686,10 @@
    "group": "towns",
    "when": "The hospital to the left and the railway station to the right, in the town.",
    "w": 3180,
-   "h": 1750
+   "h": 1750,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c252c7aed296"
   },
   {
    "n": "060",
@@ -520,7 +697,10 @@
    "group": "towns",
    "when": "The town centre ahead and the bus station to the right.",
    "w": 3670,
-   "h": 1740
+   "h": 1740,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "43c252069d83"
   },
   {
    "n": "061",
@@ -528,7 +708,10 @@
    "group": "towns",
    "when": "The university to the left and the town centre ahead.",
    "w": 3030,
-   "h": 1740
+   "h": 1740,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "8ae16c73f306"
   },
   {
    "n": "062",
@@ -536,7 +719,10 @@
    "group": "towns",
    "when": "The police station to the left and the fire station to the right.",
    "w": 2900,
-   "h": 1740
+   "h": 1740,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "244a473f6b0d"
   },
   {
    "n": "063",
@@ -544,7 +730,10 @@
    "group": "towns",
    "when": "The shopping centre ahead and the town centre to the right.",
    "w": 2610,
-   "h": 1740
+   "h": 1740,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "297a94217c44"
   },
   {
    "n": "064",
@@ -552,7 +741,10 @@
    "group": "towns",
    "when": "The hospital to the left, with the hospital symbol after the name.",
    "w": 3016,
-   "h": 910
+   "h": 910,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d100943e793d"
   },
   {
    "n": "065",
@@ -560,7 +752,10 @@
    "group": "towns",
    "when": "The ferry terminal to the right, with the ferry symbol.",
    "w": 5356,
-   "h": 910
+   "h": 910,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "cc0933bf7941"
   },
   {
    "n": "066",
@@ -568,7 +763,10 @@
    "group": "towns",
    "when": "The airport ahead, with the aeroplane symbol.",
    "w": 3805,
-   "h": 880
+   "h": 880,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "eb08fed549d9"
   },
   {
    "n": "067",
@@ -576,7 +774,10 @@
    "group": "towns",
    "when": "The bus station to the right, with the bus symbol.",
    "w": 5430,
-   "h": 910
+   "h": 910,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "a6c163bf7190"
   },
   {
    "n": "068",
@@ -584,7 +785,10 @@
    "group": "tourist",
    "when": "A tourist sign on the way to the old castle (left) and the museum (right). Brown means a tourist destination.",
    "w": 2090,
-   "h": 1730
+   "h": 1730,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b604431b1a0f"
   },
   {
    "n": "069",
@@ -592,7 +796,10 @@
    "group": "tourist",
    "when": "The way to the beach, ahead. Put it at the junction, and again at each turn.",
    "w": 1470,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "edb6a5757a0f"
   },
   {
    "n": "070",
@@ -600,7 +807,10 @@
    "group": "tourist",
    "when": "The way to the tourist information centre, to the right.",
    "w": 2320,
-   "h": 750
+   "h": 750,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "28fe467dc8c5"
   },
   {
    "n": "071",
@@ -608,7 +818,10 @@
    "group": "tourist",
    "when": "The viewpoint to the left.",
    "w": 1970,
-   "h": 870
+   "h": 870,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "18dd46ba78ba"
   },
   {
    "n": "072",
@@ -616,7 +829,10 @@
    "group": "tourist",
    "when": "The picnic site ahead.",
    "w": 2860,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "900b1eb7ee47"
   },
   {
    "n": "073",
@@ -624,7 +840,10 @@
    "group": "tourist",
    "when": "The camp site to the right.",
    "w": 3890,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "a2292a73662f"
   },
   {
    "n": "074",
@@ -632,7 +851,10 @@
    "group": "tourist",
    "when": "The castle ahead, with the castle symbol, on a tourist route.",
    "w": 2755,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d174979f7c0f"
   },
   {
    "n": "075",
@@ -640,7 +862,10 @@
    "group": "tourist",
    "when": "The museum to the right, with the museum symbol.",
    "w": 2827,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "d2eaddaee6f0"
   },
   {
    "n": "076",
@@ -648,7 +873,10 @@
    "group": "tourist",
    "when": "The beach ahead, with the beach symbol.",
    "w": 2416,
-   "h": 870
+   "h": 870,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "863e8747d368"
   },
   {
    "n": "077",
@@ -656,7 +884,10 @@
    "group": "tourist",
    "when": "The tourist information centre to the right, with its symbol.",
    "w": 3725,
-   "h": 900
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c881071b595f"
   },
   {
    "n": "078",
@@ -664,7 +895,10 @@
    "group": "tourist",
    "when": "The way to a car park, to the left. Blue means parking.",
    "w": 2480,
-   "h": 910
+   "h": 910,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "34b4ab288143"
   },
   {
    "n": "079",
@@ -672,7 +906,10 @@
    "group": "tourist",
    "when": "A car park ahead.",
    "w": 2180,
-   "h": 910
+   "h": 910,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "27b6ae5bea60"
   },
   {
    "n": "080",
@@ -680,7 +917,10 @@
    "group": "tourist",
    "when": "The way for lorries to the port. Black means a recommended route for goods vehicles.",
    "w": 1600,
-   "h": 1380
+   "h": 1380,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "cc0bf611c784"
   },
   {
    "n": "081",
@@ -688,7 +928,10 @@
    "group": "tourist",
    "when": "The way for cyclists. Put it where a cycle route leaves the road.",
    "w": 1335,
-   "h": 245
+   "h": 245,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "f99baa33e24b"
   },
   {
    "n": "082",
@@ -696,7 +939,10 @@
    "group": "tourist",
    "when": "A temporary diversion, in yellow, to Revkoniko while the road is shut.",
    "w": 2570,
-   "h": 1740
+   "h": 1740,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "ae8b797e93a0"
   },
   {
    "n": "083",
@@ -704,7 +950,10 @@
    "group": "regulatory",
    "when": "At a junction where drivers must give way to traffic on the main road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "9dafedbb5a38"
   },
   {
    "n": "084",
@@ -712,7 +961,10 @@
    "group": "regulatory",
    "when": "At a junction with poor sight lines, where drivers must stop at the line before they go on. Keep it for places where give way is not enough.",
    "w": 750,
-   "h": 750
+   "h": 750,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "7e6ab468dcd8"
   },
   {
    "n": "085",
@@ -720,7 +972,10 @@
    "group": "regulatory",
    "when": "At the end of a one-way road or a slip road, to stop traffic entering the wrong way.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "6ac551e5cc75"
   },
   {
    "n": "086",
@@ -728,7 +983,10 @@
    "group": "regulatory",
    "when": "On a road closed to all vehicles, such as a pedestrian street. Pedal cycles may be pushed by walkers.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b748480e4b7e"
   },
   {
    "n": "087",
@@ -736,7 +994,10 @@
    "group": "regulatory",
    "when": "On a road for walkers and cyclists, where motor vehicles must not go.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "623a91398b86"
   },
   {
    "n": "088",
@@ -744,7 +1005,10 @@
    "group": "regulatory",
    "when": "Where walking is not allowed, such as a tunnel or a fast road.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "8722feb565d7"
   },
   {
    "n": "089",
@@ -752,7 +1016,10 @@
    "group": "regulatory",
    "when": "Where overtaking is dangerous, such as on a hill crest or a bend.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "5e8d2a6c54ac"
   },
   {
    "n": "090",
@@ -760,7 +1027,10 @@
    "group": "regulatory",
    "when": "At a junction where turning left is not allowed.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0592e86ca9e3"
   },
   {
    "n": "091",
@@ -768,7 +1038,10 @@
    "group": "regulatory",
    "when": "At a junction where turning right is not allowed.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "4f6b21181c9d"
   },
   {
    "n": "092",
@@ -776,7 +1049,10 @@
    "group": "regulatory",
    "when": "On a road where turning round is dangerous or not allowed.",
    "w": 598,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "2db2611070d2"
   },
   {
    "n": "093",
@@ -784,7 +1060,10 @@
    "group": "regulatory",
    "when": "Where the road narrows and drivers coming the other way go first.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "700a0bad427a"
   },
   {
    "n": "094",
@@ -792,7 +1071,10 @@
    "group": "regulatory",
    "when": "On a traffic island or bollard, to tell drivers to keep left of it. Verduva drives on the left.",
    "w": 602,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "709a37ff5b33"
   },
   {
    "n": "095",
@@ -800,7 +1082,10 @@
    "group": "regulatory",
    "when": "On an island that traffic may pass on either side.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "f8cf3f4bef1f"
   },
   {
    "n": "096",
@@ -808,7 +1093,10 @@
    "group": "regulatory",
    "when": "At a junction where every driver must turn left. Put it at the junction itself, facing the traffic.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "2015b2fa34b9"
   },
   {
    "n": "097",
@@ -816,7 +1104,10 @@
    "group": "regulatory",
    "when": "Where drivers must turn left at the junction ahead.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "e95180aa7cba"
   },
   {
    "n": "098",
@@ -824,7 +1115,10 @@
    "group": "regulatory",
    "when": "At the start of a 20 mph road, outside schools or in housing areas. Speeds in Verduva are in miles per hour.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "8ee3be14bf45"
   },
   {
    "n": "099",
@@ -832,7 +1126,10 @@
    "group": "regulatory",
    "when": "Where cycling is not allowed, such as on a foot street or a narrow tunnel.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "1c2440759337"
   },
   {
    "n": "100",
@@ -840,7 +1137,10 @@
    "group": "regulatory",
    "when": "At the start of a 30 mph road, such as in towns and villages.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "3b9b8400aea2"
   },
   {
    "n": "101",
@@ -848,7 +1148,10 @@
    "group": "regulatory",
    "when": "At the start of a 40 mph road, on the approach to a town.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "9c7a9018b8ff"
   },
   {
    "n": "102",
@@ -856,7 +1159,10 @@
    "group": "regulatory",
    "when": "At the start of a 50 mph road, on busier country roads.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "3cdffb838ac5"
   },
   {
    "n": "103",
@@ -864,7 +1170,10 @@
    "group": "regulatory",
    "when": "At the start of a 60 mph road. Repeat after each junction where it has changed.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "eefbd36f2be9"
   },
   {
    "n": "104",
@@ -872,7 +1181,10 @@
    "group": "regulatory",
    "when": "At the start of a road where the national speed limit applies, and where a lower limit ends.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "a222e69cdd15"
   },
   {
    "n": "105",
@@ -880,7 +1192,10 @@
    "group": "regulatory",
    "when": "Marks a path for pedal cycles only. Put it where a cycle track starts, and repeat it at crossings.",
    "w": 600,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "ad946be80b6a"
   },
   {
    "n": "106",
@@ -888,7 +1203,10 @@
    "group": "warning",
    "when": "Before a crossroads that drivers cannot see far enough ahead.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "ab5d727a01b6"
   },
   {
    "n": "107",
@@ -896,7 +1214,10 @@
    "group": "warning",
    "when": "Before a T-junction at the end of a road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "ccd57346c698"
   },
   {
    "n": "108",
@@ -904,7 +1225,10 @@
    "group": "warning",
    "when": "Before a side road on the right on a fast road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "229c50b1fe00"
   },
   {
    "n": "109",
@@ -912,7 +1236,10 @@
    "group": "warning",
    "when": "Before two side roads that join close together on opposite sides.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0c937acd817d"
   },
   {
    "n": "110",
@@ -920,7 +1247,10 @@
    "group": "warning",
    "when": "Before a roundabout on a fast road or where it cannot be seen early.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "e8e9c1b15fb2"
   },
   {
    "n": "111",
@@ -928,7 +1258,10 @@
    "group": "warning",
    "when": "Before a bend to the right that is sharper than drivers expect.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "36bca5661453"
   },
   {
    "n": "112",
@@ -936,7 +1269,10 @@
    "group": "warning",
    "when": "Before a bend to the left that is sharper than drivers expect.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "b68947e1a393"
   },
   {
    "n": "113",
@@ -944,7 +1280,10 @@
    "group": "warning",
    "when": "Before a series of bends, the first to the left.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "ed59a3cae70a"
   },
   {
    "n": "114",
@@ -952,7 +1291,10 @@
    "group": "warning",
    "when": "Where a one-way road or a dual carriageway changes to two-way traffic.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "791a59fa9375"
   },
   {
    "n": "115",
@@ -960,7 +1302,10 @@
    "group": "warning",
    "when": "Where the road gets narrower on both sides.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "e9a39d629a38"
   },
   {
    "n": "116",
@@ -968,7 +1313,10 @@
    "group": "warning",
    "when": "Before a dual carriageway changes to a single road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "f15760ce5ad8"
   },
   {
    "n": "117",
@@ -976,7 +1324,10 @@
    "group": "warning",
    "when": "At the top of a steep hill down, with the gradient.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "03a5be845928"
   },
   {
    "n": "118",
@@ -984,7 +1335,10 @@
    "group": "warning",
    "when": "At the bottom of a steep hill up, with the gradient.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "588712ca0e81"
   },
   {
    "n": "119",
@@ -992,7 +1346,10 @@
    "group": "warning",
    "when": "Where the road surface is rough or damaged for some distance.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "0820ac06d924"
   },
   {
    "n": "120",
@@ -1000,7 +1357,10 @@
    "group": "warning",
    "when": "On roads that become slippery, such as near the coast.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "51561eb80b69"
   },
   {
    "n": "121",
@@ -1008,7 +1368,10 @@
    "group": "warning",
    "when": "Where strong winds blow across an open road or bridge.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "439169cb354d"
   },
   {
    "n": "122",
@@ -1016,7 +1379,10 @@
    "group": "warning",
    "when": "Before a zebra crossing where it may be hard to see.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "4246db03eea0"
   },
   {
    "n": "123",
@@ -1024,7 +1390,10 @@
    "group": "warning",
    "when": "Near a school, where children cross the road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "4443eacbfc64"
   },
   {
    "n": "124",
@@ -1032,7 +1401,10 @@
    "group": "warning",
    "when": "Before a bridge with a steep hump, where the road beyond cannot be seen from below.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "154b13ce9d5b"
   },
   {
    "n": "125",
@@ -1040,7 +1412,10 @@
    "group": "warning",
    "when": "On country roads where cattle often cross.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "6c926782a34a"
   },
   {
    "n": "126",
@@ -1048,7 +1423,10 @@
    "group": "warning",
    "when": "On country roads where sheep may be on the road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "bc5e47f2733f"
   },
   {
    "n": "127",
@@ -1056,7 +1434,10 @@
    "group": "warning",
    "when": "Where wild animals such as deer often cross the road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "1933af6de674"
   },
   {
    "n": "128",
@@ -1064,7 +1445,10 @@
    "group": "warning",
    "when": "Before a tunnel, so drivers can get ready for the change in light.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "17c7883df501"
   },
   {
    "n": "129",
@@ -1072,7 +1456,10 @@
    "group": "warning",
    "when": "Before a bridge that opens or swings for boats, where traffic may be stopped.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "29c7f4da274e"
   },
   {
    "n": "130",
@@ -1080,7 +1467,10 @@
    "group": "warning",
    "when": "Where a road or slip road joins from the left and the two lines of traffic merge.",
    "w": 679,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "e3e2b7bad92d"
   },
   {
    "n": "131",
@@ -1088,7 +1478,10 @@
    "group": "warning",
    "when": "Under cliffs or cuttings, where rocks may fall on the road.",
    "w": 683,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "c5b762579ed8"
   },
   {
    "n": "132",
@@ -1096,7 +1489,10 @@
    "group": "warning",
    "when": "Before a place where traffic often queues, such as the approach to the border.",
    "w": 679,
-   "h": 600
+   "h": 600,
+   "v": 1,
+   "at": "2026-12-22T17:21:13Z",
+   "sha": "625f1eb9716b"
   }
  ]
 }

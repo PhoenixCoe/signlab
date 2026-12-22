@@ -5,6 +5,9 @@ import data from '@/data/vdva.json';
 import { Nav } from './Nav';
 import { Select } from './Select';
 
+/** When a sign last changed, in UK time so that every visitor reads the same thing. */
+const stamp = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' });
+
 const GROUPS = data.groups.map((g) => ({ ...g, signs: data.signs.filter((s) => s.group === g.id) }));
 const range = (g: (typeof GROUPS)[number]) => (g.signs.length > 1 ? `${g.signs[0].n}–${g.signs[g.signs.length - 1].n}` : g.signs[0].n);
 
@@ -48,7 +51,7 @@ export default function VdvaPage() {
                   <span className="vdnum">{s.n}</span>
                   <h2>{s.name}</h2>
                   <p><b>When to use</b>{s.when}</p>
-                  <p className="vdsize">{s.w} × {s.h} mm</p>
+                  <p className="vdsize">{s.w} × {s.h} mm · Version {s.v} · Updated <time dateTime={s.at}>{stamp.format(new Date(s.at))}</time></p>
                 </div>
               </li>
             ))}

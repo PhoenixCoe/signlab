@@ -13,7 +13,7 @@ import { fitBoard, framesOf, reparent } from './frames';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
-import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText, wordsOf, blockText } from '@/engine/official';
+import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText, wordsOf, blockText, defaultText } from '@/engine/official';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
 import { usFonts } from '@/engine/own';
@@ -60,7 +60,7 @@ export function usesOwn(d: Doc): boolean {
   const u = d.uk;
   const arms: (Arm | undefined)[] = [...u.rows, ...u.exits, u.junction.left, u.junction.ahead, u.junction.right, u.flag, u.motorway.arm, u.lanes.exit, u.lanes.ahead];
   return arms.some((a) => !!a?.font) || !!u.plate.font || u.confirm.dests.some((v) => !!v.font) || !!u.official.font || !!u.official.own.trim()
-    || Object.keys(u.official.words ?? {}).length > 0 || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
+    || Object.keys(u.official.words ?? {}).some((i) => wordsOf(officialFor(u.official).id)[+i]?.ph === undefined) || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
 }
 
 // ---------------------------------------------------------------- added and free items
@@ -448,17 +448,17 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
       // The sign's own wording, set again from what is typed, in the lettering it was drawn in.
       const block = wordsOf(officialFor(u.official).id)[i]!;
       const was = u.official.words?.[i];
-      const rule = VARIANTS[officialFor(u.official).code];
+      const rule = block.ph !== undefined ? undefined : VARIANTS[officialFor(u.official).code];
       const put = (d: Doc, text: string | undefined) => {
         if (text !== undefined && guarded(d) && rule && !rule.words) return d;
         const words = { ...(d.uk.official.words ?? {}) };
-        if (text === undefined || text === blockText(block)) delete words[i]; else words[i] = text;
+        if (text === undefined || text === defaultText(block)) delete words[i]; else words[i] = text;
         return official(d, { words });
       };
       if (guarded(d) && rule && !rule.words) {
         fields = [{ t: 'note', label: `${blockText(block).replace(/\n/g, ' / ')}: ${rule.ref} lets nothing on this sign's wording vary.${rule.allowed.length ? ` It permits: ${rule.allowed.join('; ')}.` : ''}` }, { t: 'action', label: 'Leave TSRGD to write your own words', run: leaveStandard }];
       } else {
-        fields = [{ t: 'text', label: 'Words', value: was ?? blockText(block), prop: 'text', lines: true, hint: rule ? undefined : 'Not yet checked against this sign\'s table entry', set: (d, text) => put(d, text) }];
+        fields = [{ t: 'text', label: 'Words', value: was ?? defaultText(block), prop: 'text', lines: true, hint: block.ph !== undefined ? 'Any place name' : rule ? undefined : 'Not yet checked against this sign\'s table entry', set: (d, text) => put(d, text) }];
         if (rule?.allowed.length) fields.push({ t: 'note', label: `${rule.ref} permits: ${rule.allowed.join('; ')}.` });
         if (was !== undefined) fields.push({ t: 'action', label: 'Put the sign\'s own words back', run: (d) => put(d, undefined) });
       }
@@ -714,7 +714,7 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
     return out;
   }
   if (type === 'official') {
-    out.title = `${officialFor(u.official).code} ${officialFor(u.official).name}`;
+    out.title = officialFor(u.official).name;
     f.push(...officialFields(ctx, d));
     return out;
   }

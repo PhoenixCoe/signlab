@@ -73,6 +73,8 @@ export interface Block {
   l: [string, number, number, number][];
   /** The contours that are these letters, as [path, contours]. */
   r: [number, number[]][];
+  /** Set where the drawing's letters are a sample place name: the sign is shown with this placeholder in its place. */
+  ph?: string;
 }
 const WORDS = new Map<string, (Block | null)[]>();
 /** For the check that sets every block again from its own text, which must look exactly like the drawing. */
@@ -81,6 +83,8 @@ export const FORCE = { on: false };
 export const wordsOf = (id: string) => WORDS.get(id) ?? [];
 const wordsFile = async (category: string) => (await import(`../data/signs/words-${category}.json`)).default as ((Block | null)[] | 0)[];
 export const blockText = (b: Block) => b.l.map((l) => l[0]).join('\n');
+/** What a block says when nothing has been typed over it: its placeholder, or what is drawn. */
+export const defaultText = (b: Block) => b.ph ?? blockText(b);
 
 /** The artwork a description needs: its sign and any second plates. */
 export const artworkFor = (o: OfficialDoc) => [officialFor(o), ...o.extra.map(byCode)].flatMap((s) => (s ? [s.id] : []));
@@ -89,7 +93,13 @@ export const artworkFor = (o: OfficialDoc) => [officialFor(o), ...o.extra.map(by
 export interface SetLine { t: string; x: number; base: number; w: number; draw?: Node }
 export function setBlock(b: Block, text: string | undefined, missing?: Set<string>, force = false): SetLine[] {
   if (text === undefined || (text === blockText(b) && !force)) return b.l.map(([t, x, base, w]) => ({ t, x, base, w }));
-  const runs = text.split('\n').map((t) => ({ t, r: run(b.f as FontId, t, b.k, b.c, { ...(b.s ? { space: b.s } : {}), ...(b.t ? { tracking: b.t } : {}) }) }));
+  const lay = (k: number) => text.split('\n').map((t) => ({ t, r: run(b.f as FontId, t, k, b.c, { ...(b.s ? { space: b.s } : {}), ...(b.t ? { tracking: b.t } : {}) }) }));
+  let runs = lay(b.k);
+  // A placeholder is set no wider than the name it replaces, so that it stays inside its panel.
+  if (b.ph !== undefined && text === b.ph) {
+    const room = Math.max(...b.l.map((l) => l[3])), wide = Math.max(...runs.map(({ r }) => r.w));
+    if (wide > room && room > 0) runs = lay(b.k * (room / wide));
+  }
   runs.forEach(({ r }) => r.missing.forEach((m) => missing?.add(m)));
   const edge = b.a === 'l' ? Math.min(...b.l.map((l) => l[1])) : b.a === 'r' ? Math.max(...b.l.map((l) => l[1] + l[3])) : b.l.reduce((n, l) => n + l[1] + l[3] / 2, 0) / b.l.length;
   return runs.map(({ t, r }, j) => {
@@ -104,7 +114,7 @@ export function wordTiles(sign: Official, words?: Record<string, string>): Box[]
   return wordsOf(sign.id).flatMap((b, i) => {
     if (!b) return [];
     const cap = atlasFor(b.f as FontId).cap * b.k;
-    return setBlock(b, words?.[i]).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
+    return setBlock(b, words?.[i] ?? b.ph).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
   });
 }
 
@@ -142,8 +152,8 @@ export function art(sign: Official, width: number, edit: { words?: Record<string
   });
   // Retyped wording replaces the original letters; the drawing's own units are tenths of the artwork's.
   for (const [i, g] of groups) {
-    const text = edit.words?.[i];
     const b = blocks[i];
+    const text = edit.words?.[i] ?? b?.ph;
     if (!b || text === undefined || (text === blockText(b) && !edit.force)) continue;
     g.nodes = [group('scale(10)', setBlock(b, text, edit.missing, edit.force).flatMap((l) => (l.draw ? [l.draw] : [])))];
   }

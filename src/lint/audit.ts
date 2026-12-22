@@ -182,7 +182,7 @@ function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
     if (text.groups.flat().some((l) => !l.trim())) add('warn', 'Plate has an empty line', 'Fill in every field on the left.');
   }
   // Wording typed over the sign's own words: allowed only where the schedule's table says so.
-  const typed = strict ? [] : Object.entries(o.words ?? {});
+  const typed = strict ? [] : Object.entries(o.words ?? {}).filter(([i]) => wordsOf(sign.id)[+i]?.ph === undefined);
   if (typed.length) {
     const rule = VARIANTS[sign.code];
     const blocks = wordsOf(sign.id);

@@ -75,6 +75,7 @@ export function changes(d: Doc): Change[] {
     const blocks = wordsOf(officialFor(d.uk.official).id);
     const rule = VARIANTS[officialFor(d.uk.official).code];
     for (const [i, text] of Object.entries(d.uk.official.words ?? {})) {
+      if (blocks[+i]?.ph !== undefined) continue; // a place name is the sign's own to fill in
       const was = blocks[+i] ? blockText(blocks[+i]!).replace(/\n/g, ' / ') : 'the wording';
       out.push({
         id: `words-${i}`, key: `words.${i}`, action: 'Put it back',

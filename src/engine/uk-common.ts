@@ -9,9 +9,7 @@ import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
-import { ownRun, ownShaped } from './own';
-import { fontStem } from './shaped';
-import { atlasStem } from './stem';
+import { ownRun, ownShaped, matchGrow } from './own';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
 import type { Arm, UkDoc } from './model';
 
@@ -94,16 +92,6 @@ function setText(ctx: Ctx, font: FontId, text: string, size: number, fill: strin
       });
     },
   };
-}
-
-/**
- * How much thicker (in design units) a loaded font's strokes must be to match the sign's own alphabet at the
- * same capital height; 0 when the font is as thick already, or its thickness cannot be measured.
- */
-export function matchGrow(key: string, alphabet: Scheme['font'], cap: number): number {
-  const mine = fontStem(key);
-  const theirs = atlasStem(alphabet);
-  return mine && theirs > mine ? (theirs - mine) * cap : 0;
 }
 
 /** Text in the second language's own font, matched to Transport capitals (5.6 sw), and to its thickness unless told not to. */

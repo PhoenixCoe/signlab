@@ -10,7 +10,7 @@ import { fontsWanted } from '@/engine/own';
 import { hasPicture, loadPicture } from '@/engine/picture';
 import { audit } from '@/lint/audit';
 import { addItem, clearSpot, makeAdded, type Spec } from '@/lib/add';
-import { align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
+import { growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
 import type { FreeItem } from '@/engine/model';
 import { changes } from '@/lib/changes';
 import { getDesign, readPrefs, saveDesign, writePrefs, type Design } from '@/lib/designs';
@@ -31,7 +31,9 @@ import { Palette } from './Palette';
 type Panel = 'edit' | 'add' | 'layers' | 'rules';
 
 function Sheet({ design }: { design: Design }) {
-  const { value: doc, set: change, undo, redo, canUndo, canRedo } = useHistory<Doc>(design.doc);
+  const { value: doc, set: raw, undo, redo, canUndo, canRedo } = useHistory<Doc>(design.doc);
+  // A blank sign grows to hold whatever is put on it, unless the edit was to the size of the sign itself.
+  const change = useCallback((f: (d: Doc) => Doc, tag?: string) => raw((d) => { const n = f(d); return n.free.w === d.free.w && n.free.h === d.free.h ? growToFit(n) : n; }, tag), [raw]);
   const [name, setName] = useState(design.name);
   const [sel, setSel] = useState<string[]>([]);
   const [zoom, setZoom] = useState(100);
@@ -276,7 +278,7 @@ function Sheet({ design }: { design: Design }) {
       {trouble && <p className="warnbox trouble" role="alert">{trouble}</p>}
       <div className="ed">
         <Palette doc={doc} built={built} selected={sel} onSelect={pick} add={add} change={change} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />
-        <Canvas doc={doc} built={built} selected={sel} onSelect={pick} change={change} snap={snap} caption={caption} words={words} view={view} onZoomed={setZoom} onMenu={(x, y) => setMenu({ x, y })}
+        <Canvas doc={doc} built={built} selected={sel} onSelect={pick} change={raw} snap={snap} caption={caption} words={words} view={view} onZoomed={setZoom} onMenu={(x, y) => setMenu({ x, y })}
           onDrop={(data, x, y) => { try { add(JSON.parse(data) as Spec, { x, y }); } catch { /* not ours */ } }} />
         <Inspector doc={doc} built={built} strict={strict} fonts={letterings} selected={sel} act={act} onSelect={pick} change={change} departures={departures} issues={own ? [] : issues}
           onFont={() => setFontBox(true)} className={panel === 'edit' || panel === 'rules' ? 'on' : ''} show={panel === 'rules' ? 'rules' : 'all'} />

@@ -2,14 +2,14 @@
  * What can be done to a group of picked parts at once: move, copy, delete, line up, space out, change which
  * sits on which, lock, hide and tie together. Every function takes a drawing and gives back a new one.
  */
-import { newId } from '@/engine/free';
+import { drawItem, newId } from '@/engine/free';
 import type { Built } from '@/engine/layout';
 import type { Doc, FreeItem } from '@/engine/model';
 import { mul, parseTransform, type M } from '@/engine/path';
 import type { Rect } from '@/engine/parts';
 import { group, type Node } from '@/engine/scene';
 import { addItem } from './add';
-import { editsOf, findItem, moveBy, removePart, setItem, withEdits } from './fields';
+import { editsOf, findItem, isFreeDoc, moveBy, removePart, setItem, withEdits } from './fields';
 
 export const union = (boxes: Rect[]): Rect | null => {
   if (!boxes.length) return null;
@@ -177,3 +177,44 @@ export const rename = (d: Doc, key: string, name: string): Doc => {
 };
 
 export { setItem };
+
+// ---------------------------------------------------------------- the sign as a frame
+const gapOf = (f: Doc['free']) => (f.unit === 'in' ? 0.5 : 15);
+/** The room a rotated item takes up: [left, top, right, bottom]. */
+function reach(it: Doc['free']['items'][number]): [number, number, number, number] {
+  const { w, h } = drawItem(it);
+  const a = (it.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const ex = (w * c + h * s) / 2, ey = (w * s + h * c) / 2;
+  return [it.x - ex, it.y - ey, it.x + ex, it.y + ey];
+}
+function span(f: Doc['free']): [number, number, number, number] | null {
+  if (!f.items.length) return null;
+  const r = f.items.map(reach);
+  return [Math.min(...r.map((v) => v[0])), Math.min(...r.map((v) => v[1])), Math.max(...r.map((v) => v[2])), Math.max(...r.map((v) => v[3]))];
+}
+const edge = (f: Doc['free']) => f.borderW + gapOf(f);
+
+/** How far a blank sign has to grow on each side to hold everything on it, or null if it already does. */
+export function growthOf(d: Doc): { l: number; t: number; r: number; b: number } | null {
+  if (!isFreeDoc(d) || d.free.grow === false) return null;
+  const f = d.free, box = span(f), m = edge(f);
+  if (!box) return null;
+  const g = { l: Math.max(0, m - box[0]), t: Math.max(0, m - box[1]), r: Math.max(0, box[2] + m - f.w), b: Math.max(0, box[3] + m - f.h) };
+  const round = (v: number) => (v < 0.01 ? 0 : Math.round(v * 100) / 100);
+  const out = { l: round(g.l), t: round(g.t), r: round(g.r), b: round(g.b) };
+  return out.l || out.t || out.r || out.b ? out : null;
+}
+/** The sign made big enough for everything on it; anything put on the left or top edge pushes the rest along. */
+export function growToFit(d: Doc): Doc {
+  const g = growthOf(d);
+  if (!g) return d;
+  const f = d.free;
+  return { ...d, free: { ...f, w: f.w + g.l + g.r, h: f.h + g.t + g.b, items: f.items.map((v) => ({ ...v, x: v.x + g.l, y: v.y + g.t })) } };
+}
+/** The sign cut or stretched to fit what is on it, with an even margin. */
+export function fitToContents(d: Doc): Doc {
+  if (!isFreeDoc(d)) return d;
+  const f = d.free, box = span(f), m = edge(f);
+  if (!box) return d;
+  return { ...d, free: { ...f, w: Math.round((box[2] - box[0] + 2 * m) * 100) / 100, h: Math.round((box[3] - box[1] + 2 * m) * 100) / 100, items: f.items.map((v) => ({ ...v, x: v.x + m - box[0], y: v.y + m - box[1] })) } };
+}

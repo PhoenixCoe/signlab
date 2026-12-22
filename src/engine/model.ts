@@ -205,7 +205,7 @@ export interface FreeItem {
   sign: string;
 }
 /** A design with no rules. Lengths are in `unit`. */
-export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[] }
+export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[]; /** Whether the sign grows when something is put past its edge. On unless it says false. */ grow?: boolean }
 
 export interface Doc {
   country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc; edits?: Edits;

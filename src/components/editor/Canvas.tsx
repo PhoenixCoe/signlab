@@ -5,7 +5,7 @@ import { drawItem } from '@/engine/free';
 import type { Doc, FreeItem } from '@/engine/model';
 import type { Rect } from '@/engine/parts';
 import { sceneToSvg, type Box } from '@/engine/scene';
-import { boxesOf, expand, moveMany, union } from '@/lib/actions';
+import { boxesOf, expand, growthOf, growToFit, moveMany, union } from '@/lib/actions';
 import { editsOf, findItem, setItem, withEdits, type Field } from '@/lib/fields';
 import type { Change } from './Fields';
 
@@ -387,6 +387,7 @@ export function Canvas({ doc, built, selected, onSelect, change, snap, caption, 
     const box = marquee;
     setMarquee(null);
     if (!d || e.type === 'pointercancel') return;
+    if (d.moved && d.mode !== 'pan' && d.mode !== 'marquee' && growthOf(doc)) change(growToFit, d.tag);
     if (d.mode === 'marquee' && d.moved && box) {
       const known = new Set(edits.locked);
       const inBox = built.parts.filter((v) => !known.has(v.key) && meets(v.box, box) && area(v.box) < built.w * built.h * 0.9).map((v) => v.key);
@@ -413,6 +414,9 @@ export function Canvas({ doc, built, selected, onSelect, change, snap, caption, 
   const hovered = hover && !selected.includes(hover.key) ? boxOf(hover.key) : undefined;
   const pad = 5;
   const lockedOne = selected.length === 1 && !!edits.locked?.includes(primary);
+  // While something is being dragged past the edge, the outline the sign will grow to.
+  const need = drag.current?.moved && drag.current.mode !== 'pan' && drag.current.mode !== 'marquee' ? growthOf(doc) : null;
+  const grownTo: Rect | null = need ? { x: -need.l, y: -need.t, w: built.w + need.l + need.r, h: built.h + need.t + need.b } : null;
 
   let mark: CSSProperties | undefined;
   if (field && typing) {
@@ -461,6 +465,7 @@ export function Canvas({ doc, built, selected, onSelect, change, snap, caption, 
             {item && item.kind !== 'sign' && <><i className="knob-line" /><span className="knob" data-grab="turn" title="Drag to turn" /></>}
           </div>
         )}
+        {grownTo && <i className="growbox" style={px(grownTo)} />}
         {marquee && <i className="marq" style={px(marquee)} />}
         {mark && <i key={caret} className="caret" style={mark} />}
         <p className="dim" style={{ top: oy + sh + 16 }}>{caption}</p>
@@ -468,7 +473,7 @@ export function Canvas({ doc, built, selected, onSelect, change, snap, caption, 
           style={{ left: ox + (sel ? sel.x * s : 0), top: oy + (sel ? sel.y * s : 0) }}
           onChange={(e) => { if (!field) return; const v = e.target.value; setDraft(v); setCaret(e.target.selectionStart); change((d) => field.set(d, v), `type:${primary}:${field.label}`); }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-          onBlur={() => { setTyping(null); setDraft(null); }}
+          onBlur={() => { setTyping(null); setDraft(null); if (growthOf(doc)) change(growToFit, `type:${primary}`); }}
           onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !field?.lines)) { e.preventDefault(); e.currentTarget.blur(); } }} />
       </div>
     </div>

@@ -561,3 +561,4 @@ textarea.field { min-height: 40px; resize: none; }
 .keys-grid h3 { margin: 0 0 8px; }
 .symgroup { margin-top: 10px; }
 .cap.sub { font-size: 13px; opacity: 0.7; margin: 0 0 6px; }
+.growbox { position: absolute; border: 2px dashed var(--g1); pointer-events: none; background: rgba(51, 121, 87, 0.06); }

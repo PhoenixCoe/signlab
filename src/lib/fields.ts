@@ -8,6 +8,7 @@ import { arm, noEdits, roadOf, type Arm, type Doc, type Edits, type FreeItem, ty
 import { SIGN_TYPES, type Built } from '@/engine/layout';
 import { ARROW_STYLES, arrowsFor } from '@/engine/glyphs';
 import { SYMBOL_LIST } from '@/engine/symbols';
+import { fitToContents } from './actions';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
@@ -591,7 +592,10 @@ export function signPanel(ctx: Ctx, d: Doc): SignPanel {
     f.push(num('Width', 'w', 1), num('Height', 'h', 1),
       { t: 'colour', label: 'Background', value: d.free.bg, options: [['', 'None'], ...SWATCHES], set: (d, bg) => free(d, { bg }) },
       num('Border width', 'borderW', 0), { t: 'colour', label: 'Border colour', value: d.free.border, options: SWATCHES, set: (d, border) => free(d, { border }) },
-      num('Corner radius', 'radius', 0), { t: 'note', label: 'No rules apply to a blank sign.' });
+      num('Corner radius', 'radius', 0),
+      { t: 'check', label: 'Grow the sign to fit what is put on it', value: d.free.grow !== false, set: (d, grow) => free(d, { grow }) },
+      { t: 'action', label: 'Fit the sign to what is on it', run: fitToContents },
+      { t: 'note', label: 'No rules apply to a blank sign.' });
     return out;
   }
   if (type === 'official') {

@@ -466,7 +466,27 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
     fields = [{ t: 'action', label: 'Type over this', run: (d) => typeOver(ctx, d, key) }];
   }
   if (!drawn && !fields.length) return null;
-  return { title, fields: [...fields, ...placeFields(ctx, d, key)], remove: (d) => removePart(d, key) };
+  return { title, fields: [...fields, ...pieceColours(ctx, d, key), ...placeFields(ctx, d, key)], remove: (d) => removePart(d, key) };
+}
+
+/** One colour row for each colour a piece of a drawing is made of, so that any of them can be changed. */
+function pieceColours(ctx: Ctx, d: Doc, key: string): Field[] {
+  if (!/^art\.\d+$/.test(key)) return [];
+  const part = ctx.built.parts.find((p) => p.key === key);
+  const was = part?.colours ?? [];
+  const now = editsOf(d).colours?.[key] ?? {};
+  const write = (d: Doc, from: string, to: string) => {
+    const all = { ...(editsOf(d).colours ?? {}) };
+    const mine = { ...(all[key] ?? {}) };
+    if (to === from) delete mine[from]; else mine[from] = to;
+    if (Object.keys(mine).length) all[key] = mine; else delete all[key];
+    return withEdits(d, { colours: all });
+  };
+  return was.map((from, i): Field => {
+    const value = now[from] ?? from;
+    const options: Options = [[from, 'As drawn'], ...SWATCHES.filter(([v]) => v.toLowerCase() !== from.toLowerCase())];
+    return { t: 'colour', label: was.length > 1 ? `Colour ${i + 1}` : 'Colour', value, options, set: (d, to) => write(d, from, to) };
+  });
 }
 
 /** Swaps a piece of a library picture for words of your own, in its place and at its height. */

@@ -12,6 +12,27 @@ export interface Part {
   box: Rect;
   /** The centre a map arm turns about, in sign units. */
   pivot?: [number, number];
+  /** The colours the piece was drawn in, before any change of yours. */
+  colours?: string[];
+}
+
+const real = (c: string | undefined) => !!c && c !== 'none' && c !== 'transparent' && c !== 'currentColor';
+/** The colours a piece is drawn in, in the order they first appear. */
+export function coloursOf(nodes: Node[]): string[] {
+  const seen = new Set<string>();
+  const go = (list: Node[]) => list.forEach((n) => {
+    if (n.k === 'group') go(n.nodes);
+    else if (n.k === 'path') { if (real(n.fill)) seen.add(n.fill); if (real(n.stroke)) seen.add(n.stroke!); }
+  });
+  go(nodes);
+  return [...seen];
+}
+function recolour(nodes: Node[], to: Record<string, string>): Node[] {
+  return nodes.map((n) => {
+    if (n.k === 'group') return { ...n, nodes: recolour(n.nodes, to) };
+    if (n.k !== 'path') return n;
+    return { ...n, fill: real(n.fill) && to[n.fill] ? to[n.fill] : n.fill, ...(real(n.stroke) && to[n.stroke!] ? { stroke: to[n.stroke!] } : {}) };
+  });
 }
 
 const ONE: M = [1, 0, 0, 1, 0, 0];
@@ -101,19 +122,23 @@ export function withParts<S extends Scene>(scene: S, edits?: Edits): S & { parts
     if (n.k !== 'group') return [n];
     const t = mul(m, parseTransform(n.tf));
     if (!n.id) return [{ ...n, nodes: walk(n.nodes, t) }];
-    if (hidden.has(n.id)) return [];
-    const stroke = edits?.stroke[n.id];
+    const key = n.id;
+    if (hidden.has(key)) return [];
+    const was = coloursOf(n.nodes);
+    const to = edits?.colours?.[key];
+    if (to && Object.keys(to).length) n = { ...n, nodes: recolour(n.nodes, to) };
+    const stroke = edits?.stroke[key];
     // A piece cut out of an official drawing is as good a candidate for a stroke as lettering is.
-    let out: Node = stroke && stroke.w > 0 ? { ...n, nodes: stroked(n.nodes, t, stroke, !!n.ink || (n.id.startsWith('art.') || n.id.startsWith('words.'))) } : n;
-    const by = edits?.moves[n.id];
-    const k = edits?.scale?.[n.id] ?? 1;
+    let out: Node = stroke && stroke.w > 0 ? { ...n, nodes: stroked(n.nodes, t, stroke, !!n.ink || (key.startsWith('art.') || key.startsWith('words.'))) } : n;
+    const by = edits?.moves[key];
+    const k = edits?.scale?.[key] ?? 1;
     let box = boundsOf(n.nodes, t);
     const pivot: [number, number] | undefined = n.pivot && [
       t[0] * n.pivot[0] + t[2] * n.pivot[1] + t[4], t[1] * n.pivot[0] + t[3] * n.pivot[1] + t[5],
     ];
     if (k !== 1 && box) {
       const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-      sized.set(n.id, { k, x: cx, y: cy });
+      sized.set(key, { k, x: cx, y: cy });
       const det = m[0] * m[3] - m[1] * m[2] || 1;
       const [lx, ly] = local(m, [cx - m[4], cy - m[5]]);
       if (det) out = { k: 'group', tf: `translate(${+lx.toFixed(4)} ${+ly.toFixed(4)}) scale(${+k.toFixed(5)}) translate(${+(-lx).toFixed(4)} ${+(-ly).toFixed(4)})`, nodes: [out] };
@@ -125,8 +150,8 @@ export function withParts<S extends Scene>(scene: S, edits?: Edits): S & { parts
       if (box) box = { ...box, x: box.x + by[0], y: box.y + by[1] };
     }
     if (box) {
-      const seen = parts.get(n.id);
-      parts.set(n.id, { key: n.id, box: seen ? union(seen.box, box) : box, pivot: pivot ?? seen?.pivot });
+      const seen = parts.get(key);
+      parts.set(key, { key: key, box: seen ? union(seen.box, box) : box, pivot: pivot ?? seen?.pivot, colours: [...new Set([...(seen?.colours ?? []), ...was])] });
     }
     return [out];
   });
@@ -173,7 +198,14 @@ export function clusters(nodes: Node[], m: M, prefix: string): Node[] {
   const names = new Map<number, string>();
   const out: Node[] = [];
   nodes.forEach((n, i) => {
-    if (face[i]) { out.push(n); return; }
+    if (face[i]) {
+      // The face, border and any large shape can be picked, coloured and moved like the rest.
+      if (n.k === 'group') { out.push(n); return; }
+      const id = `${prefix}.${names.size}`;
+      names.set(-1 - i, id);
+      out.push({ k: 'group', id, nodes: [n] });
+      return;
+    }
     const r = root(i);
     if (!names.has(r)) names.set(r, `${prefix}.${names.size}`);
     const id = names.get(r)!;

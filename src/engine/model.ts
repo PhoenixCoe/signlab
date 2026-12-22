@@ -167,6 +167,8 @@ export interface Edits {
   added: FreeItem[];
   /** Extra thickness around the lettering of a part; an empty colour means the lettering's own. */
   stroke: Record<string, { w: number; colour: string }>;
+  /** Colours changed on a piece of a drawing: for each part, the colour it was drawn in and the one to use instead. */
+  colours?: Record<string, Record<string, string>>;
   /** Parts made larger or smaller about their own middle. */
   scale?: Record<string, number>;
   /** Parts from the bottom layer to the top, once the user has changed which sits on which. */

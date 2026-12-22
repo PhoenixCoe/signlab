@@ -51,6 +51,9 @@ export function changes(d: Doc): Change[] {
   for (const key of Object.keys(e.scale ?? {})) {
     out.push({ id: `size-${key}`, key, action: 'Put it back', text: `You resized ${named(d, key)}. ${Std} sets its size.`, fix: (d) => { const scale = { ...editsOf(d).scale }; delete scale[key]; return set({ scale })(d); } });
   }
+  for (const key of Object.keys(e.colours ?? {})) {
+    out.push({ id: `colour-${key}`, key, action: 'Put it back', text: `You changed the colour of ${named(d, key)}. ${Std} fixes the colours of its signs.`, fix: (d) => { const colours = { ...(editsOf(d).colours ?? {}) }; delete colours[key]; return set({ colours })(d); } });
+  }
   for (const key of e.hidden) {
     if (e.added.some((v) => v.id === `t-${key.replace(/\./g, '-')}`)) continue;
     out.push({ id: `hide-${key}`, key, action: 'Restore it', text: `${named(d, key)} has been taken off the sign.`, fix: (d) => set({ hidden: editsOf(d).hidden.filter((k) => k !== key) })(d) });

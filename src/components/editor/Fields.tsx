@@ -65,6 +65,76 @@ function Number_({ f, change, tag }: { f: Extract<Field, { t: 'num' }>; change: 
   );
 }
 
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+function toHsv(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  const n = m ? parseInt(m[1], 16) : 0;
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const h = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, mx === 0 ? 0 : d / mx, mx];
+}
+function toHex(h: number, s: number, v: number): string {
+  const f = (n: number) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return `#${[f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+/** Ready colours first, then a picker for any other: a square for strength and brightness, a slider for the colour, and the code. */
+function ColourField({ f, change, tag }: { f: Extract<Field, { t: 'colour' }>; change: Change; tag: string }) {
+  const [open, setOpen] = useState(false);
+  const [hsv, setHsv] = useState<[number, number, number]>(() => toHsv(f.value));
+  const [code, setCode] = useState<string | null>(null);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (!hold) setHsv(toHsv(f.value)); }, [f.value, hold]);
+  const listed = f.options.some(([v]) => v && v.toLowerCase() === f.value.toLowerCase());
+  const apply = (h: [number, number, number]) => { setHsv(h); setCode(null); const hex = toHex(...h); change((d) => f.set(d, hex), `${tag}:pick`); };
+  const at = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    apply([hsv[0], clamp01((e.clientX - r.left) / r.width), 1 - clamp01((e.clientY - r.top) / r.height)]);
+  };
+  const shown = toHex(...hsv);
+  return (
+    <div className="lab">
+      <span className="k">{f.label}</span>
+      <span className="swatches">
+        {f.options.map(([v, name]) => (
+          <button type="button" key={v || 'auto'} className={v ? '' : 'auto'} style={v ? { background: v } : undefined} title={name} aria-label={name} aria-pressed={f.value === v} onClick={() => change((d) => f.set(d, v))}>{v ? '' : name}</button>
+        ))}
+        <button type="button" className="auto any" aria-expanded={open} aria-pressed={open || (!listed && !!f.value)} onClick={() => setOpen((v) => !v)}>Any colour</button>
+      </span>
+      {open && (
+        <div className="picker">
+          <div className="sv" role="slider" aria-label={`${f.label}: strength and brightness`} aria-valuetext={shown} tabIndex={0}
+            style={{ ['--hue' as string]: toHex(hsv[0], 1, 1) }}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setHold(true); at(e); }}
+            onPointerMove={(e) => { if (e.buttons) at(e); }} onPointerUp={() => setHold(false)}
+            onKeyDown={(e) => {
+              const k = e.shiftKey ? 0.1 : 0.02;
+              const move: Record<string, [number, number]> = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, k], ArrowDown: [0, -k] };
+              const m = move[e.key]; if (!m) return; e.preventDefault();
+              apply([hsv[0], clamp01(hsv[1] + m[0]), clamp01(hsv[2] + m[1])]);
+            }}>
+            <i style={{ left: `${hsv[1] * 100}%`, top: `${(1 - hsv[2]) * 100}%` }} />
+          </div>
+          <div className="sld hue"><div className="huebar" aria-hidden="true" />
+            <input type="range" className="sld-in" aria-label={`${f.label}: colour`} min={0} max={359} step={1} value={Math.round(hsv[0])} style={{ ['--f' as string]: hsv[0] / 359 }}
+              onChange={(e) => apply([+e.target.value, hsv[1] || 0.5, hsv[2] || 0.5])} />
+          </div>
+          <label className="lab codebox">
+            <span className="k">Colour code</span>
+            <input type="text" className="field" spellCheck={false} maxLength={7} value={code ?? shown}
+              onChange={(e) => {
+                const v = e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`;
+                setCode(v);
+                if (/^#[0-9a-f]{6}$/i.test(v)) { setHsv(toHsv(v)); change((d) => f.set(d, v.toUpperCase()), `${tag}:pick`); }
+              }} onBlur={() => setCode(null)} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function One({ f, change, tag, onFont }: { f: Field; change: Change; tag: string; onFont: () => void }) {
   if (f.t === 'text') return <Words f={f} change={change} tag={tag} />;
   if (f.t === 'num') return <Number_ f={f} change={change} tag={tag} />;
@@ -84,18 +154,7 @@ function One({ f, change, tag, onFont }: { f: Field; change: Change; tag: string
       </label>
     );
   }
-  if (f.t === 'colour') {
-    return (
-      <div className="lab">
-        <span className="k">{f.label}</span>
-        <span className="swatches">
-          {f.options.map(([v, name]) => (
-            <button type="button" key={v || 'auto'} className={v ? '' : 'auto'} style={v ? { background: v } : undefined} title={name} aria-label={name} aria-pressed={f.value === v} onClick={() => change((d) => f.set(d, v))}>{v ? '' : name}</button>
-          ))}
-        </span>
-      </div>
-    );
-  }
+  if (f.t === 'colour') return <ColourField f={f} change={change} tag={tag} />;
   if (f.t === 'action') return <button type="button" className="btn small" onClick={() => change(f.run)}>{f.label}</button>;
   return <p className="hint">{f.label}</p>;
 }

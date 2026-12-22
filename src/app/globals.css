@@ -566,3 +566,12 @@ textarea.field { min-height: 40px; resize: none; }
 .stackrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
 .stackrow label { font: 400 14px/1 var(--d); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
 .stackrow input { width: 76px; padding: 6px 8px; border: 3px solid var(--ink); font: 400 15px/1 var(--t); background: #fff; }
+.swatches button.any { margin-left: 2px; }
+.swatches button.any[aria-pressed='true'] { background: var(--ink); color: var(--cream); }
+.picker { display: grid; gap: 10px; margin: 10px 0 4px; padding: 12px; border: 3px solid var(--ink); background: #fff; box-shadow: var(--shadow-ink-sm); }
+.picker .sv { position: relative; height: 140px; border: 3px solid var(--ink); cursor: crosshair; touch-action: none; outline-offset: 3px;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); }
+.picker .sv i { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid var(--ink); background: transparent; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.picker .sld.hue .sld-in { --s-fill: transparent; }
+.picker .codebox { margin: 0; }
+.picker .huebar { height: 12px; margin: 0 5px 2px; border: 3px solid var(--ink); background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }

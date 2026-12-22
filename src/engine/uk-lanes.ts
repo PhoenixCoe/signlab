@@ -260,7 +260,9 @@ export function lanes(ctx: Ctx): Layout {
 
 /** Figure 9-3: the downward arrow of a lane drop gantry sign, 17 wide and 7 high, shaft 4 wide and 3 deep, tips 1 below the top. */
 export const DOWN_W = 17, DOWN_H = 7;
-const DOWN: Pt[] = [[-2, 0], [2, 0], [2, 3], [DOWN_W / 2, 1], [0, DOWN_H], [-DOWN_W / 2, 1], [-2, 3]];
+// TSRGD Schedule 12 Part 5 item 8 (drawing measured from the Act's own image): 17 wide, 7 high, shaft 4 wide,
+// wing tips 1 below the top, wings meet the shaft 2.5 below the top.
+const DOWN: Pt[] = [[-2, 0], [2, 0], [2, 2.5], [DOWN_W / 2, 1], [0, DOWN_H], [-DOWN_W / 2, 1], [-2, 2.5]];
 /** Figure 9-1: 4.5 above the legend against the sky (2.5 with a name panel or grey backing board), bar 1.5 under tiles or 2.5 under a panel, 2.5 above the arrow and below it. */
 const SKY = 4.5;
 /** Figure 9-5 shows a small space between neighbouring faces on one gantry; the manual gives no size, so each face is made this much narrower than its lanes. */

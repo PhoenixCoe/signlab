@@ -9,7 +9,7 @@ import { lanes } from './uk-lanes';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
   textDrawn, motorwayNumber, junctionPatch, patchWidth, symbolInk, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
-  englishSize,
+  englishSize, secondSize,
 } from './uk-common';
 import { isRoute, normaliseRoutes } from './uk-text';
 import { roadOf, type Arm, type UkDoc } from './model';
@@ -536,7 +536,7 @@ function plate(ctx: Ctx): Layout {
   // A blank line starts a new message, set 2 sw below the last (2.5.3).
   const messages = (v: string) => v.split(/\n\s*\n/).map((m) => m.split('\n').map((t) => t.trim()).filter(Boolean)).filter((m) => m.length);
   const language = (v: string, second: boolean): Row[] => messages(v).flatMap((m, i) =>
-    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font, size: second ? 1 : englishSize(doc), prop: second ? 'alt' : 'lines' }]), gap: i && !j ? 2 : 0 })));
+    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font, size: second ? secondSize(doc) : englishSize(doc), prop: second ? 'alt' : 'lines' }]), gap: i && !j ? 2 : 0 })));
   const first = language(doc.plate.lines, false);
   const other = doc.lang === 'en' ? [] : language(doc.plate.alt, true);
   const secondFirst = doc.lang === 'cy' || doc.lang === 'gd' || (doc.lang === 'other' && doc.second.order === 'above');

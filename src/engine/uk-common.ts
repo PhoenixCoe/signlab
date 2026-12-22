@@ -8,6 +8,7 @@ import { SHIPPED_IDS } from './builtin';
 import { rrect, bbox, rotatePts, type Pt } from './geom';
 import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
+import { languageSizes } from './sizes';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { ownRun, ownShaped, matchGrow } from './own';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
@@ -48,8 +49,10 @@ export const wordSw = (doc: UkDoc) => doc.override.wordSw ?? 2.5;
 const DARK: string[] = [UK.green.hex, UK.blue.hex, UK.brown.hex, UK.red.hex, UK.black.hex];
 export const isDark = (hex: string) => DARK.includes(hex.toUpperCase());
 
-/** The size of the English line beside a second language of the user's own that is set larger: 1 for a Welsh or Gaelic pair. */
-export const englishSize = (doc: UkDoc): number => (doc.lang === 'other' && doc.second.small && doc.second.small > 0 && doc.second.small < 100 ? doc.second.small / 100 : 1);
+/** The sizes of the two languages on a bilingual sign, as a share of its x-height: equal, or one step apart. */
+const sizesOf = (doc: UkDoc) => (doc.lang === 'other' ? languageSizes(doc.xh, doc.second.size) : { english: 1, second: 1 });
+export const englishSize = (doc: UkDoc): number => sizesOf(doc).english;
+export const secondSize = (doc: UkDoc): number => sizesOf(doc).second;
 
 /**
  * Whether a second-language line is set: Welsh and Gaelic leave out a name that is the same in both, but a language
@@ -219,7 +222,7 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
     const alt = showsSecond(doc, alts[i], name) ? alts[i] : '';
     const language = (text: string, second: boolean): Row[] => {
       const lines = text.split('|').map((v) => v.trim()).filter(Boolean)
-        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font, size: second ? 1 : englishSize(doc), prop: second ? 'alt' : 'names' }]));
+        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font, size: second ? secondSize(doc) : englishSize(doc), prop: second ? 'alt' : 'names' }]));
       const w = Math.max(0, ...lines.map((l) => l.w));
       return lines.map((l) => ({ line: l, gap: 0, dx: (w - l.w) / 2, w }));
     };

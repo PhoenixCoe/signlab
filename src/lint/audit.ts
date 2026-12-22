@@ -12,7 +12,8 @@ import { LANE_DISTANCES } from '../engine/uk-lanes';
 import type { Box, Issue } from '../engine/scene';
 import { LETTERS } from '../engine/us';
 
-export const X_HEIGHTS = [25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400];
+import { X_HEIGHTS, languageSizes } from '../engine/sizes';
+export { X_HEIGHTS };
 
 /** Appendix E: [upper speed in mph, recommended x-height, minimum x-height]. */
 export const X_TABLE = {
@@ -126,7 +127,15 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (doc.lang === 'cy') add('info', 'Welsh goes above English', 'Bilingual direction signs need Welsh Government authorisation.', 'TSM Ch7 16');
   if (doc.lang === 'gd') add('warn', 'Gaelic is prescribed in Scotland only', ['primary', 'nonprimary', 'local', 'tourist'].includes(status)
     ? 'Gaelic goes above English in the contrasting colour.' : 'It is only provided for on primary, non-primary and tourist signs.', 'TSRGD 2016 Sch 12 Part 3');
-  if (doc.lang === 'other') add('warn', 'Second language of your own', 'Laid out by the Welsh or Gaelic rules, but it is not a TSRGD-prescribed sign.');
+  if (doc.lang === 'other') {
+    add('warn', 'Second language of your own', 'Laid out by the Welsh or Gaelic rules, but it is not a TSRGD-prescribed sign.');
+    const sz = languageSizes(doc.xh, doc.second.size);
+    const small = Math.round(doc.xh * Math.min(sz.english, sz.second));
+    const least = xt ? xt.min : 0;
+    if (least && small < least) add('fail', 'Violation: the smaller language is below the minimum x-height', `It is x ${small} mm; ${least} mm is the least at ${doc.speed} mph. Set both languages the same size.`, 'TSM Ch7 App E');
+    else if (sz.english === sz.second) add('pass', 'Both languages the same size', `x ${doc.xh} mm each`, 'TSM Ch7 16');
+    else add('pass', 'Languages one size step apart', `x ${doc.xh} mm and ${small} mm`, 'TSM Ch7 App E');
+  }
 
   add('info', 'How far this is verified', 'Spacing follows the Chapter 7 figures. Tile widths come from the loaded alphabets, not from DfT working drawings.');
   return out;

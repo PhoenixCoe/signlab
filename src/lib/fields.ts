@@ -21,6 +21,7 @@ import { isAlphabet, usFonts } from '@/engine/own';
 import { guardFields, guarded, leaveStandard, lockStandard, unlockedUk } from './guard';
 import { VARIANTS } from '@/engine/variants';
 import { X_HEIGHTS, xHeightFor } from '@/lint/audit';
+import type { LanguageSizes } from '@/engine/sizes';
 
 export type Options = (readonly [string, string])[];
 export type Field =
@@ -773,7 +774,7 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
       { t: 'text', label: 'Language name', value: u.second.label, set: (d, label) => uk(d, { second: { ...d.uk.second, label } }) },
       { t: 'pick', label: 'Goes', value: u.second.order, options: [['above', 'Above the English'], ['below', 'Below the English']], set: (d, v) => uk(d, { second: { ...d.uk.second, order: v as 'above' | 'below' } }) },
       { t: 'pick', label: 'Set like', value: u.second.style, options: [['welsh', 'Welsh'], ['gaelic', 'Gaelic']], set: (d, v) => uk(d, { second: { ...d.uk.second, style: v as 'welsh' | 'gaelic' } }) },
-      { t: 'num', label: 'English line size', value: u.second.small ?? 100, unit: '%', min: 40, max: 100, step: 5, slider: true, set: (d, small) => uk(d, { second: { ...d.uk.second, small } }) },
+      { t: 'pick', label: 'Language sizes', value: u.second.size ?? 'equal', options: [['equal', 'Both the same size'], ['second', 'The second language one size larger'], ['english', 'English one size larger']], set: (d, v) => uk(d, { second: { ...d.uk.second, size: v as LanguageSizes } }) },
       { t: 'pick', label: 'Lettering of the second language', value: u.second.font ?? '', font: true, options: [['', 'Transport (matched)'], ...ctx.fonts.filter(([k]) => !FONT_NAMES[k])], set: (d, v) => uk(d, { second: { ...d.uk.second, font: v } }) },
     );
     if (u.lang === 'other' && u.second.font) f.push({ t: 'pick', label: 'Thickness of the second language', value: u.second.weight ?? 'match', options: [['match', 'Same as the English lettering'], ['own', "The font's own"]], set: (d, v) => uk(d, { second: { ...d.uk.second, weight: v as 'match' | 'own' } }) });

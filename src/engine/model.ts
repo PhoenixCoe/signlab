@@ -1,6 +1,7 @@
 import { UK, US, type UkStatus } from './colors';
 import type { FontId } from './fonts';
 import type { Node } from './scene';
+import type { LanguageSizes } from './sizes';
 
 export interface Arm {
   names: string; alt: string; route: string; status: UkStatus; bracket: boolean;
@@ -25,8 +26,8 @@ export interface SecondLanguage {
   colour: string;
   /** Empty for the sign's own alphabet, else the key of a loaded font. */
   font: string;
-  /** How big the English line is next to the second language, in percent; 100 or empty for the same size. */
-  small?: number;
+  /** Both languages the same size (the default), or one a single step larger: the larger one is named. */
+  size?: LanguageSizes;
   /** 'own': the font's strokes as drawn. Empty or 'match': thickened to the English lettering's strokes when the font is thinner. */
   weight?: 'own' | 'match';
 }

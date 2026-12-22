@@ -413,10 +413,11 @@ function confirm(ctx: Ctx): Layout {
 /* ───────────── motorway advance direction sign, main carriageway (section 10, Figures 5-11, 10-2, 10-8) ───────────── */
 export type GradeSymbol = { pts: Pt[]; radii: number[] };
 /**
- * The symbol with its stem point at `stemTop` (negative is up). The stem is as long as the sign needs: its point
- * rises with the legend, 2.5 below the top edge, and level with the side arm's top when nothing is taller.
+ * Outline of the grade separated route symbol (Figure 5-11): stem centre x = 0, stem base y = 0, exit to the left. Both arms
+ * are 5 sw wide, the side arm is at 60 degrees with its lower edge meeting the stem 7 sw above the base and at least 24 sw
+ * along its centre line, and with no forward destinations the highest parts of the stem and the side arm are level (5.9.5).
  */
-export function gsj(stemTop?: number): GradeSymbol {
+function gsj(): GradeSymbol {
   const u: Pt = [-Math.sin(Math.PI / 3), -Math.cos(Math.PI / 3)]; // side arm at 60 degrees to the stem
   const n: Pt = [u[1], -u[0]]; // square to the arm, towards its underside
   const w = 2.5; // half of the 5 sw arm
@@ -430,13 +431,12 @@ export function gsj(stemTop?: number): GradeSymbol {
   const upper: Pt = [tip[0] - u[0] * w - n[0] * w, tip[1] - u[1] * w - n[1] * w];
   const t = (-w - upper[0]) / -u[0];
   const upperAt: Pt = [-w, upper[1] - u[1] * t];
-  const top = Math.min(upper[1], stemTop ?? upper[1]); // stem point level with the top of the side arm, or higher
+  const top = upper[1]; // stem point level with the top of the side arm
   return {
     pts: [[-w, 0], lowerAt, lower, tip, upper, upperAt, [-w, top + w], [0, top], [w, top + w], [w, 0]],
     radii: [0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
   };
 }
-/** Outline of the grade separated route symbol at its shortest: stem centre x = 0, stem base y = 0, exit to the left. */
 export const GSJ: GradeSymbol = gsj();
 
 /** Leftmost x of the route symbol within a band of heights, or null if it does not reach the band. */
@@ -475,7 +475,7 @@ function motorway(ctx: Ctx): Layout {
   const armTop = Math.min(...GSJ.pts.map((p) => p[1]));
   const innerTop = Math.min(armTop - EDGE, legendBottom - bl.h - TOP);
   const legendY = innerTop + TOP;
-  const sym = gsj(innerTop + EDGE); // the stem rises with the legend
+  const sym = GSJ;
 
   // Legend ranged left, every tile at least 2.5 from the symbol (1.5 above it).
   const probe = bl.draw(0, legendY);

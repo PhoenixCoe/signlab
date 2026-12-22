@@ -6,8 +6,9 @@ import type { Built } from '@/engine/layout';
 import { noEdits, roadOf, type Doc, type FreeItem, type FreeShape } from '@/engine/model';
 import { entryById } from '@/engine/picture';
 import { isFreeDoc, typeOf } from './fields';
+import { settle, type Region } from './frames';
 
-export interface Spec { kind: FreeItem['kind']; glyph?: string; sign?: string; shape?: FreeShape; line?: boolean; src?: string; ratio?: number }
+export interface Spec { kind: FreeItem['kind'] | 'frame'; glyph?: string; sign?: string; shape?: FreeShape; line?: boolean; src?: string; ratio?: number }
 
 /** The colour and lettering the sign already uses, and the capital height of its legend. */
 export function lettering(d: Doc, built: Built): { ink: string; font: string; cap: number } {
@@ -53,22 +54,23 @@ export function makeAdded(d: Doc, built: Built, spec: Spec, at?: { x: number; y:
 const round = (v: number) => Math.round(v * 4) / 4;
 
 /** The clear spot nearest the middle of the sign, so that a new thing does not cover what is there. */
-export function clearSpot(d: Doc, built: Built, item: FreeItem): FreeItem {
+export function clearSpot(d: Doc, built: Built, item: FreeItem, region?: Region): FreeItem {
+  const R = region ?? { x: 0, y: 0, w: built.w, h: built.h };
   const size = drawItem(item);
   const taken = [
     ...built.parts.map((p) => p.box),
     ...[...(d.edits?.added ?? []), ...(isFreeDoc(d) ? d.free.items : [])].map((v) => { const s = drawItem(v); return { x: v.x - s.w / 2, y: v.y - s.h / 2, w: s.w, h: s.h }; }),
   // A box as big as most of the sign is its face or border, not something to keep clear of.
-  ].filter((b) => b.w * b.h < built.w * built.h * 0.6);
-  const edge = Math.min(built.w, built.h) * 0.04, gap = edge / 2;
+  ].filter((b) => b.w * b.h < R.w * R.h * 0.6 && b.x < R.x + R.w && b.x + b.w > R.x && b.y < R.y + R.h && b.y + b.h > R.y);
+  const edge = Math.max(Math.min(R.w, R.h) * 0.04, R.margin ?? 0), gap = Math.min(R.w, R.h) * 0.02;
   const steps = 24;
   let best: { x: number; y: number; d: number } | null = null;
   for (let i = 0; i <= steps; i++) {
     for (let j = 0; j <= steps; j++) {
-      const x = edge + size.w / 2 + ((built.w - 2 * edge - size.w) * i) / steps;
-      const y = edge + size.h / 2 + ((built.h - 2 * edge - size.h) * j) / steps;
+      const x = R.x + edge + size.w / 2 + ((R.w - 2 * edge - size.w) * i) / steps;
+      const y = R.y + edge + size.h / 2 + ((R.h - 2 * edge - size.h) * j) / steps;
       const clear = taken.every((b) => x + size.w / 2 + gap <= b.x || x - size.w / 2 - gap >= b.x + b.w || y + size.h / 2 + gap <= b.y || y - size.h / 2 - gap >= b.y + b.h);
-      const d2 = (x - built.w / 2) ** 2 + (y - built.h / 2) ** 2;
+      const d2 = (x - R.x - R.w / 2) ** 2 + (y - R.y - R.h / 2) ** 2;
       if (clear && (!best || d2 < best.d)) best = { x, y, d: d2 };
     }
   }
@@ -76,13 +78,13 @@ export function clearSpot(d: Doc, built: Built, item: FreeItem): FreeItem {
   // No room left on a blank sign that grows: hang the new thing below the lowest one, and the sign grows to hold it.
   if (isFreeDoc(d) && d.free.grow !== false && taken.length) {
     const low = Math.max(...taken.map((b) => b.y + b.h));
-    return { ...item, x: Math.round(built.w / 2), y: Math.round(low + gap * 2 + size.h / 2) };
+    return { ...item, x: Math.round(R.x + R.w / 2), y: Math.round(low + gap * 2 + size.h / 2) };
   }
   return item;
 }
 
 export function addItem(d: Doc, item: FreeItem): Doc {
-  if (isFreeDoc(d)) return { ...d, free: { ...d.free, items: [...d.free.items, item] } };
+  if (isFreeDoc(d)) return { ...d, free: { ...d.free, items: item.parent ? settle([...d.free.items, item]) : [...d.free.items, item] } };
   const edits = { ...noEdits(), ...d.edits };
   return { ...d, edits: { ...edits, added: [...edits.added, item] } };
 }

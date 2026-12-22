@@ -13,6 +13,7 @@ import { Icon } from '../Icon';
 import { DRAG_TYPE } from './Canvas';
 import type { Change } from './Fields';
 import { Layers } from './Layers';
+import { isFreeDoc } from '@/lib/fields';
 
 const SYMBOLS: [SymbolId, string][] = SYMBOL_LIST.map((v) => [v.id, v.label]);
 const QUICK_SYMBOLS: SymbolId[] = ['lorry', 'walker', 'cycle', 'parking', 'wc', 'fuel', 'hospital'];
@@ -94,6 +95,7 @@ function Add({ doc, add, onFiles }: Pick<Props, 'doc' | 'add'> & { onFiles: (f: 
   return (
     <>
       <button type="button" className="btn" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ kind: 'text' }))} onClick={() => add({ kind: 'text' })}><Icon name="text" /> Add text</button>
+      {isFreeDoc(doc) && <button type="button" className="btn" onClick={() => add({ kind: 'frame' })} title="A new sign hung below the lowest one, on the same backing board"><Icon name="plus" size={16} /> Add a sign below</button>}
       <label className="btn upload">
         <Icon name="image" size={16} /> Add a picture
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden aria-label="Add a picture from your computer" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f); }} />

@@ -8,7 +8,7 @@ const named = (d: Doc, key: string) => {
   const { kind, name } = partName(d, key);
   return name || `The ${kind.toLowerCase()}`;
 };
-const ADDED = { text: 'some text', arrow: 'an arrow', symbol: 'a symbol', shape: 'a shape', sign: 'a sign', copy: 'a copy of a piece', image: 'a picture' } as const;
+const ADDED = { text: 'some text', arrow: 'an arrow', symbol: 'a symbol', shape: 'a shape', sign: 'a sign', copy: 'a copy of a piece', image: 'a picture', frame: 'a board' } as const;
 
 /** Takes the choices of lettering and colour off again. */
 function standardLettering(d: Doc): Doc {

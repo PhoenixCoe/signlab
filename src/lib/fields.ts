@@ -9,6 +9,7 @@ import { SIGN_TYPES, type Built } from '@/engine/layout';
 import { ARROW_STYLES, arrowsFor } from '@/engine/glyphs';
 import { SYMBOL_LIST } from '@/engine/symbols';
 import { fitToContents } from './actions';
+import { fitBoard, framesOf, reparent } from './frames';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
@@ -75,7 +76,11 @@ export function moveBy(d: Doc, key: string, dx: number, dy: number): Doc {
   if (!dx && !dy) return d;
   const tidy = (v: number) => Math.round(v * 1000) / 1000;
   const item = findItem(d, key);
-  if (item) return setItem(d, key, { x: tidy(item.x + dx), y: tidy(item.y + dy) });
+  if (item) {
+    const now = setItem(d, key, { x: tidy(item.x + dx), y: tidy(item.y + dy) });
+    // What is on a board goes with it.
+    return item.kind === 'frame' ? d.free.items.filter((v) => v.parent === key).reduce((n, v) => setItem(n, v.id, { x: tidy(v.x + dx), y: tidy(v.y + dy) }), now) : now;
+  }
   const moves = { ...editsOf(d).moves };
   const [x, y] = moves[key] ?? [0, 0];
   const next: [number, number] = [tidy(x + dx), tidy(y + dy)];
@@ -109,7 +114,7 @@ function shiftKeys(d: Doc, prefixes: string[], removed: number): Doc {
 export function removePart(d: Doc, key: string): Doc {
   const e = editsOf(d);
   if (e.added.some((v) => v.id === key)) return withEdits(d, { added: e.added.filter((v) => v.id !== key) });
-  if (isFreeDoc(d) && d.free.items.some((v) => v.id === key)) return { ...d, free: { ...d.free, items: d.free.items.filter((v) => v.id !== key) } };
+  if (isFreeDoc(d) && d.free.items.some((v) => v.id === key)) return { ...d, free: { ...d.free, items: d.free.items.filter((v) => v.id !== key && v.parent !== key) } };
   const m = /^(.*)\.(\d+)$/.exec(key);
   const [group, i] = m ? [m[1], Number(m[2])] : [key, -1];
   const type = typeOf(d);
@@ -134,7 +139,7 @@ export function removePart(d: Doc, key: string): Doc {
 }
 
 // ---------------------------------------------------------------- names of things
-const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy', image: 'Picture' };
+const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy', image: 'Picture', frame: 'Board' };
 const SYMBOL_NAMES: Options = SYMBOL_LIST.map((v) => [v.id, v.label]);
 const SHAPE_NAMES: Options = [['rect', 'Rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['octagon', 'Octagon'], ['arrow', 'Block arrow']];
 function itemName(item: FreeItem): string {
@@ -156,6 +161,7 @@ export function partName(d: Doc, key: string): { kind: string; name: string } {
 const partKind = (d: Doc, key: string) => autoName(d, key).kind;
 function autoName(d: Doc, key: string): { kind: string; name: string } {
   const item = findItem(d, key);
+  if (item?.kind === 'frame') return { kind: 'Sign board', name: `Board ${(isFreeDoc(d) ? d.free.items.filter((v) => v.kind === 'frame').findIndex((v) => v.id === item.id) : 0) + 1}` };
   if (item) return { kind: ITEM_NAMES[item.kind], name: itemName(item) };
   const m = /^(.*)\.(\d+)$/.exec(key);
   const [group, i] = m ? [m[1], Number(m[2])] : [key, -1];
@@ -291,6 +297,11 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     fields.push({ t: 'num', label: 'Width', value: shown(ctx.built, item.w), unit, min: 0, set: (d, v) => { const w = fromShown(ctx.built, v); return w > 0 ? setItem(d, id, { w, h: (item.h * w) / item.w }) : d; } }, { t: 'note', label: 'A picture you added is not part of any standard.' });
   } else if (item.kind === 'copy') {
     fields.push({ t: 'num', label: 'Width', value: shown(ctx.built, item.w), unit, min: 0, set: (d, v) => { const w = fromShown(ctx.built, v); return w > 0 ? setItem(d, id, { w, h: (item.h * w) / item.w }) : d; } });
+  } else if (item.kind === 'frame') {
+    fields.push(
+      size('Width', 'w', 1), size('Height', 'h', 1), colour('Face', 'fill'), size('Corner radius', 'radius'), size('Border width', 'strokeW'), colour('Border colour', 'stroke', 'None'),
+      { t: 'action', label: 'Fit the board to what is on it', run: (d) => fitBoard(d, id) },
+    );
   } else {
     fields.push(
       { t: 'pick', label: 'Shape', value: item.shape, options: SHAPE_NAMES, set: (d, shape) => set({ shape: shape as FreeItem['shape'] })(d) },
@@ -299,7 +310,11 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     if (item.shape === 'rect') fields.push(size('Corner radius', 'radius'));
     if (item.shape !== 'arrow') fields.push(size('Border width', 'strokeW'), colour('Border colour', 'stroke', 'None'));
   }
-  if (item.kind !== 'sign') fields.push({ t: 'num', label: 'Turn', value: item.rot, unit: '°', min: -180, max: 180, step: 5, set: (d, rot) => set({ rot })(d) });
+  const boards = framesOf(d);
+  if (boards.length && item.kind !== 'frame') {
+    fields.push({ t: 'pick', label: 'On board', value: item.parent ?? '', options: [['', 'The backing board'], ...boards.map((f, i) => [f.id, editsOf(d).names?.[f.id] ?? `Board ${i + 1}`] as const)], set: (d, to) => reparent(d, id, to) });
+  }
+  if (item.kind !== 'sign' && item.kind !== 'frame') fields.push({ t: 'num', label: 'Turn', value: item.rot, unit: '°', min: -180, max: 180, step: 5, set: (d, rot) => set({ rot })(d) });
   return { title: ITEM_NAMES[item.kind], fields: [...fields, ...placeFields(ctx, d, id)], remove: (d) => removePart(d, id) };
 }
 

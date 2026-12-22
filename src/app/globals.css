@@ -557,6 +557,9 @@ textarea.field { min-height: 40px; resize: none; }
 .layers li.drop-above::before, .layers li.drop-below::after { content: ''; position: absolute; left: 0; right: 0; height: 4px; background: var(--g1); z-index: 1; }
 .layers li.drop-above::before { top: -2px; }
 .layers li.drop-below::after { bottom: -2px; }
+.layers li.drop-in { outline: 4px solid var(--g1); outline-offset: -4px; }
+.layers li.child { margin-left: 18px; border-left: 4px solid var(--g1); }
+.layers li.board:not(.on) { background: var(--tint); }
 .places.picked { max-height: 160px; overflow: auto; }
 .keys-grid h3 { margin: 0 0 8px; }
 .symgroup { margin-top: 10px; }

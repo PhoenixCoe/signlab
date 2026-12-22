@@ -10,6 +10,7 @@ import type { Rect } from '@/engine/parts';
 import { group, type Node } from '@/engine/scene';
 import { addItem } from './add';
 import { editsOf, findItem, isFreeDoc, moveBy, removePart, setItem, withEdits } from './fields';
+import { growFrames, regionOf, settleKeys, gapOf as boardGap, reach as reachOf } from './frames';
 
 export const union = (boxes: Rect[]): Rect | null => {
   if (!boxes.length) return null;
@@ -34,7 +35,9 @@ export function pickable(d: Doc, built: Built): string[] {
 }
 
 export function moveMany(d: Doc, keys: string[], dx: number, dy: number): Doc {
-  return keys.reduce((now, k) => moveBy(now, k, dx, dy), d);
+  // A thing on a board that is moving too goes along with the board, so it is not moved twice.
+  const going = keys.filter((k) => { const p = findItem(d, k)?.parent; return !(p && keys.includes(p)); });
+  return going.reduce((now, k) => moveBy(now, k, dx, dy), d);
 }
 
 export function removeMany(d: Doc, keys: string[]): Doc {
@@ -71,9 +74,17 @@ const away = (built: Built) => (built.unit === 'in' ? 1 : built.unit === 'sw' ? 
 /** The picked parts as items the user owns, ready to be put on a sign. */
 export function copiesOf(d: Doc, built: Built, keys: string[], by = 0): FreeItem[] {
   const out: FreeItem[] = [];
-  for (const key of keys) {
+  const made = new Map<string, string>();
+  // A board is copied with what is on it.
+  const wanted = isFreeDoc(d) ? [...new Set([...keys, ...d.free.items.filter((v) => v.parent && keys.includes(v.parent)).map((v) => v.id)])] : keys;
+  for (const key of wanted) {
     const item = findItem(d, key);
-    if (item) { out.push({ ...structuredClone(item), id: newId(), x: item.x + by, y: item.y + by }); continue; }
+    if (item) {
+      const id = newId();
+      made.set(item.id, id);
+      out.push({ ...structuredClone(item), id, x: item.x + by, y: item.y + by });
+      continue;
+    }
     const box = boxOf(built, key);
     if (!box || box.w <= 0 || box.h <= 0) continue;
     out.push({
@@ -81,7 +92,8 @@ export function copiesOf(d: Doc, built: Built, keys: string[], by = 0): FreeItem
       fill: '#000000', stroke: '', strokeW: 0, radius: 0, text: '', font: '', align: 'centre', shape: 'rect', sign: '',
     });
   }
-  return out;
+  // What was on a copied board is on the copy; a copy of something on a board that was not copied stays on that board.
+  return out.map((v) => (v.parent && made.has(v.parent) ? { ...v, parent: made.get(v.parent) } : v));
 }
 
 /** Puts things on the sign, and says which ones they are. */
@@ -99,7 +111,10 @@ export type Align = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
 
 /** Lines parts up against each other when there are several, or against the sign when there is one. */
 export function align(d: Doc, built: Built, keys: string[], how: Align, to: 'parts' | 'sign' = keys.length > 1 ? 'parts' : 'sign'): Doc {
-  const ref = to === 'sign' ? { x: 0, y: 0, w: built.w, h: built.h } : union(boxesOf(built, keys));
+  // Against the sign means against the board the parts are on, when they are all on the same one.
+  const owner = to === 'sign' && isFreeDoc(d) ? new Set(keys.map((k) => findItem(d, k)?.parent ?? '')) : null;
+  const board = owner && owner.size === 1 && [...owner][0] ? d.free.items.find((v) => v.id === [...owner][0]) : undefined;
+  const ref = to === 'sign' ? (board ? regionOf(board) : { x: 0, y: 0, w: built.w, h: built.h }) : union(boxesOf(built, keys));
   if (!ref) return d;
   return keys.reduce((now, k) => {
     const b = boxOf(built, k);
@@ -151,6 +166,7 @@ export function arrange(d: Doc, built: Built, keys: string[], how: Stack): Doc {
   else if (how === 'back') list = [...all.filter((k) => set.has(k)), ...all.filter((k) => !set.has(k))];
   else if (how === 'forward') for (let i = list.length - 2; i >= 0; i--) { if (set.has(list[i]) && !set.has(list[i + 1])) [list[i], list[i + 1]] = [list[i + 1], list[i]]; }
   else for (let i = 1; i < list.length; i++) { if (set.has(list[i]) && !set.has(list[i - 1])) [list[i], list[i - 1]] = [list[i - 1], list[i]]; }
+  list = settleKeys(d, list);
   return list.join('|') === all.join('|') ? d : withEdits(d, { order: list });
 }
 
@@ -158,7 +174,7 @@ export function arrange(d: Doc, built: Built, keys: string[], how: Stack): Doc {
 export function placeAt(d: Doc, built: Built, key: string, to: number): Doc {
   const list = built.parts.map((p) => p.key).filter((k) => k !== key);
   list.splice(Math.max(0, Math.min(list.length, to)), 0, key);
-  return withEdits(d, { order: list });
+  return withEdits(d, { order: settleKeys(d, list) });
 }
 
 // ---------------------------------------------------------------- lock, hide, tie together
@@ -192,35 +208,34 @@ export const rename = (d: Doc, key: string, name: string): Doc => {
 export { setItem };
 
 // ---------------------------------------------------------------- the sign as a frame
-const gapOf = (f: Doc['free']) => (f.unit === 'in' ? 0.5 : 15);
-/** The room a rotated item takes up: [left, top, right, bottom]. */
-function reach(it: Doc['free']['items'][number]): [number, number, number, number] {
-  const { w, h } = drawItem(it);
-  const a = (it.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-  const ex = (w * c + h * s) / 2, ey = (w * s + h * c) / 2;
-  return [it.x - ex, it.y - ey, it.x + ex, it.y + ey];
-}
+const gapOf = (f: Doc['free']) => boardGap(f.unit);
+const reach = reachOf;
 function span(f: Doc['free']): [number, number, number, number] | null {
   if (!f.items.length) return null;
   const r = f.items.map(reach);
   return [Math.min(...r.map((v) => v[0])), Math.min(...r.map((v) => v[1])), Math.max(...r.map((v) => v[2])), Math.max(...r.map((v) => v[3]))];
 }
-const edge = (f: Doc['free']) => f.borderW + gapOf(f);
+// A design made of boards with no backing board of its own has no margin round them.
+const edge = (f: Doc['free']) => (!f.bg && f.items.some((v) => v.kind === 'frame') ? 0 : f.borderW + gapOf(f));
 
 /** How far a blank sign has to grow on each side to hold everything on it, or null if it already does. */
 export function growthOf(d: Doc): { l: number; t: number; r: number; b: number } | null {
   if (!isFreeDoc(d) || d.free.grow === false) return null;
-  const f = d.free, box = span(f), m = edge(f);
+  // Boards grow first; then the backing board grows to hold them.
+  const grown = growFrames(d);
+  const f = grown.free, box = span(f), m = edge(f);
   if (!box) return null;
   const g = { l: Math.max(0, m - box[0]), t: Math.max(0, m - box[1]), r: Math.max(0, box[2] + m - f.w), b: Math.max(0, box[3] + m - f.h) };
   const round = (v: number) => (v < 0.01 ? 0 : Math.round(v * 100) / 100);
   const out = { l: round(g.l), t: round(g.t), r: round(g.r), b: round(g.b) };
-  return out.l || out.t || out.r || out.b ? out : null;
+  if (out.l || out.t || out.r || out.b) return out;
+  return grown === d ? null : out;
 }
 /** The sign made big enough for everything on it; anything put on the left or top edge pushes the rest along. */
-export function growToFit(d: Doc): Doc {
-  const g = growthOf(d);
-  if (!g) return d;
+export function growToFit(d0: Doc): Doc {
+  const g = growthOf(d0);
+  if (!g) return d0;
+  const d = growFrames(d0);
   const f = d.free;
   return { ...d, free: { ...f, w: f.w + g.l + g.r, h: f.h + g.t + g.b, items: f.items.map((v) => ({ ...v, x: v.x + g.l, y: v.y + g.t })) } };
 }

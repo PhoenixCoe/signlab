@@ -126,7 +126,10 @@ function image(item: FreeItem): Drawn {
   return { w: item.w, h: item.h, nodes: item.src ? [{ k: 'image', href: item.src, x: -item.w / 2, y: -item.h / 2, w: item.w, h: item.h }] : [], missing: [] };
 }
 
-const DRAW = { text, shape, sign, arrow, symbol, copy, image };
+/** A board on the design: a plate with its own face, border and corners that things are placed on. */
+const frame = (item: FreeItem): Drawn => shape({ ...item, shape: 'rect' });
+
+const DRAW = { text, shape, sign, arrow, symbol, copy, image, frame };
 export const drawItem = (item: FreeItem): Drawn => DRAW[item.kind](item);
 
 /** An item placed on a drawing, as a part of it, with the boxes of its words. */

@@ -183,7 +183,9 @@ export interface Edits {
 export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {
   id: string;
-  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol' | 'copy' | 'image';
+  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol' | 'copy' | 'image' | 'frame';
+  /** The board (a frame) this item sits on. Without one it sits on the backing board, the design itself. */
+  parent?: string;
   /** A copy of a piece of a sign: its drawing one unit wide, about the middle. */
   art?: Node[];
   /** Which library arrow or route symbol. */

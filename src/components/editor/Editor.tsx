@@ -10,6 +10,7 @@ import { fontsWanted } from '@/engine/own';
 import { hasPicture, loadPicture } from '@/engine/picture';
 import { audit } from '@/lint/audit';
 import { addItem, clearSpot, makeAdded, type Spec } from '@/lib/add';
+import { boardBelow, frameAt, hasFrames, regionOf, targetFrame } from '@/lib/frames';
 import { stackDown, growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
 import type { FreeItem } from '@/engine/model';
 import { changes } from '@/lib/changes';
@@ -117,8 +118,17 @@ function Sheet({ design }: { design: Design }) {
   }, []);
   const addRef = useRef<(s: Spec, at?: { x: number; y: number }) => void>(() => undefined);
   const add = (spec: Spec, at?: { x: number; y: number }) => {
-    const made = makeAdded(doc, built, spec, at);
-    const item = at ? made : clearSpot(doc, built, made);
+    if (spec.kind === 'frame') {
+      const r = boardBelow(doc);
+      change(() => r.doc); pick(r.id);
+      return;
+    }
+    // On a design made of boards, new things go on the picked board, or the one they are dropped over.
+    const board = hasFrames(doc) ? (at ? frameAt(doc, at.x, at.y) : targetFrame(doc, sel)) : undefined;
+    const sized = board ? { ...doc, free: { ...doc.free, bg: board.fill, w: board.w, h: board.h } } : doc;
+    const made = makeAdded(sized, board ? { ...built, w: board.w, h: board.h } : built, spec, at);
+    const placed = at ? made : clearSpot(doc, built, made, board ? regionOf(board, doc.free.unit) : undefined);
+    const item = board ? { ...placed, parent: board.id } : placed;
     change((d) => addItem(d, item));
     pick(item.id);
     if (spec.kind === 'text') setTypeNew(true);
@@ -147,7 +157,10 @@ function Sheet({ design }: { design: Design }) {
       paste: () => {
         if (!clip.current.length) return;
         const by = step * 2;
-        const items = clip.current.map((v) => ({ ...structuredClone(v), id: `${v.id}p${Date.now().toString(36)}`, x: v.x + by, y: v.y + by }));
+        const stamp = Date.now().toString(36);
+        const items = clip.current.map((v) => ({ ...structuredClone(v), id: `${v.id}p${stamp}`, x: v.x + by, y: v.y + by }))
+          // Things pasted with their board go on the pasted board.
+          .map((v, _i, all) => (v.parent && all.some((a) => a.id === `${v.parent}p${stamp}`) ? { ...v, parent: `${v.parent}p${stamp}` } : v));
         clip.current = items.map((v) => ({ ...v }));
         const r = place(now().doc, items);
         change(() => r.doc); pick(r.keys);

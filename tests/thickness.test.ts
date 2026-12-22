@@ -51,6 +51,24 @@ describe('a second language in a thinner font', () => {
     expect(svg(doc())).toContain('stroke-miterlimit');
   });
 
+  it('stays in the font when the line has a letter the font lacks, and reports that letter', () => {
+    if (!have) return;
+    const d = doc();
+    d.uk.rows[0] = { ...d.uk.rows[0], alt: 'Gei teilaus' }; // the Velari font has no "l"
+    const built = build(d, true);
+    expect(built.missing).toContain('l');
+    expect(built.nodes.map((n) => nodeToSvg(n)).join('')).toContain('stroke-miterlimit');
+  });
+
+  it('still keeps the standard alphabet for a line the font has none of', () => {
+    if (!have) return;
+    const d = doc();
+    d.uk.rows[0] = { ...d.uk.rows[0], alt: 'Cl' }; // neither letter is in the Velari font
+    const built = build(d, true);
+    expect(built.missing).toEqual([]);
+    expect(built.nodes.map((n) => nodeToSvg(n)).join('')).not.toContain('stroke-miterlimit');
+  });
+
   it('keeps the gaps between letters by widening the line as the letters thicken', () => {
     if (!have) return;
     const width = (d: Doc) => Math.max(...build(d, true).tiles.filter((t) => t.prop === 'alt').map((t) => t.w));

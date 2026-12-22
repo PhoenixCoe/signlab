@@ -702,9 +702,16 @@ export function signPanel(ctx: Ctx, d: Doc): SignPanel {
   if (d.country === 'uk' && d.uk.lang !== 'en' && !d.picture) {
     // The second-language names sit here with the sign, so nobody has to find them part by part.
     const names: Field[] = [];
+    const used = new Map<string, number>();
     for (const r of out.rows) {
       const alt = partPanel(ctx, d, r.key)?.fields.find((v) => v.t === 'text' && v.prop === 'alt');
-      if (alt && alt.t === 'text') names.push({ ...alt, label: `${alt.label}: ${r.name.split(/[\n|]/)[0]}` });
+      if (alt && alt.t === 'text') {
+        // Two rows can share a name (a new stack sign starts with two); every field needs a label of its own, or typing in one loses its place.
+        const label = `${alt.label}: ${r.name.split(/[\n|]/)[0]}`;
+        const n = (used.get(label) ?? 0) + 1;
+        used.set(label, n);
+        names.push({ ...alt, label: n > 1 ? `${label} (${n})` : label });
+      }
     }
     const langFields = ['Second language', 'Language name', 'Goes', 'Set like', 'English line size', 'Lettering of the second language', 'Thickness of the second language'];
     const at = out.fields.reduce((n, v, i) => (langFields.includes(v.label) ? i : n), -1);

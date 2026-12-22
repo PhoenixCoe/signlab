@@ -11,12 +11,17 @@ import { atlasStem } from './stem';
 export const isAlphabet = (key: string): key is FontId => (SHIPPED_IDS as string[]).includes(key);
 
 /**
- * Shapes text in a loaded font. Null when the font is not ready, or when it lacks characters the sign
- * alphabets have: an Arabic font given to a direction leaves its road number as it was.
+ * Shapes text in a loaded font. Null when the font is not ready, or when it has none of the characters of a
+ * text the sign alphabets can draw: an Arabic font given to a direction leaves its road number as it was.
+ * A line the font draws only in part stays in the chosen font, with the missing characters reported, so a
+ * letter the font lacks never turns the whole line into English.
  */
 export function ownShaped(key: string, text: string, cap: number, fill: string, grow = 0): Shaped | null {
   const s = shaped(key, text, cap, fill, grow);
-  return s && s.missing.length && !run('transport-medium', text, 1, fill).missing.length ? null : s;
+  if (!s || !s.missing.length) return s;
+  const wanted = [...text].filter((c) => c.trim()).length;
+  const lacking = s.missing.filter((c) => c.trim()).length;
+  return lacking >= wanted && !run('transport-medium', text, 1, fill).missing.length ? null : s;
 }
 
 /**

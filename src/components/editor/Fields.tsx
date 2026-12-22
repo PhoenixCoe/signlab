@@ -81,13 +81,19 @@ function toHex(h: number, s: number, v: number): string {
 
 /** Ready colours first, then a picker for any other: a square for strength and brightness, a slider for the colour, and the code. */
 function ColourField({ f, change, tag }: { f: Extract<Field, { t: 'colour' }>; change: Change; tag: string }) {
+  return <ColourPicker label={f.label} value={f.value} options={f.options} onChange={(v, picking) => change((d) => f.set(d, v), picking ? `${tag}:pick` : undefined)} />;
+}
+
+/** The colour picker on its own, for any panel that is not editing a sign. */
+export function ColourPicker({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (hex: string, picking: boolean) => void }) {
+  const f = { label, value, options };
   const [open, setOpen] = useState(false);
   const [hsv, setHsv] = useState<[number, number, number]>(() => toHsv(f.value));
   const [code, setCode] = useState<string | null>(null);
   const [hold, setHold] = useState(false);
   useEffect(() => { if (!hold) setHsv(toHsv(f.value)); }, [f.value, hold]);
   const listed = f.options.some(([v]) => v && v.toLowerCase() === f.value.toLowerCase());
-  const apply = (h: [number, number, number]) => { setHsv(h); setCode(null); const hex = toHex(...h); change((d) => f.set(d, hex), `${tag}:pick`); };
+  const apply = (h: [number, number, number]) => { setHsv(h); setCode(null); onChange(toHex(...h), true); };
   const at = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     apply([hsv[0], clamp01((e.clientX - r.left) / r.width), 1 - clamp01((e.clientY - r.top) / r.height)]);
@@ -98,7 +104,7 @@ function ColourField({ f, change, tag }: { f: Extract<Field, { t: 'colour' }>; c
       <span className="k">{f.label}</span>
       <span className="swatches">
         {f.options.map(([v, name]) => (
-          <button type="button" key={v || 'auto'} className={v ? '' : 'auto'} style={v ? { background: v } : undefined} title={name} aria-label={name} aria-pressed={f.value === v} onClick={() => change((d) => f.set(d, v))}>{v ? '' : name}</button>
+          <button type="button" key={v || 'auto'} className={v ? '' : 'auto'} style={v ? { background: v } : undefined} title={name} aria-label={name} aria-pressed={f.value === v} onClick={() => onChange(v, false)}>{v ? '' : name}</button>
         ))}
         <button type="button" className="auto any" aria-expanded={open} aria-pressed={open || (!listed && !!f.value)} onClick={() => setOpen((v) => !v)}>Any colour</button>
       </span>
@@ -126,7 +132,7 @@ function ColourField({ f, change, tag }: { f: Extract<Field, { t: 'colour' }>; c
               onChange={(e) => {
                 const v = e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`;
                 setCode(v);
-                if (/^#[0-9a-f]{6}$/i.test(v)) { setHsv(toHsv(v)); change((d) => f.set(d, v.toUpperCase()), `${tag}:pick`); }
+                if (/^#[0-9a-f]{6}$/i.test(v)) { setHsv(toHsv(v)); onChange(v.toUpperCase(), true); }
               }} onBlur={() => setCode(null)} />
           </label>
         </div>

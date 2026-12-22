@@ -10,6 +10,7 @@ import { pixelSize, rasterise } from '@/export/raster';
 import { DPIS, RECOMMENDED, recommendedScale, SCALES } from '@/export/recommended';
 import { Modal } from '../Modal';
 import { Select } from '../Select';
+import { ColourPicker } from './Fields';
 
 interface Settings {
   format: Format;
@@ -96,7 +97,7 @@ export function ExportDialog({ doc, built, issues, name: title, compliant, onClo
       {s.format === 'png' && (
         <label className="swt"><span className="swt-l">See-through background</span><button type="button" role="switch" aria-checked={s.transparent} className="swt-b" onClick={() => set({ transparent: !s.transparent })}><i /></button></label>
       )}
-      {solid && <label className="lab"><span className="k">Background</span><input type="color" className="field" value={s.background} onChange={(e) => set({ background: e.target.value })} /></label>}
+      {solid && <ColourPicker label="Background" value={s.background} options={[['#FFFFFF', 'White'], ['#000000', 'Black'], ['#CCCCCC', 'Light grey']]} onChange={(background) => set({ background })} />}
       <p className="note" aria-live="polite">
         {raster && `${px.w.toLocaleString('en-GB')} × ${px.h.toLocaleString('en-GB')} pixels at ${Math.round(px.dpi)} DPI. `}
         {(raster || vector) && `Prints ${Math.round(wmm)} × ${Math.round(hmm)} mm.`}

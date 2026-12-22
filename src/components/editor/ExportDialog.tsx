@@ -5,6 +5,7 @@ import type { Doc } from '@/engine/model';
 import { sceneToSvg, type Issue } from '@/engine/scene';
 import { cleanName, defaultName, download, EXTENSION, specSheet, svgAtScale, UK_CMYK, type Format } from '@/export/files';
 import { sceneToPdf } from '@/export/pdf';
+import { loadPictures } from '@/export/pictures';
 import { pixelSize, rasterise } from '@/export/raster';
 import { DPIS, RECOMMENDED, recommendedScale, SCALES } from '@/export/recommended';
 import { Modal } from '../Modal';
@@ -56,7 +57,7 @@ export function ExportDialog({ doc, built, issues, name: title, compliant, onClo
     try {
       let blob: Blob;
       if (s.format === 'svg') blob = new Blob([svgAtScale(built, scale)], { type: 'image/svg+xml' });
-      else if (s.format === 'pdf') blob = new Blob([sceneToPdf(built, scale, s.colour === 'cmyk' ? { mode: 'cmyk', cmyk: doc.country === 'uk' ? UK_CMYK : undefined } : { mode: 'rgb' }, stem)], { type: 'application/pdf' });
+      else if (s.format === 'pdf') blob = new Blob([sceneToPdf(built, scale, s.colour === 'cmyk' ? { mode: 'cmyk', cmyk: doc.country === 'uk' ? UK_CMYK : undefined } : { mode: 'rgb' }, stem, await loadPictures(built))], { type: 'application/pdf' });
       else if (s.format === 'json') blob = new Blob([JSON.stringify(specSheet(doc, built, issues, compliant), null, 2)], { type: 'application/json' });
       else {
         if (px.tooBig) throw new Error('That is larger than a browser can draw. Lower the DPI or choose a smaller print scale.');

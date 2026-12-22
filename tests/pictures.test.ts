@@ -35,3 +35,21 @@ describe('pictures and the blank sign frame', () => {
     expect(growthOf(fit)).toBeNull();
   });
 });
+
+import { sceneToPdf } from '../src/export/pdf';
+import type { Scene } from '../src/engine/scene';
+
+describe('PDF pictures', () => {
+  const scene = { w: 100, h: 50, unitMm: 1, nodes: [{ k: 'image', href: 'x', x: 10, y: 5, w: 40, h: 20 }] } as unknown as Scene;
+  const pic = { w: 2, h: 2, colour: new Uint8Array([1, 2, 3]), alpha: new Uint8Array([4, 5]) };
+  it('holds a picture and its see-through part as image objects', () => {
+    const text = new TextDecoder('latin1').decode(sceneToPdf(scene, 1, { mode: 'rgb' }, 'p', new Map([['x', pic]])));
+    expect(text).toContain('/Subtype /Image');
+    expect(text).toContain('/SMask 7 0 R');
+    expect(text).toContain('/Im0 Do');
+  });
+  it('leaves out a picture it was not given', () => {
+    const text = new TextDecoder().decode(sceneToPdf(scene, 1));
+    expect(text).not.toContain('/Im0');
+  });
+});

@@ -155,6 +155,17 @@ const UK_SECTIONS: Section[] = [
       { head: ['Colour', 'BS 381C'], rows: [['Yellow', '355'], ['Orange', '557'], ['Red', '537'], ['Blue', '109'], ['Green', '225'], ['Dark green', '226'], ['Brown', '411'], ['Grey', '693']] }],
   },
   {
+    title: 'Credits and licences', status: 'checked', source: 'Licence files shipped with the fonts',
+    blocks: [{ heading: 'Lettering', list: [
+      'Transport Medium and Transport Heavy are the Roadgeek 2005 drawings by Michael D. Adams. They are free to use on the web, for hobby and for teaching. Their licence says they must not be used for commercial work off the web, including making real road signs.',
+      'The FHWA alphabets are the Roadgeek 2014 re-creations by Sammi De Guzman, under the MIT licence.',
+      'Roadgeek says none of these fonts is a claim to meet any specification. For signs that will be made and put up, use the official fonts and artwork from the road authority.',
+    ] }, { heading: 'Sign artwork', list: [
+      'Official UK sign shapes and pictures are redrawn from the Department for Transport traffic sign images. They are Crown copyright.',
+      'Pictures you add yourself, and fonts you upload, are yours. SignLab marks them as not part of any standard.',
+    ] }],
+  },
+  {
     title: 'Still to be checked', status: 'open', source: 'Not yet read page by page',
     blocks: [{ list: [
       'Chapter 7 sections 11 to 14 and appendices A, B, C, F and G.',
@@ -213,6 +224,17 @@ const US_SECTIONS: Section[] = [
         ['Yellow', '15 to 45', '24 to 45'], ['Green', '3 to 9', '3 to 12'], ['Blue', '1 to 10', '1 to 10'],
       ] },
     ],
+  },
+  {
+    title: 'Credits and licences', status: 'checked', source: 'Licence files shipped with the fonts',
+    blocks: [{ heading: 'Lettering', list: [
+      'Transport Medium and Transport Heavy are the Roadgeek 2005 drawings by Michael D. Adams. They are free to use on the web, for hobby and for teaching. Their licence says they must not be used for commercial work off the web, including making real road signs.',
+      'The FHWA alphabets are the Roadgeek 2014 re-creations by Sammi De Guzman, under the MIT licence.',
+      'Roadgeek says none of these fonts is a claim to meet any specification. For signs that will be made and put up, use the official fonts and artwork from the road authority.',
+    ] }, { heading: 'Sign artwork', list: [
+      'Official UK sign shapes and pictures are redrawn from the Department for Transport traffic sign images. They are Crown copyright.',
+      'Pictures you add yourself, and fonts you upload, are yours. SignLab marks them as not part of any standard.',
+    ] }],
   },
   {
     title: 'Still to be checked', status: 'open', source: 'Not yet read page by page',

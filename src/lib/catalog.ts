@@ -1,4 +1,5 @@
 /** How the signs are grouped, and how each starting point becomes a sign that can be edited. */
+import { makeItem } from '@/engine/free';
 import { officialFor } from '@/engine/official';
 import { defaultDoc, freeStart, type Doc } from '@/engine/model';
 import { entryById, LIBRARY, type Entry } from '@/engine/picture';
@@ -21,7 +22,7 @@ export const SECTIONS: Record<Country, Section[]> = {
     { id: 'parking', name: 'Parking and bus', short: 'Parking', cats: ['dft-on-street-parking', 'dft-bus-and-cycle-signs', 'dft-tram-signs'], templates: [] },
     { id: 'walking', name: 'Walking and cycling', short: 'Walking', cats: ['dft-signs-for-cyclists-and-pedestrians', 'dft-pedestrian-cycle-equestrian', 'dft-pedestrian-zone-signs'], templates: [] },
     { id: 'crossings', name: 'Crossings and bridges', short: 'Crossings', cats: ['dft-level-crossing-signs', 'dft-low-bridge-signs'], templates: [] },
-    { id: 'information', name: 'Information', short: 'Information', cats: ['dft-information-signs', 'information'], templates: ['plate'] },
+    { id: 'information', name: 'Information', short: 'Information', cats: ['dft-information-signs', 'information'], templates: ['plate', 'border'] },
     { id: 'other', name: 'Lane control and other', short: 'Other', cats: ['dft-tidal-flow-lane-control', 'dft-miscellaneous'], templates: ['custom', 'free'] },
   ],
   us: [
@@ -46,6 +47,7 @@ export const TEMPLATES: Record<string, { name: string; line: string }> = {
   lanes: { name: 'Lane drop', line: 'Which lane goes where' },
   plate: { name: 'Text plate', line: 'Your own words' },
   custom: { name: 'Other scripts', line: 'Arabic, Chinese and more' },
+  border: { name: 'Country border', line: 'Welcome plate, speed limit, units' },
   free: { name: 'Blank square', line: 'Anything you like, no rules' },
   guide: { name: 'Freeway guide sign', line: 'Exits and shields' },
   conventional: { name: 'Destination sign', line: 'Places and distances' },
@@ -73,7 +75,28 @@ export function blankDoc(country: Country): Doc {
   return country === 'uk' ? { ...d, uk: { ...d.uk, type: 'free' } } : { ...d, us: { ...d.us, type: 'free' } };
 }
 
-export const templateDoc = (country: Country, type: string): Doc => (type === 'free' ? blankDoc(country) : newDoc({ ...defaultDoc(), country }, type));
+/**
+ * The sign at the border of Northern Ireland: a welcome plate, the speed limit roundel (diagram 670)
+ * and a plate giving the units, one below the next with nothing behind them. It is built from parts you can change.
+ */
+export function borderDoc(): Doc {
+  const W = 900, gap = 40;
+  const board = { w: W, h: 1400, unit: 'mm' as const, bg: '' };
+  const plate = (y: number, h: number, id: string) => ({ ...makeItem(board, { kind: 'shape', shape: 'rect', x: W / 2, y, w: W, h, fill: '#FFFFFF', stroke: '#000000', strokeW: 14, radius: 30 }), id });
+  const line = (text: string, y: number, h: number) => makeItem(board, { kind: 'text', text, font: 'transport-medium', fill: '#000000', align: 'centre', x: W / 2, y, h });
+  const top = 430, ring = 600, low = 270;
+  const ringTop = top + gap, lowTop = ringTop + ring + gap;
+  const items = [
+    plate(top / 2, top, 'welcome'), line('Welcome to', 105, 52), line('NORTHERN', 215, 84), line('IRELAND', 320, 84),
+    makeItem(board, { kind: 'sign', sign: 'uk-dft-speed-limit-signs-5', x: W / 2, y: ringTop + ring / 2, w: ring, h: ring }),
+    plate(lowTop + low / 2, low, 'units'), line('Speed limits in', lowTop + 85, 52), line('miles per hour', lowTop + 185, 52),
+  ];
+  const free = { ...freeStart('mm'), w: W, h: lowTop + low, bg: '', border: '#000000', borderW: 0, radius: 0, grow: false, items };
+  const d = defaultDoc();
+  return { ...d, country: 'uk', free, uk: { ...d.uk, type: 'free' } };
+}
+
+export const templateDoc = (country: Country, type: string): Doc => (type === 'free' ? blankDoc(country) : type === 'border' ? borderDoc() : newDoc({ ...defaultDoc(), country }, type));
 
 /** A sign from the library, ready to edit. The DfT's own signs keep their sizes and plates. */
 export function libraryDoc(e: Entry): Doc {

@@ -8,7 +8,9 @@ import { layoutPicture } from './picture';
 import type { Doc } from './model';
 import { plainUs } from './own';
 import { xHeightFor } from '../lint/audit';
-import type { Scene } from './scene';
+import { group, type Box, type Node, type Scene } from './scene';
+import { num } from './geom';
+import { stretchBoard } from './grow';
 import { layoutUk } from './uk';
 import { typesetDeep } from './text';
 import { layoutUs, type UsFacts } from './us';
@@ -27,7 +29,7 @@ export function resolve(doc: Doc, strict: boolean): Doc {
 /** The sign, with the user's own changes on top of what the standard draws. */
 export function build(chosen: Doc, strict: boolean): Built {
   const doc = resolve(typesetDeep(chosen), strict);
-  const base = layout(doc, strict);
+  const base = grown(doc, layout(doc, strict));
   const added = (doc.edits?.added ?? []).map(placeItem);
   return withParts({
     ...base,
@@ -35,6 +37,24 @@ export function build(chosen: Doc, strict: boolean): Built {
     tiles: [...base.tiles, ...added.flatMap((a) => a.tiles)],
     missing: [...new Set([...base.missing, ...added.flatMap((a) => a.missing)])],
   }, doc.edits);
+}
+
+/**
+ * A library drawing grows by stretching its own board; where it has none, the page simply grows round it.
+ * Built UK signs make room for themselves in `layoutUk`.
+ */
+function grown(doc: Doc, base: Omit<Built, 'parts'>): Omit<Built, 'parts'> {
+  const p = doc.edits?.pad;
+  const type = doc.country === 'uk' ? doc.uk.type : doc.us.type;
+  const drawn = doc.country === 'uk' && (!!doc.picture || type === 'official');
+  if (!p || !drawn || (!p.l && !p.t && !p.r && !p.b)) return base;
+  const sh = (b: Box): Box => ({ ...b, x: b.x + p.l, y: b.y + p.t });
+  return {
+    ...base, w: base.w + p.l + p.r, h: base.h + p.t + p.b,
+    nodes: [group(`translate(${num(p.l)} ${num(p.t)})`, stretchBoard(base.nodes, p) ?? base.nodes)],
+    tiles: base.tiles.map(sh), ...(base.picks ? { picks: base.picks.map(sh) } : {}),
+    ...(base.handles ? { handles: base.handles.map((h) => ({ ...h, x: h.x + p.l, y: h.y + p.t })) } : {}),
+  };
 }
 
 /** Under the strict lock every override is ignored, so the drawing follows the standard. */

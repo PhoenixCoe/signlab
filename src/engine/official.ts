@@ -91,30 +91,43 @@ export const artworkFor = (o: OfficialDoc) => [officialFor(o), ...o.extra.map(by
 
 /** One block of wording as drawn: each line with where it starts, and (if retyped) how it is drawn. */
 export interface SetLine { t: string; x: number; base: number; w: number; draw?: Node }
-export function setBlock(b: Block, text: string | undefined, missing?: Set<string>, force = false): SetLine[] {
-  if (text === undefined || (text === blockText(b) && !force)) return b.l.map(([t, x, base, w]) => ({ t, x, base, w }));
+export function setBlock(b: Block, text: string | undefined, missing?: Set<string>, force = false, line: 'l' | 'c' | 'r' = b.a): SetLine[] {
+  if (text === undefined && line !== b.a) text = blockText(b);
+  if (text === undefined || (text === blockText(b) && !force && line === b.a)) return b.l.map(([t, x, base, w]) => ({ t, x, base, w }));
   const lay = (k: number) => text.split('\n').map((t) => ({ t, r: run(b.f as FontId, t, k, b.c, { ...(b.s ? { space: b.s } : {}), ...(b.t ? { tracking: b.t } : {}) }) }));
   let runs = lay(b.k);
-  // A placeholder is set no wider than the name it replaces, so that it stays inside its panel.
-  if (b.ph !== undefined && text === b.ph) {
+  // A place name is set no wider than the sample it replaces, so that it stays inside its panel.
+  if (b.ph !== undefined) {
     const room = Math.max(...b.l.map((l) => l[3])), wide = Math.max(...runs.map(({ r }) => r.w));
     if (wide > room && room > 0) runs = lay(b.k * (room / wide));
   }
   runs.forEach(({ r }) => r.missing.forEach((m) => missing?.add(m)));
-  const edge = b.a === 'l' ? Math.min(...b.l.map((l) => l[1])) : b.a === 'r' ? Math.max(...b.l.map((l) => l[1] + l[3])) : b.l.reduce((n, l) => n + l[1] + l[3] / 2, 0) / b.l.length;
+  // The block's room is the span of its drawn lines; the lines are set to its left edge, its right edge or its middle.
+  const left = Math.min(...b.l.map((l) => l[1])), right = Math.max(...b.l.map((l) => l[1] + l[3]));
+  const edge = line === 'l' ? left : line === 'r' ? right : line === b.a ? b.l.reduce((n, l) => n + l[1] + l[3] / 2, 0) / b.l.length : (left + right) / 2;
   return runs.map(({ t, r }, j) => {
-    const x = b.a === 'l' ? edge : b.a === 'r' ? edge - r.w : edge - r.w / 2;
+    const x = line === 'l' ? edge : line === 'r' ? edge - r.w : edge - r.w / 2;
     const base = b.l[0][2] + j * b.p;
     return { t, x, base, w: r.w, draw: r.draw(x, base) };
   });
 }
 
+/**
+ * The wording and line-up of the user's own that still show. Under the lock only place names do: they are
+ * the sign owner's to fill in, where everything else is fixed by the table.
+ */
+export function ownWords(sign: Official, o: OfficialDoc, strict: boolean): { words?: Record<string, string>; align?: Record<string, 'l' | 'c' | 'r'> } {
+  const blocks = wordsOf(sign.id);
+  const keep = <T,>(m?: Record<string, T>) => (m && strict ? Object.fromEntries(Object.entries(m).filter(([i]) => blocks[+i]?.ph !== undefined)) : m);
+  return { words: keep(o.words), align: keep(o.align) };
+}
+
 /** The lines of lettering on a sign, as boxes in the drawing's own units, so that they can be clicked and typed over. */
-export function wordTiles(sign: Official, words?: Record<string, string>): Box[] {
+export function wordTiles(sign: Official, words?: Record<string, string>, align?: Record<string, 'l' | 'c' | 'r'>): Box[] {
   return wordsOf(sign.id).flatMap((b, i) => {
     if (!b) return [];
     const cap = atlasFor(b.f as FontId).cap * b.k;
-    return setBlock(b, words?.[i] ?? b.ph).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
+    return setBlock(b, words?.[i] ?? b.ph, undefined, false, align?.[i]).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
   });
 }
 
@@ -123,7 +136,7 @@ export function wordTiles(sign: Official, words?: Record<string, string>): Box[]
  * Lettering that has been read is cut out of the paths and kept in a part of its own (`words.N`); where
  * the wording has been retyped, the original letters are left out and the new ones set in their place.
  */
-export function art(sign: Official, width: number, edit: { words?: Record<string, string>; missing?: Set<string>; force?: boolean } = {}): Node[] | null {
+export function art(sign: Official, width: number, edit: { words?: Record<string, string>; align?: Record<string, 'l' | 'c' | 'r'>; missing?: Set<string>; force?: boolean } = {}): Node[] | null {
   const svg = ART.get(sign.id);
   if (!svg) return null;
   const inner = /<g transform="([^"]+)">/.exec(svg)?.[1] ?? '';
@@ -154,8 +167,9 @@ export function art(sign: Official, width: number, edit: { words?: Record<string
   for (const [i, g] of groups) {
     const b = blocks[i];
     const text = edit.words?.[i] ?? b?.ph;
-    if (!b || text === undefined || (text === blockText(b) && !edit.force)) continue;
-    g.nodes = [group('scale(10)', setBlock(b, text, edit.missing, edit.force).flatMap((l) => (l.draw ? [l.draw] : [])))];
+    const line = edit.align?.[i] ?? b?.a;
+    if (!b || (text === undefined && line === b.a) || (text === blockText(b) && !edit.force && line === b.a)) continue;
+    g.nodes = [group('scale(10)', setBlock(b, text, edit.missing, edit.force, line).flatMap((l) => (l.draw ? [l.draw] : [])))];
   }
   const k = width / sign.vw;
   return [group(`scale(${+k.toFixed(6)})`, [group(inner, nodes)])];
@@ -248,13 +262,14 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
 
   interface Part { w: number; h: number; draw: (x: number, y: number) => Node[] }
   const parts: Part[] = [];
-  const mainArt = art(sign, main.w, { words: strict ? undefined : o.words, missing: ctx.missing, force: FORCE.on });
+  const own = ownWords(sign, o, strict);
+  const mainArt = art(sign, main.w, { ...own, missing: ctx.missing, force: FORCE.on });
   if (!mainArt) issues.push({ level: 'info', title: 'Fetching the artwork', detail: 'The drawing appears as soon as it has loaded.' });
   const unit = main.w / sign.vw;
   parts.push({
     w: main.w, h: main.h,
     draw: (x, y) => {
-      ctx.tiles.push(...wordTiles(sign, strict ? undefined : o.words).map((t) => ({ ...t, x: x + t.x * unit, y: y + t.y * unit, w: t.w * unit, h: t.h * unit })));
+      ctx.tiles.push(...wordTiles(sign, own.words, own.align).map((t) => ({ ...t, x: x + t.x * unit, y: y + t.y * unit, w: t.w * unit, h: t.h * unit })));
       return [group(`translate(${num(x)} ${num(y)})`, mainArt ? pieces(mainArt) : [])];
     },
   });

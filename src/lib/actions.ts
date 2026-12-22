@@ -248,8 +248,8 @@ export function fitToContents(d: Doc): Doc {
   return { ...d, free: { ...f, w: Math.round((box[2] - box[0] + 2 * m) * 100) / 100, h: Math.round((box[3] - box[1] + 2 * m) * 100) / 100, items: f.items.map((v) => ({ ...v, x: v.x + m - box[0], y: v.y + m - box[1] })) } };
 }
 
-/** Whether a built UK sign can take room round it (the official artwork and library drawings cannot). */
-export const canGrow = (d: Doc) => d.country === 'uk' && !d.picture && !['official', 'free', 'custom'].includes(d.uk.type);
+/** Whether a UK sign can take room round it: built signs, official drawings and library pictures. Free designs and other scripts have their own sizes. */
+export const canGrow = (d: Doc) => d.country === 'uk' && d.uk.type !== 'free' && d.uk.type !== 'custom';
 
 /**
  * A built sign grows to hold what has been put past its edge, as a blank one does: room is added on the
@@ -259,7 +259,7 @@ export function growBuilt(d: Doc, build: (d: Doc) => Built): Doc {
   const e = d.edits;
   if (!canGrow(d) || !e?.added.length || e.fixed) return d;
   const built = build(d);
-  const gap = 2; // stroke widths of margin left clear beyond the farthest thing
+  const gap = built.unit === 'sw' ? 2 : 30 / built.unitMm; // margin left clear beyond the farthest thing
   let l = 0, t = 0, r = 0, b = 0;
   for (const it of e.added) {
     const s = drawItem(it);

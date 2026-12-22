@@ -93,17 +93,9 @@ function Add({ doc, add, onFiles, change }: Pick<Props, 'doc' | 'add' | 'change'
     return out;
   }, [country, mine]);
 
-  if (guarded(doc)) {
-    return (
-      <>
-        <p className="hint lockhint">This sign follows TSRGD. Its wording, symbols and layout are set by the Regulations, so nothing can be added to it. Click a part of the sign to change what TSRGD permits.</p>
-        <button type="button" className="btn" onClick={() => change(leaveStandard)}>Leave TSRGD for this sign</button>
-        <p className="hint">The sign is then marked as not a TSRGD sign, and nothing on it is checked.</p>
-      </>
-    );
-  }
   return (
     <>
+      {guarded(doc) && <p className="hint lockhint">Adding anything here turns TSRGD off for this sign. Switch TSRGD back on in the top bar to check it again.</p>}
       <button type="button" className="btn" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ kind: 'text' }))} onClick={() => add({ kind: 'text' })}><Icon name="text" /> Add text</button>
       {isFreeDoc(doc) && <button type="button" className="btn" onClick={() => add({ kind: 'frame' })} title="A new sign hung below the lowest one, on the same backing board"><Icon name="plus" size={16} /> Add a sign below</button>}
       <label className="btn upload">

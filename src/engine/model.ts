@@ -59,6 +59,8 @@ export interface OfficialDoc {
   own: string;
   /** Wording the user has typed over the sign's own, by block number, used only in free mode. */
   words?: Record<string, string>;
+  /** Where each block of wording sits in its room, by block number: the left edge, the middle or the right edge. */
+  align?: Record<string, 'l' | 'c' | 'r'>;
   /** Lettering of the plate wording; the standard one when empty. Free edit only. */
   font?: string;
 }

@@ -120,8 +120,8 @@ function Sheet({ design }: { design: Design }) {
   }, []);
   const addRef = useRef<(s: Spec, at?: { x: number; y: number }) => void>(() => undefined);
   const add = (spec: Spec, at?: { x: number; y: number }) => {
-    const why = addRefusal(doc, spec.kind);
-    if (why) { setGuardNote(why); return; }
+    // Putting anything of your own on a TSRGD sign takes it out of the standard; the switch in the top bar puts it back.
+    if (guarded(doc)) change(leaveStandard);
     if (spec.kind === 'frame') {
       const r = boardBelow(doc);
       change(() => r.doc); pick(r.id);

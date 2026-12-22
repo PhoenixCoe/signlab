@@ -84,6 +84,18 @@ export function changes(d: Doc): Change[] {
       });
     }
   }
-  if (!d.picture && usesOwn({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '', words: undefined } } })) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
+  if (!d.picture && d.country === 'uk' && d.uk.type === 'official') {
+    const blocks = wordsOf(officialFor(d.uk.official).id);
+    for (const i of Object.keys(d.uk.official.align ?? {})) {
+      if (blocks[+i]?.ph !== undefined) continue;
+      const was = blocks[+i] ? blockText(blocks[+i]!).replace(/\n/g, ' / ') : 'the wording';
+      out.push({
+        id: `line-${i}`, key: `words.${i}`, action: 'Put it back',
+        text: `You moved “${was}” to the ${{ l: 'left', c: 'middle', r: 'right' }[d.uk.official.align![i]]} of its place. ${Std} draws it where the schedule shows it.`,
+        fix: (d) => { const align = { ...(d.uk.official.align ?? {}) }; delete align[i]; return { ...d, uk: { ...d.uk, official: { ...d.uk.official, align } } }; },
+      });
+    }
+  }
+  if (!d.picture && usesOwn({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '', words: undefined, align: undefined } } })) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
   return out;
 }

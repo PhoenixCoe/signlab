@@ -14,6 +14,7 @@ import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
 import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText, wordsOf, blockText, defaultText } from '@/engine/official';
+import { bodyOf } from '@/engine/grow';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
 import { usFonts } from '@/engine/own';
@@ -60,7 +61,8 @@ export function usesOwn(d: Doc): boolean {
   const u = d.uk;
   const arms: (Arm | undefined)[] = [...u.rows, ...u.exits, u.junction.left, u.junction.ahead, u.junction.right, u.flag, u.motorway.arm, u.lanes.exit, u.lanes.ahead];
   return arms.some((a) => !!a?.font) || !!u.plate.font || u.confirm.dests.some((v) => !!v.font) || !!u.official.font || !!u.official.own.trim()
-    || Object.keys(u.official.words ?? {}).some((i) => wordsOf(officialFor(u.official).id)[+i]?.ph === undefined) || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
+    || Object.keys(u.official.words ?? {}).some((i) => wordsOf(officialFor(u.official).id)[+i]?.ph === undefined)
+    || Object.keys(u.official.align ?? {}).some((i) => wordsOf(officialFor(u.official).id)[+i]?.ph === undefined) || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
 }
 
 // ---------------------------------------------------------------- added and free items
@@ -462,6 +464,18 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
         if (rule?.allowed.length) fields.push({ t: 'note', label: `${rule.ref} permits: ${rule.allowed.join('; ')}.` });
         if (was !== undefined) fields.push({ t: 'action', label: 'Put the sign\'s own words back', run: (d) => put(d, undefined) });
       }
+      // Where the words sit in their room. TSRGD fixes this for every block but a place name.
+      if (block.ph !== undefined || !guarded(d)) {
+        const now = u.official.align?.[i] ?? block.a;
+        fields.push({
+          t: 'pick', label: 'Line up', value: now, options: [['l', 'Left'], ['c', 'Centre'], ['r', 'Right']],
+          set: (d, v) => {
+            const align = { ...(d.uk.official.align ?? {}) };
+            if (v === block.a) delete align[i]; else align[i] = v as 'l' | 'c' | 'r';
+            return official(d, { align });
+          },
+        });
+      }
     } else if (group === 'art') {
       fields = [{ t: 'action', label: 'Type over this', run: (d) => typeOver(ctx, d, key) }];
     }
@@ -663,8 +677,25 @@ export function setType(d: Doc, type: string): Doc {
   return withEdits(next, { moves: {}, hidden: [], stroke: {}, added: e.added });
 }
 
+/** A library drawing's border and background as the two colours of the sign, as on a blank sign. */
+function drawingColours(ctx: Ctx, d: Doc): Field[] {
+  const { background, border } = bodyOf(ctx.built.nodes);
+  // Every piece of the body in that colour changes together, so the sign has one border and one background.
+  const named = (keys: string[], label: string): Field[] => {
+    if (!keys.length) return [];
+    const colours = (dd: Doc, k: string) => pieceColours(ctx, dd, k) as Extract<Field, { t: 'colour' }>[];
+    const first = colours(d, keys[0]);
+    return first.map((f, i): Field => ({ ...f, label: first.length > 1 ? `${label} ${i + 1}` : label, set: (dd: Doc, to: string) => keys.reduce((acc, k) => colours(acc, k)[i]?.set(acc, to) ?? acc, dd) }));
+  };
+  return [...named(border, 'Border colour'), ...named(background, 'Background colour')];
+}
+
 export function signPanel(ctx: Ctx, d: Doc): SignPanel {
   const out = signPanelRaw(ctx, d);
+  if (d.picture || (d.country === 'uk' && d.uk.type === 'official')) {
+    const at = out.fields.findIndex((v) => v.t === 'note');
+    out.fields.splice(at < 0 ? out.fields.length : at, 0, ...drawingColours(ctx, d));
+  }
   out.fields = guardFields(d, out.fields);
   if (d.country === 'uk' && d.uk.lang !== 'en' && !d.picture) {
     // The second-language names sit here with the sign, so nobody has to find them part by part.
@@ -680,7 +711,7 @@ export function signPanel(ctx: Ctx, d: Doc): SignPanel {
   if (canGrow(d) && !guarded(d)) out.fields.push(
     { t: 'check', label: 'Grow the sign to fit what is put on it', value: !editsOf(d).fixed, set: (d, on) => withEdits(d, { fixed: !on }) },
   );
-  if (guarded(d)) out.fields.push({ t: 'note', label: 'This sign follows TSRGD. Extra text, symbols, pictures and your own lettering are refused.' });
+  if (guarded(d)) out.fields.push({ t: 'note', label: 'This sign follows TSRGD. Adding your own text, symbols or pictures turns TSRGD off for it.' });
   else if (unlockedUk(d)) out.fields.push({ t: 'note', label: 'Left TSRGD: this is marked as not a TSRGD sign and nothing is checked.' }, { t: 'action', label: 'Hold it to TSRGD again', run: lockStandard });
   return out;
 }

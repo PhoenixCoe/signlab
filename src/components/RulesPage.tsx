@@ -11,7 +11,7 @@ const id = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export default function RulesPage() {
   const params = useSearchParams();
-  const [country, setCountry] = useState<Country>(() => (params.get('k') === 'us' ? 'us' : params.get('k') === 'uk' ? 'uk' : readPrefs().country));
+  const [country, setCountry] = useState<Country>(() => 'uk');
   const [want, setWant] = useState(() => params.get('s') ?? '');
   const book = RULEBOOK[country];
   const at = book.find((s) => id(s.title) === want) ?? book[0];
@@ -30,10 +30,6 @@ export default function RulesPage() {
       <Nav active="rules" />
       <main className="lib">
         <aside className="libside">
-          <div className="seg tight" role="group" aria-label="Country">
-            <button type="button" aria-pressed={country === 'uk'} onClick={() => pickCountry('uk')}>UK</button>
-            <button type="button" aria-pressed={country === 'us'} onClick={() => pickCountry('us')}>US</button>
-          </div>
           <nav aria-label="Rule topics">
             {book.map((s) => (
               <button key={s.title} type="button" className={s === at ? 'on' : ''} aria-current={s === at ? 'true' : undefined} onClick={() => setWant(id(s.title))}>

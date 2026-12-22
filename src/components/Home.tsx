@@ -42,7 +42,7 @@ const hello = (hour: number) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good 
 export default function Home() {
   const router = useRouter();
   const { who } = useAccount();
-  const [country, setCountry] = useState<Country>(() => readPrefs().country);
+  const [country, setCountry] = useState<Country>(() => 'uk');
   const [designs, setDesigns] = useState<Design[]>(() => { adoptOld(); return listDesigns(); });
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
@@ -84,15 +84,6 @@ export default function Home() {
         <header className="hero">
           <span className="ht" aria-hidden="true"><i /><i /><i /></span>
           <h1>{hello(new Date().getHours())}{first ? `, ${first}` : ''}</h1>
-          <div className="for">
-            <span className="cap">Signs for</span>
-            <div className="seg" role="group" aria-label="Country">
-              {(['uk', 'us'] as const).map((c) => (
-                <button key={c} type="button" className="withflag" aria-pressed={country === c} onClick={() => pickCountry(c)}><Flag country={c} height={16} />{STANDARD[c].name}</button>
-              ))}
-            </div>
-            <span className="hint">{country === 'uk' ? 'Follows TSRGD 2016' : 'MUTCD check still to be done'}</span>
-          </div>
         </header>
 
         {designs.length > 0 && (
@@ -151,7 +142,7 @@ export default function Home() {
                   <li key={t.name} className="card">
                     {t.to
                       ? <Link className="plate" href={`/library/?c=${t.to}`}>{inside}</Link>
-                      : <button type="button" className="plate" onClick={() => setAsking(true)}>{inside}</button>}
+                      : <button type="button" className="plate" onClick={() => { writePrefs({ country: 'uk' }); open('Blank sign', blankDoc('uk')); }}>{inside}</button>}
                   </li>
                 );
               })}

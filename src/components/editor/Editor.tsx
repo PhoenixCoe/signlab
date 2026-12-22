@@ -27,7 +27,7 @@ import { Keys, MOD } from './Keys';
 import { readPicture } from '@/lib/pictures';
 import { Menu, type MenuItem } from './Menu';
 import { ExportDialog } from './ExportDialog';
-import { addRefusal, leaveStandard, unlockedUk } from '@/lib/guard';
+import { addRefusal, guarded, leaveStandard, lockStandard, unlockedUk } from '@/lib/guard';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 
@@ -316,6 +316,12 @@ function Sheet({ design }: { design: Design }) {
           <button type="button" className="ib" aria-label="Zoom in" onClick={() => view.current?.zoomBy(1.25)}><Icon name="plus" size={15} /></button>
           <button type="button" className="ib" aria-label="Keys and mouse" title="Keys and mouse (?)" onClick={act.shortcuts}><Icon name="keys" size={16} /></button>
         </div>
+        {(guarded(doc) || left) && (
+          <label className="snap tsrgd-sw" title="On: the sign is held to TSRGD. Off: do what you like, nothing is checked.">
+            <button type="button" role="switch" aria-checked={!left} aria-label="Hold this sign to TSRGD" className="swt-b" onClick={() => change(left ? lockStandard : leaveStandard)}><i /></button>
+            <span onClick={() => change(left ? lockStandard : leaveStandard)}>TSRGD</span>
+          </label>
+        )}
         {own && (!wrong || left) ? <span className="chip own">{left ? 'Not a TSRGD sign' : 'No rules apply'}</span>
           : wrong ? <button type="button" className="chip bad" onClick={showRules}><Icon name="warn" size={15} />{fails && !departures.length ? `${fails} rule ${fails === 1 ? 'problem' : 'problems'}` : `${wrong} ${wrong === 1 ? 'change' : 'changes'} from ${standard}`}</button>
           : <span className="chip ok"><Icon name="tick" size={15} />{doc.picture ? 'Library drawing' : doc.country === 'us' ? 'Standard layout' : `Follows ${standard}`}</span>}

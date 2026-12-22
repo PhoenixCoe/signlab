@@ -17,7 +17,7 @@ const PAGE = 60;
 export default function Library() {
   const router = useRouter();
   const params = useSearchParams();
-  const [country, setCountry] = useState<Country>(() => (params.get('k') === 'us' ? 'us' : params.get('k') === 'uk' ? 'uk' : readPrefs().country));
+  const [country, setCountry] = useState<Country>(() => 'uk');
   const [section, setSection] = useState(() => params.get('c') ?? 'all');
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [limit, setLimit] = useState(PAGE);
@@ -60,11 +60,6 @@ export default function Library() {
       <Nav active="library" />
       <main className="lib">
         <aside className="libside">
-          <div className="seg tight" role="group" aria-label="Country">
-            {(['uk', 'us'] as const).map((c) => (
-              <button key={c} type="button" className="withflag" aria-pressed={country === c} onClick={() => pickCountry(c)}><Flag country={c} height={15} />{c.toUpperCase()}</button>
-            ))}
-          </div>
           <nav aria-label="Sign groups">
             {names.map(([id, name, n]) => (
               <button key={id} type="button" className={id === (at ? at.id : 'all') ? 'on' : ''} aria-current={id === (at ? at.id : 'all') ? 'true' : undefined} onClick={() => setSection(id)}>

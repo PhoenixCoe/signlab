@@ -107,6 +107,17 @@ export function Inspector({ doc, built, strict, fonts, selected, act, onSelect, 
       {sign.add && (
         <button type="button" className="btn small" onClick={() => { const [next, key] = sign.add!.run(doc); change(() => next); onSelect([key]); }}><Icon name="plus" size={14} /> {sign.add.label}</button>
       )}
+      {listed && built.parts.filter((p) => p.key.startsWith('art.')).length > 0 && (
+        <>
+          <h3 className="cap">Colours and pieces</h3>
+          <p className="hint">Pick a piece here, or click it on the sign, to change its colour, size and place.</p>
+          <ul className="places">
+            {built.parts.filter((p) => p.key.startsWith('art.')).map((p) => (
+              <li key={p.key}><button type="button" className="go" onClick={() => onSelect([p.key])}><b>{partName(doc, p.key, built).name}</b></button></li>
+            ))}
+          </ul>
+        </>
+      )}
       {listed && <Link className="btn small" href="/library/">Choose a different sign</Link>}
       {check}
       <h3 className="cap">Measurements</h3>

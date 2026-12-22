@@ -8,7 +8,7 @@ const named = (d: Doc, key: string) => {
   const { kind, name } = partName(d, key);
   return name || `The ${kind.toLowerCase()}`;
 };
-const ADDED = { text: 'some text', arrow: 'an arrow', symbol: 'a symbol', shape: 'a shape', sign: 'a sign' } as const;
+const ADDED = { text: 'some text', arrow: 'an arrow', symbol: 'a symbol', shape: 'a shape', sign: 'a sign', copy: 'a copy of a piece' } as const;
 
 /** Takes the choices of lettering and colour off again. */
 function standardLettering(d: Doc): Doc {
@@ -48,6 +48,9 @@ export function changes(d: Doc): Change[] {
   for (const key of Object.keys(e.moves)) {
     out.push({ id: `move-${key}`, key, action: 'Put it back', text: `${named(d, key)} has been moved from where ${std} puts it.`, fix: (d) => { const moves = { ...editsOf(d).moves }; delete moves[key]; return set({ moves })(d); } });
   }
+  for (const key of Object.keys(e.scale ?? {})) {
+    out.push({ id: `size-${key}`, key, action: 'Put it back', text: `You resized ${named(d, key)}. ${Std} sets its size.`, fix: (d) => { const scale = { ...editsOf(d).scale }; delete scale[key]; return set({ scale })(d); } });
+  }
   for (const key of e.hidden) {
     if (e.added.some((v) => v.id === `t-${key.replace(/\./g, '-')}`)) continue;
     out.push({ id: `hide-${key}`, key, action: 'Restore it', text: `${named(d, key)} has been taken off the sign.`, fix: (d) => set({ hidden: editsOf(d).hidden.filter((k) => k !== key) })(d) });
@@ -59,6 +62,9 @@ export function changes(d: Doc): Change[] {
   for (const item of e.added.filter((v) => v.kind === 'text' && v.strokeW > 0)) {
     out.push({ id: `stroke-${item.id}`, key: item.id, action: 'Put it back', text: `You thickened the lettering of ${item.text.split('\n')[0] || 'your text'}.`, fix: (d) => (findItem(d, item.id) ? { ...d, edits: { ...editsOf(d), added: editsOf(d).added.map((v) => (v.id === item.id ? { ...v, strokeW: 0, stroke: '' } : v)) } } : d) });
   }
-  if (!d.picture && usesOwn(d)) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
+  if (!d.picture && d.country === 'uk' && d.uk.type === 'official' && d.uk.official.own.trim()) {
+    out.push({ id: 'wording', key: 'official.plate', action: 'Put it back', text: `You wrote your own plate wording. ${Std} only permits the wordings in its schedules.`, fix: (d) => ({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '' } } }) });
+  }
+  if (!d.picture && usesOwn({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '' } } })) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
   return out;
 }

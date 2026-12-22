@@ -10,7 +10,7 @@ import { ARROW_STYLES } from '@/engine/glyphs';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
-import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize } from '@/engine/official';
+import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText } from '@/engine/official';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
 import { usFonts } from '@/engine/own';
@@ -19,7 +19,7 @@ import { X_HEIGHTS, xHeightFor } from '@/lint/audit';
 export type Options = (readonly [string, string])[];
 export type Field =
   | { t: 'text'; label: string; value: string; set: (d: Doc, v: string) => Doc; prop?: string; lines?: boolean; hint?: string }
-  | { t: 'pick'; label: string; value: string; options: Options; set: (d: Doc, v: string) => Doc; font?: boolean }
+  | { t: 'pick'; label: string; value: string; options: Options; set: (d: Doc, v: string) => Doc; font?: boolean; prop?: string }
   | { t: 'num'; label: string; value: number; set: (d: Doc, v: number) => Doc; min?: number; max?: number; step?: number; unit?: string; slider?: boolean }
   | { t: 'check'; label: string; value: boolean; set: (d: Doc, v: boolean) => Doc }
   | { t: 'colour'; label: string; value: string; options: Options; set: (d: Doc, v: string) => Doc }
@@ -94,7 +94,12 @@ function shiftKeys(d: Doc, prefixes: string[], removed: number): Doc {
   };
   const e = editsOf(d);
   const map = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => { const n = rename(k); return n ? [[n, v]] : []; }));
-  return withEdits(d, { moves: map(e.moves), stroke: map(e.stroke), hidden: e.hidden.flatMap((k) => rename(k) ?? []) });
+  const keys = (list: string[]) => list.flatMap((k) => rename(k) ?? []);
+  return withEdits(d, {
+    moves: map(e.moves), stroke: map(e.stroke), hidden: keys(e.hidden),
+    ...(e.scale ? { scale: map(e.scale) } : {}), ...(e.order ? { order: keys(e.order) } : {}), ...(e.locked ? { locked: keys(e.locked) } : {}),
+    ...(e.groups ? { groups: e.groups.map(keys).filter((g) => g.length > 1) } : {}),
+  });
 }
 
 /** Takes away a list entry, or hides a piece that is part of the standard drawing. */
@@ -126,7 +131,7 @@ export function removePart(d: Doc, key: string): Doc {
 }
 
 // ---------------------------------------------------------------- names of things
-const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign' };
+const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy' };
 const SYMBOL_NAMES: Options = [['lorry', 'Lorry'], ['walker', 'Walker'], ['cycle', 'Cycle'], ['parking', 'Parking']];
 const SHAPE_NAMES: Options = [['rect', 'Rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['octagon', 'Octagon'], ['arrow', 'Block arrow']];
 function itemName(item: FreeItem): string {
@@ -233,7 +238,8 @@ function placeFields(ctx: Ctx, d: Doc, key: string): Field[] {
 }
 
 /** The most a stroke may add round each letter, from the height of the line. */
-const strokeMost = (ctx: Ctx, line: number) => { const most = shown(ctx.built, line * 0.12); return ctx.built.unit === 'in' ? Math.max(0.5, most) : Math.max(5, most); };
+// Any thicker than this and the letters run into each other.
+const strokeMost = (ctx: Ctx, line: number) => { const most = shown(ctx.built, line * 0.05); return ctx.built.unit === 'in' ? Math.max(0.25, most) : Math.max(4, most); };
 const SWATCHES: Options = [...new Map([...Object.values(UK), ...Object.values(US)].map((s) => [s.hex, s.name])).entries()];
 
 function strokeFields(ctx: Ctx, d: Doc, key: string, line: number): Field[] {
@@ -272,6 +278,8 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     fields.push({ t: 'pick', label: 'Symbol', value: item.glyph ?? 'lorry', options: SYMBOL_NAMES, set: (d, glyph) => set({ glyph })(d) }, size('Height', 'h'), colour('Colour', 'fill'));
   } else if (item.kind === 'sign') {
     fields.push(size('Width', 'w', 1));
+  } else if (item.kind === 'copy') {
+    fields.push({ t: 'num', label: 'Width', value: shown(ctx.built, item.w), unit, min: 0, set: (d, v) => { const w = fromShown(ctx.built, v); return w > 0 ? setItem(d, id, { w, h: (item.h * w) / item.w }) : d; } });
   } else {
     fields.push(
       { t: 'pick', label: 'Shape', value: item.shape, options: SHAPE_NAMES, set: (d, shape) => set({ shape: shape as FreeItem['shape'] })(d) },
@@ -383,7 +391,7 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
       fields = [
         { t: 'text', label: 'Route number', value: v.number, prop: 'number', set: (d, n) => set(d, { number: n.slice(0, 4) }) },
         { t: 'pick', label: 'Shield', value: v.kind, options: SHIELDS, set: (d, kind) => set(d, { kind: kind as typeof v.kind }) },
-        { t: 'pick', label: 'Direction', value: v.dir, options: CARDINALS, set: (d, dir) => set(d, { dir }) },
+        { t: 'pick', label: 'Direction', value: v.dir, prop: 'dir', options: CARDINALS, set: (d, dir) => set(d, { dir }) },
         fontPick(ctx, 'FHWA', v.font, (d, font) => set(d, { font })),
       ];
     } else if (group === 'dests') {
@@ -421,7 +429,7 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
       ];
     } else if (key === 'marker' || key === 'marker.dir' || key === 'arrow.marker') {
       const set = (d: Doc, c: Partial<UsDoc['marker']>) => us(d, { marker: { ...d.us.marker, ...c } });
-      const dir: Field = { t: 'pick', label: 'Direction', value: s.marker.dir, options: CARDINALS, set: (d, dir) => set(d, { dir }) };
+      const dir: Field = { t: 'pick', label: 'Direction', value: s.marker.dir, prop: 'dir', options: CARDINALS, set: (d, dir) => set(d, { dir }) };
       const arrowPick: Field = { t: 'pick', label: 'Arrow', value: s.marker.arrow, options: [['none', 'None'], ...US_ARROWS], set: (d, v) => set(d, { arrow: v as UsDoc['marker']['arrow'] }) };
       fields = key === 'marker.dir' ? [dir] : key === 'arrow.marker' ? [arrowPick] : [
         { t: 'text', label: 'Route number', value: s.marker.number, prop: 'number', set: (d, n) => set(d, { number: n.slice(0, 4) }) },
@@ -482,7 +490,7 @@ const laneCount = (d: Doc, side: 'exit' | 'ahead'): Field => {
 };
 const laneLayout = (d: Doc): Field => ({ t: 'pick', label: 'Lane sign', value: d.uk.lanes.layout, options: [['wedge', 'At the exit'], ['plain', 'Before the exit'], ['split', 'Road splits in two']], set: (d, v) => lane(d, { layout: v as UkDoc['lanes']['layout'] }) });
 const laneChevrons = (d: Doc): Field => ({ t: 'pick', label: 'Chevrons', value: d.uk.lanes.chevrons, options: [['auto', 'Automatic'], ['low', 'Low'], ['raised', 'Raised']], set: (d, v) => lane(d, { chevrons: v as UkDoc['lanes']['chevrons'] }) });
-const laneMiles = (d: Doc): Field => ({ t: 'pick', label: 'Miles to the exit', value: d.uk.lanes.distance, options: [...new Set(['', ...LANE_DISTANCES, d.uk.lanes.distance])].map((v) => [v, v || 'None'] as const), set: (d, distance) => lane(d, { distance }) });
+const laneMiles = (d: Doc): Field => ({ t: 'pick', label: 'Miles to the exit', prop: 'distance', value: d.uk.lanes.distance, options: [...new Set(['', ...LANE_DISTANCES, d.uk.lanes.distance])].map((v) => [v, v || 'None'] as const), set: (d, distance) => lane(d, { distance }) });
 
 // ---------------------------------------------------------------- official signs
 const EXTRA_NAMES: Record<string, string> = { '511': 'Reduce speed now', '513.2': 'Advised maximum speed', '513.1A': 'Lorries overturning', '817.2': 'Escape lane' };
@@ -518,6 +526,8 @@ function plateFields(ctx: Ctx, d: Doc): Field[] {
     out.push({ t: 'check', label: c, value: o.classes.includes(c), set: (d, on) => official(d, { classes: needs(11) ? [c] : on ? [...d.uk.official.classes, c] : d.uk.official.classes.filter((v) => v !== c) }) });
   }
   if (round ? o.circle : option) {
+    const words = plateText(sign, { ...o, own: '' }, true)?.groups.flat().join('\n') ?? '';
+    out.push({ t: 'text', label: 'Words on the plate', value: o.own || words, prop: 'plate', lines: true, set: (d, v) => official(d, { own: v.trim() === words.trim() ? '' : v }) });
     out.push({ t: 'pick', label: 'Plate letter height', value: String(o.xh), options: [['0', `Match the sign (${plateXh(sign, { ...o, xh: 0 })} mm)`], ...PLATE_HEIGHTS.map((v) => [String(v), `${v} mm`] as const)], set: (d, v) => official(d, { xh: Number(v) }) });
     out.push(fontPick(ctx, 'Transport Heavy', o.font, (d, font) => official(d, { font })));
   }

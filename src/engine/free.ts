@@ -116,7 +116,12 @@ function symbol(item: FreeItem): Drawn {
   return { w, h: item.h, nodes: [group(`translate(${num(-w / 2)} ${num(-item.h / 2)}) scale(${+k.toFixed(6)})`, [symbolNode(id, 0, 0, item.fill)])], missing: [] };
 }
 
-const DRAW = { text, shape, sign, arrow, symbol };
+/** A piece copied from a sign, kept one unit wide so that it can be made any size. */
+function copy(item: FreeItem): Drawn {
+  return { w: item.w, h: item.h, nodes: item.art ? [group(`scale(${+item.w.toFixed(5)})`, item.art)] : [], missing: [] };
+}
+
+const DRAW = { text, shape, sign, arrow, symbol, copy };
 export const drawItem = (item: FreeItem): Drawn => DRAW[item.kind](item);
 
 /** An item placed on a drawing, as a part of it, with the boxes of its words. */

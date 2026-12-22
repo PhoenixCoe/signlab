@@ -69,22 +69,52 @@ const union = (a: Rect, b: Rect): Rect => {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 };
 
+const ident = (m: M) => m.every((v, i) => Math.abs(v - ONE[i]) < 1e-9);
+const matrix = (m: M) => `matrix(${m.map((v) => +v.toFixed(6)).join(' ')})`;
+
+/** Takes every part out of the groups round it, keeping where it is drawn, so that they can be painted in any order. */
+function lift(nodes: Node[], rank: Map<string, number>): { under: Node[]; parts: Node[] } {
+  const lifted: { rank: number; n: number; node: Node }[] = [];
+  const pull = (list: Node[], m: M): Node[] => list.flatMap((n): Node[] => {
+    if (n.k !== 'group') return [n];
+    if (n.id) {
+      lifted.push({ rank: rank.get(n.id) ?? Infinity, n: lifted.length, node: ident(m) ? n : { k: 'group', tf: matrix(m), nodes: [n] } });
+      return [];
+    }
+    return [{ ...n, nodes: pull(n.nodes, mul(m, parseTransform(n.tf))) }];
+  });
+  const under = pull(nodes, ONE);
+  return { under, parts: lifted.sort((a, b) => (a.rank === b.rank ? a.n - b.n : a.rank - b.rank)).map((l) => l.node) };
+}
+
 /** Applies the user's changes to a drawing and lists its parts, in the order they are painted. */
 export function withParts<S extends Scene>(scene: S, edits?: Edits): S & { parts: Part[] } {
   const hidden = new Set(edits?.hidden);
   const parts = new Map<string, Part>();
+  /** For each resized part: how much bigger, and the point it grows about. */
+  const sized = new Map<string, { k: number; x: number; y: number }>();
   const walk = (nodes: Node[], m: M): Node[] => nodes.flatMap((n): Node[] => {
     if (n.k !== 'group') return [n];
     const t = mul(m, parseTransform(n.tf));
     if (!n.id) return [{ ...n, nodes: walk(n.nodes, t) }];
     if (hidden.has(n.id)) return [];
     const stroke = edits?.stroke[n.id];
-    let out: Node = stroke && stroke.w > 0 ? { ...n, nodes: stroked(n.nodes, t, stroke, !!n.ink) } : n;
+    // A piece cut out of an official drawing is as good a candidate for a stroke as lettering is.
+    let out: Node = stroke && stroke.w > 0 ? { ...n, nodes: stroked(n.nodes, t, stroke, !!n.ink || (n.id.startsWith('art.') || n.id.startsWith('words.'))) } : n;
     const by = edits?.moves[n.id];
+    const k = edits?.scale?.[n.id] ?? 1;
     let box = boundsOf(n.nodes, t);
     const pivot: [number, number] | undefined = n.pivot && [
       t[0] * n.pivot[0] + t[2] * n.pivot[1] + t[4], t[1] * n.pivot[0] + t[3] * n.pivot[1] + t[5],
     ];
+    if (k !== 1 && box) {
+      const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      sized.set(n.id, { k, x: cx, y: cy });
+      const det = m[0] * m[3] - m[1] * m[2] || 1;
+      const [lx, ly] = local(m, [cx - m[4], cy - m[5]]);
+      if (det) out = { k: 'group', tf: `translate(${+lx.toFixed(4)} ${+ly.toFixed(4)}) scale(${+k.toFixed(5)}) translate(${+(-lx).toFixed(4)} ${+(-ly).toFixed(4)})`, nodes: [out] };
+      box = { x: cx - (box.w * k) / 2, y: cy - (box.h * k) / 2, w: box.w * k, h: box.h * k };
+    }
     if (by) {
       const [x, y] = local(m, by);
       out = { k: 'group', tf: `translate(${+x.toFixed(4)} ${+y.toFixed(4)})`, nodes: [out] };
@@ -96,12 +126,22 @@ export function withParts<S extends Scene>(scene: S, edits?: Edits): S & { parts
     }
     return [out];
   });
-  const nodes = walk(scene.nodes, ONE);
+  let nodes = walk(scene.nodes, ONE);
+  let list = [...parts.values()];
+  if (edits?.order?.length) {
+    const rank = new Map(edits.order.map((key, i) => [key, i]));
+    const l = lift(nodes, rank);
+    nodes = [...l.under, ...l.parts];
+    list = list.map((p, n) => ({ p, n, r: rank.get(p.key) ?? Infinity })).sort((a, b) => (a.r === b.r ? a.n - b.n : a.r - b.r)).map((v) => v.p);
+  }
   const tiles: Box[] = scene.tiles.filter((t) => !(t.field && hidden.has(t.field))).map((t) => {
+    const g = t.field ? sized.get(t.field) : undefined;
     const by = t.field ? edits?.moves[t.field] : undefined;
-    return by ? { ...t, x: t.x + by[0], y: t.y + by[1] } : t;
+    let v = g ? { ...t, x: g.x + (t.x - g.x) * g.k, y: g.y + (t.y - g.y) * g.k, w: t.w * g.k, h: t.h * g.k } : t;
+    if (by) v = { ...v, x: v.x + by[0], y: v.y + by[1] };
+    return v;
   });
-  return { ...scene, nodes, tiles, parts: [...parts.values()] };
+  return { ...scene, nodes, tiles, parts: list };
 }
 
 /**
@@ -113,7 +153,7 @@ export function clusters(nodes: Node[], m: M, prefix: string): Node[] {
   const all = boundsOf(nodes, m);
   if (!all) return nodes;
   const area = all.w * all.h, gap = all.w * 0.025;
-  const face = boxes.map((b) => !b || b.w * b.h > area * 0.3 || (b.w > all.w * 0.8 && b.h > all.h * 0.8));
+  const face = nodes.map((n, i) => { const b = boxes[i]; return (n.k === 'group' && !!n.id) || !b || b.w * b.h > area * 0.3 || (b.w > all.w * 0.8 && b.h > all.h * 0.8); });
   const up = nodes.map((_, i) => i);
   const root = (i: number): number => (up[i] === i ? i : (up[i] = root(up[i])));
   for (let i = 0; i < nodes.length; i++) {

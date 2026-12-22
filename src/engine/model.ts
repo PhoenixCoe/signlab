@@ -1,5 +1,6 @@
 import { UK, US, type UkStatus } from './colors';
 import type { FontId } from './fonts';
+import type { Node } from './scene';
 
 export interface Arm {
   names: string; alt: string; route: string; status: UkStatus; bracket: boolean;
@@ -56,6 +57,8 @@ export interface OfficialDoc {
   extra: string[];
   /** The user's own plate wording, used only in free mode. */
   own: string;
+  /** Wording the user has typed over the sign's own, by block number, used only in free mode. */
+  words?: Record<string, string>;
   /** Lettering of the plate wording; the standard one when empty. Free edit only. */
   font?: string;
 }
@@ -164,11 +167,21 @@ export interface Edits {
   added: FreeItem[];
   /** Extra thickness around the lettering of a part; an empty colour means the lettering's own. */
   stroke: Record<string, { w: number; colour: string }>;
+  /** Parts made larger or smaller about their own middle. */
+  scale?: Record<string, number>;
+  /** Parts from the bottom layer to the top, once the user has changed which sits on which. */
+  order?: string[];
+  /** Parts that cannot be picked or moved on the sign. */
+  locked?: string[];
+  /** Parts that are picked together. */
+  groups?: string[][];
 }
 export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {
   id: string;
-  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol';
+  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol' | 'copy';
+  /** A copy of a piece of a sign: its drawing one unit wide, about the middle. */
+  art?: Node[];
   /** Which library arrow or route symbol. */
   glyph?: string;
   /** Centre of the item. */
@@ -204,39 +217,39 @@ export const DEFAULT_UK: UkDoc = {
   status: 'nonprimary',
   xh: 0,
   speed: 50,
-  lang: 'cy',
+  lang: 'en',
   second: DEFAULT_SECOND,
   junctionName: '',
   rows: [
-    { ...arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'), angle: 0 },
-    { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), angle: -90 },
-    { ...arm('Sully', 'B4267', 'nonprimary', 'Sili'), angle: 90 },
+    { ...arm('DESTINATION', 'A0000', 'nonprimary'), angle: 0 },
+    { ...arm('DESTINATION', 'A0000', 'nonprimary'), angle: -90 },
+    { ...arm('DESTINATION', 'B0000', 'nonprimary'), angle: 90 },
   ],
   junction: {
-    ahead: arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'),
-    left: arm('Barry', 'A4050', 'nonprimary', 'Y Barri'),
-    right: arm('Sully', 'B4267', 'nonprimary', 'Sili'),
+    ahead: arm('DESTINATION', 'A0000', 'nonprimary'),
+    left: arm('DESTINATION', 'A0000', 'nonprimary'),
+    right: arm('DESTINATION', 'B0000', 'nonprimary'),
   },
   approach: 'nonprimary',
   exits: [
-    { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), bearing: -90 },
-    { ...arm('Cowbridge', 'A4222', 'nonprimary', 'Y Bont-faen'), bearing: 0 },
-    { ...arm('Sully', 'B4267', 'nonprimary', 'Sili'), bearing: 90 },
+    { ...arm('DESTINATION', 'A0000', 'nonprimary'), bearing: -90 },
+    { ...arm('DESTINATION', 'A0000', 'nonprimary'), bearing: 0 },
+    { ...arm('DESTINATION', 'B0000', 'nonprimary'), bearing: 90 },
   ],
   sideLegend: 'below',
-  flag: { ...arm('Barry', 'A4050', 'nonprimary', 'Y Barri'), dir: 'left', distance: '' },
+  flag: { ...arm('DESTINATION', 'A0000', 'nonprimary'), dir: 'left', distance: '' },
   confirm: {
-    route: 'A4222',
+    route: 'A0000',
     dests: [
-      { name: 'Cowbridge', alt: 'Y Bont-faen', miles: '3' },
-      { name: 'Pontyclun', alt: 'Pont-y-clun', miles: '7' },
+      { name: 'DESTINATION', alt: '', miles: '3' },
+      { name: 'DESTINATION', alt: '', miles: '7' },
     ],
   },
-  motorway: { junction: '25', arm: arm('Nottingham', 'A52', 'motorway'), distance: '½', arrow: 'left' },
+  motorway: { junction: '25', arm: arm('DESTINATION', 'A0000', 'motorway'), distance: '½', arrow: 'left' },
   lanes: {
     layout: 'wedge', road: 'motorway', side: 'left', junction: '9', distance: '½', chevrons: 'auto',
-    exit: { ...arm('Worcester\nDudley\nWarley', 'A461', 'motorway'), lanes: 1, place: 'own' },
-    ahead: { ...arm('The NORTH WEST\nStafford\nWalsall', 'M6', 'motorway'), lanes: 2, place: 'beside' },
+    exit: { ...arm('DESTINATION\nDESTINATION\nDESTINATION', 'A0000', 'motorway'), lanes: 1, place: 'own' },
+    ahead: { ...arm('DESTINATION\nDESTINATION\nDESTINATION', 'M0000', 'motorway'), lanes: 2, place: 'beside' },
   },
   plate: { lines: 'Unsuitable for\nheavy goods vehicles', alt: 'Anaddas i\ngerbydau nwyddau trwm' },
   official: DEFAULT_OFFICIAL,
@@ -252,14 +265,14 @@ export const DEFAULT_US: UsDoc = {
   interchange: 'intermediate',
   series: 'fhwa-em',
   shields: [{ kind: 'interstate', number: '95', dir: 'NORTH' }],
-  dests: 'Baltimore\nPhiladelphia',
+  dests: 'DESTINATION\nDESTINATION',
   bottom: 'arrow',
   distance: '1 MILE',
   arrow: 'up-right',
   exit: { on: true, number: '43B', side: 'right' },
   lines: [
-    { name: 'Springfield', distance: '12', arrow: 'left' },
-    { name: 'Franklin', distance: '5', arrow: 'right' },
+    { name: 'DESTINATION', distance: '12', arrow: 'left' },
+    { name: 'DESTINATION', distance: '5', arrow: 'right' },
   ],
   street: { name: 'Maple', suffix: 'Ave', block: '400' },
   marker: { kind: 'us', number: '50', dir: 'EAST', arrow: 'right' },

@@ -9,3 +9,4 @@ private/
 .env*
 .DS_Store
 __pycache__/
+scripts/.words/

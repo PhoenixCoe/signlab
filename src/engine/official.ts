@@ -4,7 +4,7 @@
  */
 import index from '../data/signs/index.json';
 import { UK } from './colors';
-import { run } from './fonts';
+import { atlasFor, run, type FontId } from './fonts';
 import { ownRun } from './own';
 import { rrect, num } from './geom';
 import type { OfficialDoc, UkDoc } from './model';
@@ -52,22 +52,101 @@ export async function loadArtwork(ids: string[]): Promise<void> {
   await Promise.all(ids.filter((id) => !ART.has(id)).map(async (id) => {
     const sign = BY_ID.get(id);
     if (!sign) return;
-    const list = await file(sign.category);
-    registerArtwork(id, list[Number(id.slice(id.lastIndexOf('-') + 1))]);
+    const at = Number(id.slice(id.lastIndexOf('-') + 1));
+    const [list, words] = await Promise.all([file(sign.category), wordsFile(sign.category).catch(() => [] as ((Block | null)[] | 0)[])]);
+    WORDS.set(id, words[at] || []);
+    registerArtwork(id, list[at]);
   }));
 }
+/**
+ * The wording read off a drawing (scripts/read-words.ts): each block is lines of one lettering, stacked,
+ * with the contours that draw it, so that it can be picked up and typed over as one piece.
+ */
+export interface Block {
+  /** Alphabet, scale of its glyph units, colour, alignment and the gap from one baseline to the next. */
+  f: string; k: number; c: string; a: 'c' | 'l' | 'r'; p: number;
+  /** The gap between words, where the drawing's is not the alphabet's usual. */
+  s?: number;
+  /** Added space between letters, in glyph units. */
+  t?: number;
+  /** Each line: the words, its left edge, its baseline and its width, in the drawing's own units. */
+  l: [string, number, number, number][];
+  /** The contours that are these letters, as [path, contours]. */
+  r: [number, number[]][];
+}
+const WORDS = new Map<string, (Block | null)[]>();
+/** For the check that sets every block again from its own text, which must look exactly like the drawing. */
+export const FORCE = { on: false };
+/** The blocks of a sign by number; a block that could not be checked against the drawing is null and stays drawing. */
+export const wordsOf = (id: string) => WORDS.get(id) ?? [];
+const wordsFile = async (category: string) => (await import(`../data/signs/words-${category}.json`)).default as ((Block | null)[] | 0)[];
+export const blockText = (b: Block) => b.l.map((l) => l[0]).join('\n');
+
 /** The artwork a description needs: its sign and any second plates. */
 export const artworkFor = (o: OfficialDoc) => [officialFor(o), ...o.extra.map(byCode)].flatMap((s) => (s ? [s.id] : []));
 
-/** The paths of one piece of artwork, scaled so that its view box becomes `width` units wide. */
-export function art(sign: Official, width: number): Node[] | null {
+/** One block of wording as drawn: each line with where it starts, and (if retyped) how it is drawn. */
+export interface SetLine { t: string; x: number; base: number; w: number; draw?: Node }
+export function setBlock(b: Block, text: string | undefined, missing?: Set<string>, force = false): SetLine[] {
+  if (text === undefined || (text === blockText(b) && !force)) return b.l.map(([t, x, base, w]) => ({ t, x, base, w }));
+  const runs = text.split('\n').map((t) => ({ t, r: run(b.f as FontId, t, b.k, b.c, { ...(b.s ? { space: b.s } : {}), ...(b.t ? { tracking: b.t } : {}) }) }));
+  runs.forEach(({ r }) => r.missing.forEach((m) => missing?.add(m)));
+  const edge = b.a === 'l' ? Math.min(...b.l.map((l) => l[1])) : b.a === 'r' ? Math.max(...b.l.map((l) => l[1] + l[3])) : b.l.reduce((n, l) => n + l[1] + l[3] / 2, 0) / b.l.length;
+  return runs.map(({ t, r }, j) => {
+    const x = b.a === 'l' ? edge : b.a === 'r' ? edge - r.w : edge - r.w / 2;
+    const base = b.l[0][2] + j * b.p;
+    return { t, x, base, w: r.w, draw: r.draw(x, base) };
+  });
+}
+
+/** The lines of lettering on a sign, as boxes in the drawing's own units, so that they can be clicked and typed over. */
+export function wordTiles(sign: Official, words?: Record<string, string>): Box[] {
+  return wordsOf(sign.id).flatMap((b, i) => {
+    if (!b) return [];
+    const cap = atlasFor(b.f as FontId).cap * b.k;
+    return setBlock(b, words?.[i]).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
+  });
+}
+
+/**
+ * The paths of one piece of artwork, scaled so that its view box becomes `width` units wide.
+ * Lettering that has been read is cut out of the paths and kept in a part of its own (`words.N`); where
+ * the wording has been retyped, the original letters are left out and the new ones set in their place.
+ */
+export function art(sign: Official, width: number, edit: { words?: Record<string, string>; missing?: Set<string>; force?: boolean } = {}): Node[] | null {
   const svg = ART.get(sign.id);
   if (!svg) return null;
   const inner = /<g transform="([^"]+)">/.exec(svg)?.[1] ?? '';
-  const nodes: Node[] = [...svg.matchAll(/<path ([^>]*?)\/?>/g)].map(([, attrs]) => {
+  const raw = [...svg.matchAll(/<path ([^>]*?)\/?>/g)].map(([, attrs]) => {
     const get = (n: string) => new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(attrs)?.[1];
-    return { k: 'path', d: get('d') ?? '', fill: get('fill') ?? '#000000', rule: get('fill-rule') === 'evenodd' ? 'evenodd' : undefined };
+    return { d: get('d') ?? '', fill: get('fill') ?? '#000000', rule: get('fill-rule') === 'evenodd' ? 'evenodd' as const : undefined };
   });
+  const blocks = wordsOf(sign.id);
+  const owner = new Map<string, number>();
+  blocks.forEach((b, i) => b?.r.forEach(([p, cs]) => cs.forEach((c) => owner.set(`${p}:${c}`, i))));
+  const nodes: Node[] = [];
+  const groups = new Map<number, Extract<Node, { k: 'group' }>>();
+  raw.forEach((p, pi) => {
+    const mk = (d: string): Node => ({ k: 'path', d, fill: p.fill, rule: p.rule });
+    if (![...owner.keys()].some((k) => k.startsWith(`${pi}:`))) { nodes.push(mk(p.d)); return; }
+    const subs = p.d.split(/(?=M)/).filter(Boolean);
+    const rest = subs.filter((_, c) => !owner.has(`${pi}:${c}`));
+    if (rest.length) nodes.push(mk(rest.join('')));
+    const mine = new Map<number, string[]>();
+    subs.forEach((d, c) => { const o = owner.get(`${pi}:${c}`); if (o !== undefined) mine.set(o, [...(mine.get(o) ?? []), d]); });
+    for (const [i, ds] of mine) {
+      let g = groups.get(i);
+      if (!g) { g = { k: 'group', id: `words.${i}`, ink: true, nodes: [] }; groups.set(i, g); nodes.push(g); }
+      g.nodes.push(mk(ds.join('')));
+    }
+  });
+  // Retyped wording replaces the original letters; the drawing's own units are tenths of the artwork's.
+  for (const [i, g] of groups) {
+    const text = edit.words?.[i];
+    const b = blocks[i];
+    if (!b || text === undefined || (text === blockText(b) && !edit.force)) continue;
+    g.nodes = [group('scale(10)', setBlock(b, text, edit.missing, edit.force).flatMap((l) => (l.draw ? [l.draw] : [])))];
+  }
   const k = width / sign.vw;
   return [group(`scale(${+k.toFixed(6)})`, [group(inner, nodes)])];
 }
@@ -128,7 +207,7 @@ function plate(text: PlateText, ctx: { missing: Set<string>; tiles: Box[] }, own
     y += l.gap;
     const x = (w - l.r.w) / 2;
     nodes.push(l.r.draw(x, y + BASE));
-    tiles.push({ x, y, w: l.r.w, h: TILE });
+    tiles.push({ x, y, w: l.r.w, h: TILE, prop: 'plate', str: l.t });
     y += TILE;
   }
   if (arrows) {
@@ -159,9 +238,16 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
 
   interface Part { w: number; h: number; draw: (x: number, y: number) => Node[] }
   const parts: Part[] = [];
-  const mainArt = art(sign, main.w);
+  const mainArt = art(sign, main.w, { words: strict ? undefined : o.words, missing: ctx.missing, force: FORCE.on });
   if (!mainArt) issues.push({ level: 'info', title: 'Fetching the artwork', detail: 'The drawing appears as soon as it has loaded.' });
-  parts.push({ w: main.w, h: main.h, draw: (x, y) => [group(`translate(${num(x)} ${num(y)})`, mainArt ? pieces(mainArt) : [])] });
+  const unit = main.w / sign.vw;
+  parts.push({
+    w: main.w, h: main.h,
+    draw: (x, y) => {
+      ctx.tiles.push(...wordTiles(sign, strict ? undefined : o.words).map((t) => ({ ...t, x: x + t.x * unit, y: y + t.y * unit, w: t.w * unit, h: t.h * unit })));
+      return [group(`translate(${num(x)} ${num(y)})`, mainArt ? pieces(mainArt) : [])];
+    },
+  });
 
   // Only the second plates this sign may carry.
   const extras = o.extra.map(byCode).filter((s): s is Official => !!s && (EXTRA[sign.group] ?? []).some((c) => s.group === c.replace(/A$/, '') || s.code.startsWith(c)));
@@ -178,7 +264,7 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
     parts.push({
       w: p.w * sw, h: p.h * sw,
       draw: (x, y) => {
-        ctx.tiles.push(...p.tiles.map((t) => ({ x: x + t.x * sw, y: y + t.y * sw, w: t.w * sw, h: t.h * sw, field: 'official.plate' })));
+        ctx.tiles.push(...p.tiles.map((t) => ({ ...t, x: x + t.x * sw, y: y + t.y * sw, w: t.w * sw, h: t.h * sw, field: 'official.plate' })));
         return [part('official.plate', [group(`translate(${num(x)} ${num(y)}) scale(${+sw.toFixed(6)})`, p.nodes)])];
       },
     });

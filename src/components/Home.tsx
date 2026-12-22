@@ -8,7 +8,9 @@ import { entryById, type Entry } from '@/engine/picture';
 import { useAccount } from '@/lib/account';
 import { ago, blankDoc, kindOf, libraryDoc, libraryName, signsIn, templateDoc, type Country } from '@/lib/catalog';
 import { adoptOld, createDesign, DESIGNS_EVENT, listDesigns, readPrefs, removeDesign, revive, saveDesign, writePrefs, type Design } from '@/lib/designs';
+import { Flag, STANDARD } from './Flag';
 import { Icon } from './Icon';
+import { Modal } from './Modal';
 import { Nav } from './Nav';
 import { Thumb } from './Thumb';
 
@@ -45,6 +47,7 @@ export default function Home() {
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
   const [deleted, setDeleted] = useState<Design | null>(null);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     const read = () => setDesigns(listDesigns());
@@ -84,8 +87,9 @@ export default function Home() {
           <div className="for">
             <span className="cap">Signs for</span>
             <div className="seg" role="group" aria-label="Country">
-              <button type="button" aria-pressed={country === 'uk'} onClick={() => pickCountry('uk')}>United Kingdom</button>
-              <button type="button" aria-pressed={country === 'us'} onClick={() => pickCountry('us')}>United States</button>
+              {(['uk', 'us'] as const).map((c) => (
+                <button key={c} type="button" className="withflag" aria-pressed={country === c} onClick={() => pickCountry(c)}><Flag country={c} height={16} />{STANDARD[c].name}</button>
+              ))}
             </div>
             <span className="hint">{country === 'uk' ? 'Follows TSRGD 2016' : 'MUTCD check still to be done'}</span>
           </div>
@@ -147,7 +151,7 @@ export default function Home() {
                   <li key={t.name} className="card">
                     {t.to
                       ? <Link className="plate" href={`/library/?c=${t.to}`}>{inside}</Link>
-                      : <button type="button" className="plate" onClick={() => open('Blank sign', blankDoc(country))}>{inside}</button>}
+                      : <button type="button" className="plate" onClick={() => setAsking(true)}>{inside}</button>}
                   </li>
                 );
               })}
@@ -155,6 +159,20 @@ export default function Home() {
           )}
         </section>
       </main>
+      {asking && (
+        <Modal title="New blank sign" onClose={() => setAsking(false)}>
+          <p className="ask">Which rules does it follow?</p>
+          <div className="rules2">
+            {(['uk', 'us'] as const).map((c) => (
+              <button key={c} type="button" className="rule" onClick={() => { writePrefs({ country: c }); open('Blank sign', blankDoc(c)); }}>
+                <Flag country={c} height={34} />
+                <b>{STANDARD[c].rules}</b>
+                <small>{STANDARD[c].name}</small>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {deleted && (
         <div className="toast" role="status">
           <span>Deleted {deleted.name}</span>

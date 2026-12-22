@@ -6,6 +6,7 @@ import { findSigns } from '@/engine/official';
 import type { Entry } from '@/engine/picture';
 import { libraryDoc, libraryName, SECTIONS, signsIn, TEMPLATES, templateDoc, type Country } from '@/lib/catalog';
 import { createDesign, readPrefs, writePrefs } from '@/lib/designs';
+import { Flag } from './Flag';
 import { Icon } from './Icon';
 import { Nav } from './Nav';
 import { Select } from './Select';
@@ -60,8 +61,9 @@ export default function Library() {
       <main className="lib">
         <aside className="libside">
           <div className="seg tight" role="group" aria-label="Country">
-            <button type="button" aria-pressed={country === 'uk'} onClick={() => pickCountry('uk')}>UK</button>
-            <button type="button" aria-pressed={country === 'us'} onClick={() => pickCountry('us')}>US</button>
+            {(['uk', 'us'] as const).map((c) => (
+              <button key={c} type="button" className="withflag" aria-pressed={country === c} onClick={() => pickCountry(c)}><Flag country={c} height={15} />{c.toUpperCase()}</button>
+            ))}
           </div>
           <nav aria-label="Sign groups">
             {names.map(([id, name, n]) => (

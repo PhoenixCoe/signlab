@@ -153,10 +153,24 @@ function itemName(item: FreeItem): string {
 const first = (s: string) => s.split(/[\n|]/)[0]?.trim() ?? '';
 
 /** What a part is called in the panel, the layer list and the rule check. */
-export function partName(d: Doc, key: string): { kind: string; name: string } {
+export function partName(d: Doc, key: string, built?: Built): { kind: string; name: string } {
   const own = editsOf(d).names?.[key];
   if (own) return { kind: partKind(d, key), name: own };
-  return autoName(d, key);
+  const auto = autoName(d, key);
+  // A piece of a drawing is named by what it looks like: its colours, and where it sits.
+  const part = built && key.startsWith('art.') ? built.parts.find((p) => p.key === key) : undefined;
+  return part ? { ...auto, name: describePiece(part, built!) } : auto;
+}
+
+function describePiece(part: Built['parts'][number], built: Built): string {
+  const names = [...new Set((part.colours ?? []).map((h) => SWATCHES.find(([hex]) => hex.toLowerCase() === h.toLowerCase())?.[1]).filter((n): n is string => !!n))];
+  const colour = names.length ? names.slice(0, 2).join(' and ') : 'Plain';
+  const { x, y, w, h } = part.box;
+  if (w * h > built.w * built.h * 0.55) return `${colour} area`;
+  const cx = (x + w / 2) / built.w, cy = (y + h / 2) / built.h;
+  const across = cx < 1 / 3 ? 'left' : cx > 2 / 3 ? 'right' : '', down = cy < 1 / 3 ? 'top' : cy > 2 / 3 ? 'bottom' : '';
+  const where = [down, across].filter(Boolean).join(' ') || 'middle';
+  return `${colour} shape, ${where}`;
 }
 const partKind = (d: Doc, key: string) => autoName(d, key).kind;
 function autoName(d: Doc, key: string): { kind: string; name: string } {
@@ -326,7 +340,7 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
   const m = /^(.*)\.(\d+)$/.exec(key);
   const [group, i] = m ? [m[1], Number(m[2])] : [key, -1];
   const u = d.uk, s = d.us, type = typeOf(d);
-  const title = partName(d, key).kind;
+  const title = partName(d, key, ctx.built).kind;
   let fields: Field[] = [];
   const loose = (k: string, standard: string): Field => fontPick(ctx, standard, u.fonts?.[k], (d, v) => uk(d, { fonts: { ...d.uk.fonts, [k]: v ?? '' } }));
   const signFont = FONT_NAMES[UK_SCHEMES[roadOf(u)].font];

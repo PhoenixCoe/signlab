@@ -23,6 +23,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
       <body>
         {children}
         <Script src="/js/pmc-account.js" strategy="afterInteractive" />
+        <Script src="/js/pmc-by.js" strategy="afterInteractive" />
         <Script src="/js/toggles.js" strategy="afterInteractive" />
       </body>
     </html>

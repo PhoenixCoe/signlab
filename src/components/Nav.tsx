@@ -43,6 +43,23 @@ function Account({ who }: { who: Who | null }) {
   return <span className="me" ref={box} />;
 }
 
+/** The By PMC apps button: the same file every PMC app uses. It draws its own button inside this box. */
+function By() {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let t: ReturnType<typeof setInterval> | undefined;
+    const go = () => {
+      const w = window as unknown as { PmcBy?: { mount: (el: HTMLElement) => unknown } };
+      if (!w.PmcBy || !box.current) return false;
+      if (!box.current.firstChild) w.PmcBy.mount(box.current);
+      return true;
+    };
+    if (!go()) t = setInterval(() => { if (go()) clearInterval(t); }, 60);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="by" ref={box} />;
+}
+
 export type Tab = 'home' | 'library' | 'rules' | '';
 const TABS: [Tab, string, string][] = [['home', '/', 'Home'], ['library', '/library/', 'Library'], ['rules', '/rules/', 'Rules']];
 
@@ -56,6 +73,7 @@ export function Nav({ active, children, tabbar = true }: { active: Tab; children
           {TABS.map(([k, href, text]) => <Link key={k} href={href} className={k === active ? 'on' : ''} aria-current={k === active ? 'page' : undefined}>{text}</Link>)}
         </nav>
         {children}
+        <By />
         <Account who={who} />
       </header>
       {tabbar && (

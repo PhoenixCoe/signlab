@@ -253,6 +253,7 @@ h2.s { font: 400 24px/1 var(--d); letter-spacing: 0.03em; }
 .tabs a.on { background: #FBF6EC; color: #171717; }
 .nav .btn { border-color: #FBF6EC; color: #FBF6EC; box-shadow: 3px 3px 0 var(--g1); }
 .nav .btn:hover:not(:disabled) { background: #FBF6EC; color: #171717; box-shadow: 5px 5px 0 var(--g1); }
+.by { --pb-size: 38px; --pb-fg: #FBF6EC; --pb-hover-bg: #FBF6EC; --pb-hover-fg: #171717; display: flex; }
 .me { --pa-size: 38px; --pa-ring: #FBF6EC; display: flex; }
 .tabbar { display: none; }
 

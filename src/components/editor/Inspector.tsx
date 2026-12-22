@@ -63,7 +63,7 @@ export function Inspector({ doc, built, strict, fonts, selected, act, onSelect, 
           <button type="button" className="btn small" onClick={act.remove}><Icon name="bin" size={15} /> Delete</button>
         </div>
         <ul className="places picked">
-          {selected.map((k) => { const n = partName(doc, k); return <li key={k}><button type="button" className="go" onClick={() => onSelect([k])}><small>{n.kind}</small><b>{n.name || n.kind}</b></button></li>; })}
+          {selected.map((k) => { const n = partName(doc, k, built); return <li key={k}><button type="button" className="go" onClick={() => onSelect([k])}><small>{n.kind}</small><b>{n.name || n.kind}</b></button></li>; })}
         </ul>
         <Arrange count={selected.length} act={act} locked={locked} tied={tiedTogether(doc, selected)} unit={isFreeDoc(doc) ? (built.unit === 'in' ? 'in' : 'mm') : undefined} />
         {check}

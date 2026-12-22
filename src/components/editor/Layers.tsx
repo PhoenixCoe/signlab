@@ -56,7 +56,7 @@ export function Layers({ doc, built, selected, onSelect, change }: Props) {
   };
 
   const row = (key: string, off: boolean) => {
-    const { kind, name } = partName(doc, key);
+    const { kind, name } = partName(doc, key, built);
     const locked = isLocked(doc, key);
     const on = selected.includes(key);
     const tied = edits.groups?.some((g) => g.includes(key));

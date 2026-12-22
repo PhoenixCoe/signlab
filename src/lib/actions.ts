@@ -247,3 +247,30 @@ export function fitToContents(d: Doc): Doc {
   if (!box) return d;
   return { ...d, free: { ...f, w: Math.round((box[2] - box[0] + 2 * m) * 100) / 100, h: Math.round((box[3] - box[1] + 2 * m) * 100) / 100, items: f.items.map((v) => ({ ...v, x: v.x + m - box[0], y: v.y + m - box[1] })) } };
 }
+
+/** Whether a built UK sign can take room round it (the official artwork and library drawings cannot). */
+export const canGrow = (d: Doc) => d.country === 'uk' && !d.picture && !['official', 'free', 'custom'].includes(d.uk.type);
+
+/**
+ * A built sign grows to hold what has been put past its edge, as a blank one does: room is added on the
+ * side that needs it, and anything added is shifted along when the room goes on the left or top.
+ */
+export function growBuilt(d: Doc, build: (d: Doc) => Built): Doc {
+  const e = d.edits;
+  if (!canGrow(d) || !e?.added.length || e.fixed) return d;
+  const built = build(d);
+  const gap = 2; // stroke widths of margin left clear beyond the farthest thing
+  let l = 0, t = 0, r = 0, b = 0;
+  for (const it of e.added) {
+    const s = drawItem(it);
+    l = Math.max(l, gap - (it.x - s.w / 2));
+    t = Math.max(t, gap - (it.y - s.h / 2));
+    r = Math.max(r, it.x + s.w / 2 + gap - built.w);
+    b = Math.max(b, it.y + s.h / 2 + gap - built.h);
+  }
+  const round = (v: number) => (v < 0.01 ? 0 : Math.ceil(v * 100) / 100);
+  [l, t, r, b] = [l, t, r, b].map(round);
+  if (!l && !t && !r && !b) return d;
+  const pad = e.pad ?? { l: 0, t: 0, r: 0, b: 0 };
+  return { ...d, edits: { ...e, pad: { l: pad.l + l, t: pad.t + t, r: pad.r + r, b: pad.b + b }, added: e.added.map((it) => ({ ...it, x: it.x + l, y: it.y + t })) } };
+}

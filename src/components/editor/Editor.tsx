@@ -11,7 +11,7 @@ import { hasPicture, loadPicture } from '@/engine/picture';
 import { audit } from '@/lint/audit';
 import { addItem, clearSpot, makeAdded, type Spec } from '@/lib/add';
 import { boardBelow, frameAt, hasFrames, regionOf, targetFrame } from '@/lib/frames';
-import { stackDown, growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
+import { canGrow, growBuilt, stackDown, growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
 import type { FreeItem } from '@/engine/model';
 import { changes } from '@/lib/changes';
 import { getDesign, readPrefs, saveDesign, writePrefs, type Design } from '@/lib/designs';
@@ -36,7 +36,7 @@ type Panel = 'edit' | 'add' | 'layers' | 'rules';
 function Sheet({ design }: { design: Design }) {
   const { value: doc, set: raw, undo, redo, canUndo, canRedo } = useHistory<Doc>(design.doc);
   // A blank sign grows to hold whatever is put on it, unless the edit was to the size of the sign itself.
-  const change = useCallback((f: (d: Doc) => Doc, tag?: string) => raw((d) => { const n = f(d); return n.free.w === d.free.w && n.free.h === d.free.h ? growToFit(n) : n; }, tag), [raw]);
+  const change = useCallback((f: (d: Doc) => Doc, tag?: string) => raw((d) => { const n = f(d); if (n.edits?.added !== d.edits?.added && canGrow(n)) return growBuilt(n, (x) => { const st = !usesOwn(x); return build(resolve(x, st), st); }); return n.free.w === d.free.w && n.free.h === d.free.h ? growToFit(n) : n; }, tag), [raw]);
   const [name, setName] = useState(design.name);
   const [sel, setSel] = useState<string[]>([]);
   const [zoom, setZoom] = useState(100);

@@ -44,7 +44,7 @@ function layout(doc: Doc, strict: boolean): Omit<Built, 'parts'> {
   if (type === 'free') return layoutFree(doc.free);
   if (type === 'custom') return layoutCustom(doc.custom);
   if (doc.country === 'uk' && type === 'official') return layoutOfficial(doc.uk, strict);
-  if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk);
+  if (doc.country === 'uk') return layoutUk(strict ? { ...doc.uk, override: {} } : doc.uk, doc.edits?.pad);
   return layoutUs(strict ? plainUs(doc.us) : doc.us);
 }
 

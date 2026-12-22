@@ -179,6 +179,10 @@ export interface Edits {
   groups?: string[][];
   /** Names the user has given to layers. */
   names?: Record<string, string>;
+  /** Room added round a built sign (in stroke widths) to hold things put past its edge. */
+  pad?: { l: number; t: number; r: number; b: number };
+  /** Set when the sign must stay the size it is, however far things are put past its edge. */
+  fixed?: boolean;
 }
 export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {

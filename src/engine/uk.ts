@@ -536,7 +536,7 @@ const LAYOUTS = { stack, junction, roundabout, flag, confirm, motorway, lanes, p
 /** Table 2-1: faces grow to a multiple of Z, 5% of the x-height rounded up to 5 mm. */
 export const roundingZ = (xh: number) => Math.ceil((xh * 0.05) / 5 - 1e-9) * 5;
 
-export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [number, number] } {
+export function layoutUk(chosen: UkDoc, pad?: { l: number; t: number; r: number; b: number }): Scene & { missing: string[]; rawMm: [number, number] } {
   // A motorway sign is blue and a lane sign takes its own road, whatever was picked for other sign types.
   const doc: UkDoc = { ...chosen, status: roadOf(chosen) };
   const sw = doc.xh / 4, Z = roundingZ(doc.xh);
@@ -545,8 +545,11 @@ export function layoutUk(chosen: UkDoc): Scene & { missing: string[]; rawMm: [nu
   // Official artwork has its own layout (official.ts).
   const type = doc.type === 'custom' || doc.type === 'official' || doc.type === 'free' ? 'plate' : doc.type;
   const lay = LAYOUTS[type](ctx);
-  const W = up(lay.w), H = up(lay.h);
-  const face = lay.draw(W, H, (W - lay.w) / 2, (H - lay.h) / 2);
+  const W0 = up(lay.w), H0 = up(lay.h);
+  const p = pad ?? { l: 0, t: 0, r: 0, b: 0 };
+  const W = W0 + p.l + p.r, H = H0 + p.t + p.b;
+  const inner = lay.draw(W0, H0, (W0 - lay.w) / 2, (H0 - lay.h) / 2);
+  const face = p.l || p.t ? { nodes: [move(p.l, p.t, inner.nodes)], tiles: inner.tiles.map((t) => ({ ...t, x: t.x + p.l, y: t.y + p.t })) } : inner;
   const nodes = [...(lay.plate ?? rectPlate(doc))(W, H), ...face.nodes];
   const Wmm = W * sw, Hmm = H * sw;
   const s = scheme(doc.status, doc), b = borderSw(doc);

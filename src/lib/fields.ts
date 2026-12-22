@@ -8,7 +8,7 @@ import { arm, noEdits, roadOf, type Arm, type Doc, type Edits, type FreeItem, ty
 import { SIGN_TYPES, type Built } from '@/engine/layout';
 import { ARROW_STYLES, arrowsFor } from '@/engine/glyphs';
 import { SYMBOL_LIST } from '@/engine/symbols';
-import { fitToContents } from './actions';
+import { align, canGrow, fitToContents } from './actions';
 import { fitBoard, framesOf, reparent } from './frames';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
@@ -263,9 +263,16 @@ function placeFields(ctx: Ctx, d: Doc, key: string): Field[] {
     const by = fromShown(ctx.built, v) - part.box[axis];
     return Math.abs(by) < 1e-3 ? d : moveBy(d, key, axis === 'x' ? by : 0, axis === 'y' ? by : 0);
   };
+  const { x, y, w, h } = part.box, W = ctx.built.w, H = ctx.built.h, near = (a: number, b: number) => Math.abs(a - b) < Math.max(W, H) * 0.002;
+  const across = near(x, 0) ? 'left' : near(x + w, W) ? 'right' : near(x + w / 2, W / 2) ? 'centre' : 'custom';
+  const down = near(y, 0) ? 'top' : near(y + h, H) ? 'bottom' : near(y + h / 2, H / 2) ? 'middle' : 'custom';
   const out: Field[] = [
-    { t: 'num', label: 'Across', value: shown(ctx.built, part.box.x), unit, set: move('x') },
-    { t: 'num', label: 'Down', value: shown(ctx.built, part.box.y), unit, set: move('y') },
+    { t: 'pick', label: 'Across the sign', value: across, options: [['left', 'Left edge'], ['centre', 'Centre'], ['right', 'Right edge'], ['custom', 'Custom (set below)']], set: (d, v) => (v === 'custom' ? d : align(d, ctx.built, [key], v as 'left' | 'centre' | 'right', 'sign')) },
+    { t: 'pick', label: 'Down the sign', value: down, options: [['top', 'Top edge'], ['middle', 'Middle'], ['bottom', 'Bottom edge'], ['custom', 'Custom (set below)']], set: (d, v) => (v === 'custom' ? d : align(d, ctx.built, [key], v as 'top' | 'middle' | 'bottom', 'sign')) },
+    { t: 'num', label: 'Across', value: shown(ctx.built, x), unit, set: move('x') },
+    { t: 'num', label: 'Down', value: shown(ctx.built, y), unit, set: move('y') },
+    { t: 'num', label: 'Space to the right edge', value: shown(ctx.built, W - x - w), unit, set: (d, v) => move('x')(d, shown(ctx.built, W - w) - v) },
+    { t: 'num', label: 'Space to the bottom edge', value: shown(ctx.built, H - y - h), unit, set: (d, v) => move('y')(d, shown(ctx.built, H - h) - v) },
   ];
   const lettered = ctx.built.tiles.filter((t) => t.field === key);
   if (!findItem(d, key) && (lettered.length || key.startsWith('art.'))) out.push(...strokeFields(ctx, d, key, lettered.length ? Math.min(...lettered.map((t) => t.h)) : part.box.h));
@@ -659,6 +666,20 @@ export function setType(d: Doc, type: string): Doc {
 export function signPanel(ctx: Ctx, d: Doc): SignPanel {
   const out = signPanelRaw(ctx, d);
   out.fields = guardFields(d, out.fields);
+  if (d.country === 'uk' && d.uk.lang !== 'en' && !d.picture) {
+    // The second-language names sit here with the sign, so nobody has to find them part by part.
+    const names: Field[] = [];
+    for (const r of out.rows) {
+      const alt = partPanel(ctx, d, r.key)?.fields.find((v) => v.t === 'text' && v.prop === 'alt');
+      if (alt && alt.t === 'text') names.push({ ...alt, label: `${alt.label}: ${r.name.split(/[\n|]/)[0]}` });
+    }
+    const langFields = ['Second language', 'Language name', 'Goes', 'Set like', 'Lettering of the second language'];
+    const at = out.fields.reduce((n, v, i) => (langFields.includes(v.label) ? i : n), -1);
+    if (names.length && at >= 0) out.fields.splice(at + 1, 0, ...names);
+  }
+  if (canGrow(d) && !guarded(d)) out.fields.push(
+    { t: 'check', label: 'Grow the sign to fit what is put on it', value: !editsOf(d).fixed, set: (d, on) => withEdits(d, { fixed: !on }) },
+  );
   if (guarded(d)) out.fields.push({ t: 'note', label: 'This sign follows TSRGD. Extra text, symbols, pictures and your own lettering are refused.' });
   else if (unlockedUk(d)) out.fields.push({ t: 'note', label: 'Left TSRGD: this is marked as not a TSRGD sign and nothing is checked.' }, { t: 'action', label: 'Hold it to TSRGD again', run: lockStandard });
   return out;

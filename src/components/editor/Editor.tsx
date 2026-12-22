@@ -27,6 +27,7 @@ import { Keys, MOD } from './Keys';
 import { readPicture } from '@/lib/pictures';
 import { Menu, type MenuItem } from './Menu';
 import { ExportDialog } from './ExportDialog';
+import { addRefusal, leaveStandard, unlockedUk } from '@/lib/guard';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 
@@ -49,6 +50,7 @@ function Sheet({ design }: { design: Design }) {
   const [fonts, setFonts] = useState<UserFont[]>([]);
   const [loaded, setLoaded] = useState(0);
   const [trouble, setTrouble] = useState('');
+  const [guardNote, setGuardNote] = useState('');
   const [exporting, setExporting] = useState(false);
   const [fontBox, setFontBox] = useState(false);
   const [typeNew, setTypeNew] = useState(false);
@@ -118,6 +120,8 @@ function Sheet({ design }: { design: Design }) {
   }, []);
   const addRef = useRef<(s: Spec, at?: { x: number; y: number }) => void>(() => undefined);
   const add = (spec: Spec, at?: { x: number; y: number }) => {
+    const why = addRefusal(doc, spec.kind);
+    if (why) { setGuardNote(why); return; }
     if (spec.kind === 'frame') {
       const r = boardBelow(doc);
       change(() => r.doc); pick(r.id);
@@ -210,7 +214,7 @@ function Sheet({ design }: { design: Design }) {
       }
       if (e.altKey) return;
       const by: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
-      if (by[e.key] && have && !t.closest('button, a, [role="tab"]')) { const m = e.shiftKey ? 8 : 1; go(() => change((d) => moveMany(d, sel, by[e.key][0] * m, by[e.key][1] * m), `nudge:${sel.join(',')}`)); }
+      if (by[e.key] && have && !t.closest('a, [role="tab"], [role="slider"], [role="switch"], [role="radio"], [role="menuitem"], [role="option"]')) { const m = e.shiftKey ? 8 : 1; go(() => change((d) => moveMany(d, sel, by[e.key][0] * m, by[e.key][1] * m), `nudge:${sel.join(',')}`)); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && have) go(act.remove);
       else if (e.key === 'Escape') { if (have) go(() => pick([])); }
       else if (e.key === 'Enter' && have && !t.closest('button, a')) go(act.edit);
@@ -273,7 +277,8 @@ function Sheet({ design }: { design: Design }) {
     return () => window.removeEventListener('paste', paste);
   }, [bring]);
 
-  const own = !doc.picture && (type === 'custom' || type === 'free');
+  const left = unlockedUk(doc);
+  const own = left || (!doc.picture && (type === 'custom' || type === 'free'));
   const standard = doc.picture ? 'the drawing' : doc.country === 'uk' ? 'TSRGD' : 'MUTCD';
   const fails = own ? 0 : issues.filter((i) => i.level === 'fail').length;
   const wrong = departures.length + fails;
@@ -311,11 +316,12 @@ function Sheet({ design }: { design: Design }) {
           <button type="button" className="ib" aria-label="Zoom in" onClick={() => view.current?.zoomBy(1.25)}><Icon name="plus" size={15} /></button>
           <button type="button" className="ib" aria-label="Keys and mouse" title="Keys and mouse (?)" onClick={act.shortcuts}><Icon name="keys" size={16} /></button>
         </div>
-        {own && !wrong ? <span className="chip own">No rules apply</span>
+        {own && (!wrong || left) ? <span className="chip own">{left ? 'Not a TSRGD sign' : 'No rules apply'}</span>
           : wrong ? <button type="button" className="chip bad" onClick={showRules}><Icon name="warn" size={15} />{fails && !departures.length ? `${fails} rule ${fails === 1 ? 'problem' : 'problems'}` : `${wrong} ${wrong === 1 ? 'change' : 'changes'} from ${standard}`}</button>
           : <span className="chip ok"><Icon name="tick" size={15} />{doc.picture ? 'Library drawing' : doc.country === 'us' ? 'Standard layout' : `Follows ${standard}`}</span>}
       </div>
       {trouble && <p className="warnbox trouble" role="alert">{trouble}</p>}
+      {guardNote && <p className="warnbox trouble" role="alert">{guardNote} <button type="button" className="lnk" onClick={() => { change(leaveStandard); setGuardNote(''); }}>Leave TSRGD for this sign</button> <button type="button" className="lnk" onClick={() => setGuardNote('')}>Keep it to TSRGD</button></p>}
       {heads && <p className="warnbox trouble" role="status">{heads} <button type="button" className="lnk" onClick={() => setHeads('')}>Close</button></p>}
       <div className="ed">
         <Palette doc={doc} built={built} selected={sel} onSelect={pick} add={add} change={change} onFiles={(f) => void bring(f)} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />

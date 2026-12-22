@@ -204,6 +204,12 @@ export interface FreeItem {
   text: string;
   font: string;
   align: 'left' | 'centre' | 'right';
+  /** Line spacing as a multiple of the usual (1), and added space between letters as a fraction of the capital height. */
+  lead?: number;
+  track?: number;
+  /** Mirrored across or down, for arrows, symbols and shapes. */
+  flipX?: boolean;
+  flipY?: boolean;
   shape: FreeShape;
   /** Library id of an official sign. */
   sign: string;
@@ -217,6 +223,8 @@ export interface Doc {
   country: 'uk' | 'us'; uk: UkDoc; us: UsDoc; custom: CustomDoc; free: FreeDoc; edits?: Edits;
   /** A library picture opened on its own: its id and width (mm in the UK, inches in the US). */
   picture?: { id: string; width: number };
+  /** The maker chose to leave the standard for this sign: nothing is held to TSRGD, and it is marked as not one. */
+  unlocked?: boolean;
 }
 
 export const DEFAULT_UK: UkDoc = {

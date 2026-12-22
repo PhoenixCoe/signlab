@@ -25,7 +25,7 @@ function text(item: FreeItem): Drawn {
   let waiting = false;
   const set = lines.map((t) => {
     if (isAlphabet(item.font)) {
-      const r = run(item.font, t, cap / atlasFor(item.font).cap, item.fill);
+      const r = run(item.font, t, cap / atlasFor(item.font).cap, item.fill, item.track ? { tracking: item.track * atlasFor(item.font).cap } : {});
       missing.push(...r.missing);
       return { w: r.w, draw: r.draw };
     }
@@ -34,7 +34,7 @@ function text(item: FreeItem): Drawn {
     missing.push(...s.missing);
     return { w: s.w, draw: s.draw };
   });
-  const pitch = cap * 1.5;
+  const pitch = cap * 1.5 * (item.lead ?? 1);
   const w = Math.max(cap / 2, ...set.map((l) => l.w));
   const block = cap + (lines.length - 1) * pitch;
   // Room below the last baseline for descenders.
@@ -135,7 +135,7 @@ export const drawItem = (item: FreeItem): Drawn => DRAW[item.kind](item);
 /** An item placed on a drawing, as a part of it, with the boxes of its words. */
 export function placeItem(item: FreeItem) {
   const d = drawItem(item);
-  const node = part(item.id, [group(`translate(${num(item.x)} ${num(item.y)})${item.rot ? ` rotate(${num(item.rot)})` : ''}`, d.nodes)]);
+  const node = part(item.id, [group(`translate(${num(item.x)} ${num(item.y)})${item.rot ? ` rotate(${num(item.rot)})` : ''}${item.flipX || item.flipY ? ` scale(${item.flipX ? -1 : 1} ${item.flipY ? -1 : 1})` : ''}`, d.nodes)]);
   const tiles: Box[] = (d.lines ?? []).map((l) => ({ ...l, x: item.x + l.x, y: item.y + l.y, field: item.id, prop: 'text' }));
   return { ...d, node, tiles };
 }

@@ -2,6 +2,7 @@
 import { noEdits, type Arm, type Doc } from '@/engine/model';
 import { officialFor, wordsOf, blockText } from '@/engine/official';
 import { VARIANTS } from '@/engine/variants';
+import { unlockedUk } from './guard';
 import { editsOf, findItem, isFreeDoc, partName, standardName, typeOf, usesOwn } from './fields';
 
 export interface Change { id: string; text: string; action: string; key?: string; fix: (d: Doc) => Doc }
@@ -29,7 +30,7 @@ function standardLettering(d: Doc): Doc {
 }
 
 export function changes(d: Doc): Change[] {
-  if (isFreeDoc(d) || typeOf(d) === 'custom') return [];
+  if (isFreeDoc(d) || typeOf(d) === 'custom' || unlockedUk(d)) return [];
   const e = editsOf(d);
   const std = d.picture ? 'the library drawing' : standardName(d);
   const Std = std.charAt(0).toUpperCase() + std.slice(1);

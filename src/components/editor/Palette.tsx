@@ -1,4 +1,5 @@
 'use client';
+import { guarded, leaveStandard } from '@/lib/guard';
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { arrowGlyph, arrowsFor } from '@/engine/glyphs';
 import { findSigns } from '@/engine/official';
@@ -66,7 +67,7 @@ function Symbol_({ id }: { id: SymbolId }) {
 
 interface Props { doc: Doc; built: Built; selected: string[]; onSelect: (keys: string[]) => void; add: (s: Spec) => void; change: Change; onFiles: (f: File[]) => void }
 
-function Add({ doc, add, onFiles }: Pick<Props, 'doc' | 'add'> & { onFiles: (f: File[]) => void }) {
+function Add({ doc, add, onFiles, change }: Pick<Props, 'doc' | 'add' | 'change'> & { onFiles: (f: File[]) => void }) {
   const [query, setQuery] = useState('');
   const [all, setAll] = useState(false);
   const country = doc.country;
@@ -92,6 +93,15 @@ function Add({ doc, add, onFiles }: Pick<Props, 'doc' | 'add'> & { onFiles: (f: 
     return out;
   }, [country, mine]);
 
+  if (guarded(doc)) {
+    return (
+      <>
+        <p className="hint lockhint">This sign follows TSRGD. Its wording, symbols and layout are set by the Regulations, so nothing can be added to it. Click a part of the sign to change what TSRGD permits.</p>
+        <button type="button" className="btn" onClick={() => change(leaveStandard)}>Leave TSRGD for this sign</button>
+        <p className="hint">The sign is then marked as not a TSRGD sign, and nothing on it is checked.</p>
+      </>
+    );
+  }
   return (
     <>
       <button type="button" className="btn" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ kind: 'text' }))} onClick={() => add({ kind: 'text' })}><Icon name="text" /> Add text</button>
@@ -149,7 +159,7 @@ export function Palette(props: Props & { className: string; tab: 'add' | 'layers
         <button type="button" aria-pressed={tab === 'add'} onClick={() => onTab('add')}>Add</button>
         <button type="button" aria-pressed={tab === 'layers'} onClick={() => onTab('layers')}>Layers</button>
       </div>
-      {tab === 'add' ? <Add doc={props.doc} add={props.add} onFiles={props.onFiles} /> : <Layers {...props} />}
+      {tab === 'add' ? <Add doc={props.doc} add={props.add} change={props.change} onFiles={props.onFiles} /> : <Layers {...props} />}
     </aside>
   );
 }

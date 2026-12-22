@@ -17,6 +17,8 @@ import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEI
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
 import { usFonts } from '@/engine/own';
+import { guardFields, guarded, leaveStandard, lockStandard, unlockedUk } from './guard';
+import { VARIANTS } from '@/engine/variants';
 import { X_HEIGHTS, xHeightFor } from '@/lint/audit';
 
 export type Options = (readonly [string, string])[];
@@ -305,6 +307,11 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
       { t: 'num', label: 'Stroke', value: shown(ctx.built, item.strokeW), min: 0, max: strokeMost(ctx, item.h), step: ctx.built.unit === 'in' ? 0.05 : 1, unit, slider: true, set: (d, v) => set({ strokeW: fromShown(ctx.built, v) })(d) },
     );
     if (item.strokeW > 0) fields.push(colour('Stroke colour', 'stroke', 'Same as the text'));
+    fields.push(
+      { t: 'pick', label: 'Line up', value: item.align, options: [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']], set: (d, align) => set({ align: align as FreeItem['align'] })(d) },
+      { t: 'num', label: 'Line spacing', value: Math.round((item.lead ?? 1) * 100), unit: '%', min: 60, max: 300, step: 5, set: (d, v) => set({ lead: Math.min(3, Math.max(0.6, v / 100)) })(d) },
+      { t: 'num', label: 'Letter spacing', value: Math.round((item.track ?? 0) * 100), unit: '%', min: -10, max: 100, step: 1, set: (d, v) => set({ track: Math.min(1, Math.max(-0.1, v / 100)) })(d) },
+    );
   } else if (item.kind === 'arrow') {
     fields.push({ t: 'pick', label: 'Arrow style', value: item.glyph ?? 'ahead', options: arrowsFor(d.country), set: (d, glyph) => set({ glyph })(d) }, size('Size', 'h'), colour('Colour', 'fill'));
   } else if (item.kind === 'symbol') {
@@ -327,6 +334,12 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     );
     if (item.shape === 'rect') fields.push(size('Corner radius', 'radius'));
     if (item.shape !== 'arrow') fields.push(size('Border width', 'strokeW'), colour('Border colour', 'stroke', 'None'));
+  }
+  if (item.kind === 'arrow' || item.kind === 'symbol' || item.kind === 'shape' || item.kind === 'sign' || item.kind === 'copy' || item.kind === 'image') {
+    fields.push(
+      { t: 'check', label: 'Mirror left to right', value: !!item.flipX, set: (d, flipX) => set({ flipX })(d) },
+      { t: 'check', label: 'Mirror top to bottom', value: !!item.flipY, set: (d, flipY) => set({ flipY })(d) },
+    );
   }
   const boards = framesOf(d);
   if (boards.length && item.kind !== 'frame') {
@@ -428,13 +441,20 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
       // The sign's own wording, set again from what is typed, in the lettering it was drawn in.
       const block = wordsOf(officialFor(u.official).id)[i]!;
       const was = u.official.words?.[i];
+      const rule = VARIANTS[officialFor(u.official).code];
       const put = (d: Doc, text: string | undefined) => {
+        if (text !== undefined && guarded(d) && rule && !rule.words) return d;
         const words = { ...(d.uk.official.words ?? {}) };
         if (text === undefined || text === blockText(block)) delete words[i]; else words[i] = text;
         return official(d, { words });
       };
-      fields = [{ t: 'text', label: 'Words', value: was ?? blockText(block), prop: 'text', lines: true, set: (d, text) => put(d, text) }];
-      if (was !== undefined) fields.push({ t: 'action', label: 'Put the sign\'s own words back', run: (d) => put(d, undefined) });
+      if (guarded(d) && rule && !rule.words) {
+        fields = [{ t: 'note', label: `${blockText(block).replace(/\n/g, ' / ')}: ${rule.ref} lets nothing on this sign's wording vary.${rule.allowed.length ? ` It permits: ${rule.allowed.join('; ')}.` : ''}` }, { t: 'action', label: 'Leave TSRGD to write your own words', run: leaveStandard }];
+      } else {
+        fields = [{ t: 'text', label: 'Words', value: was ?? blockText(block), prop: 'text', lines: true, hint: rule ? undefined : 'Not yet checked against this sign\'s table entry', set: (d, text) => put(d, text) }];
+        if (rule?.allowed.length) fields.push({ t: 'note', label: `${rule.ref} permits: ${rule.allowed.join('; ')}.` });
+        if (was !== undefined) fields.push({ t: 'action', label: 'Put the sign\'s own words back', run: (d) => put(d, undefined) });
+      }
     } else if (group === 'art') {
       fields = [{ t: 'action', label: 'Type over this', run: (d) => typeOver(ctx, d, key) }];
     }
@@ -510,7 +530,7 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
     fields = [{ t: 'action', label: 'Type over this', run: (d) => typeOver(ctx, d, key) }];
   }
   if (!drawn && !fields.length) return null;
-  return { title, fields: [...fields, ...pieceColours(ctx, d, key), ...placeFields(ctx, d, key)], remove: (d) => removePart(d, key) };
+  return { title, fields: guardFields(d, [...fields, ...pieceColours(ctx, d, key), ...placeFields(ctx, d, key)]), remove: (d) => removePart(d, key) };
 }
 
 /** One colour row for each colour a piece of a drawing is made of, so that any of them can be changed. */
@@ -637,6 +657,14 @@ export function setType(d: Doc, type: string): Doc {
 }
 
 export function signPanel(ctx: Ctx, d: Doc): SignPanel {
+  const out = signPanelRaw(ctx, d);
+  out.fields = guardFields(d, out.fields);
+  if (guarded(d)) out.fields.push({ t: 'note', label: 'This sign follows TSRGD. Extra text, symbols, pictures and your own lettering are refused.' });
+  else if (unlockedUk(d)) out.fields.push({ t: 'note', label: 'Left TSRGD: this is marked as not a TSRGD sign and nothing is checked.' }, { t: 'action', label: 'Hold it to TSRGD again', run: lockStandard });
+  return out;
+}
+
+function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
   const u = d.uk, s = d.us, type = typeOf(d);
   const out: SignPanel = { title: 'Sign', fields: [], rows: [] };
   const f = out.fields;

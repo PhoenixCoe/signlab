@@ -100,3 +100,20 @@ describe('lane drop and lane signs (TSM Ch7 section 6)', () => {
     expect(build(make(), true).tiles.some((t) => t.field === 'lanes.junction')).toBe(true);
   });
 });
+
+describe('the width of a road lane (TSM 9.1.4)', () => {
+  const split = (laneWidth?: number) => make({ layout: 'split', road: 'motorway', laneWidth, exit: group('Ely', 'A10', 2, 'primary'), ahead: group('Luton', 'M1', 2, 'motorway') });
+  it('makes the sign as wide as the road, with four equal lanes, and leaves the height alone', () => {
+    const plain = build(split(), true), wide = build(split(3650), true);
+    // 4 lanes of 3.65 m and the lane lines and borders: a little over 14.6 m
+    expect(wide.w * wide.unitMm).toBeGreaterThan(14600);
+    expect(wide.w * wide.unitMm).toBeLessThan(15300);
+    expect(wide.w).toBeGreaterThan(plain.w);
+    expect(wide.h).toBe(plain.h);
+    expect(audit(split(3650) as never, wide, true).filter((i) => i.level === 'fail')).toEqual([]);
+  });
+  it('does nothing when no lane width is given or it is smaller than the lettering needs', () => {
+    expect(build(split(), true).w).toBe(build(split(0), true).w);
+    expect(build(split(200), true).w).toBe(build(split(), true).w);
+  });
+});

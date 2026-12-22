@@ -91,6 +91,8 @@ export interface LaneDoc {
   /** Miles to the junction, only on the sign before it. */
   distance: string;
   chevrons: 'auto' | 'low' | 'raised';
+  /** The width of one road lane in millimetres. When set, no lane on the sign is narrower than this, so the sign is as wide as the road under it (TSM 9.1.4). Empty or 0 keeps the lanes as narrow as the lettering and arrows allow. */
+  laneWidth?: number;
 }
 export interface LaneGroup extends Arm {
   lanes: number;

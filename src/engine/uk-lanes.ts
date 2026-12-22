@@ -181,6 +181,10 @@ export function lanes(ctx: Ctx): Layout {
     least(nE, exitW, clearance), corner ? corner + 2 * EDGE : 0, beside);
   let rest = Math.max(split ? room(ahead, aheadTop, true) : ahead.w + 2 * EDGE, least(nA, aheadW, split ? clearance : 0));
 
+  // 9.1.4: a gantry sign sits over the lanes of the road, so no lane on it is narrower than a lane of the road.
+  const roadLane = L.laneWidth ? L.laneWidth / (doc.xh / 4) : 0;
+  if (roadLane) { x0 = Math.max(x0, nE * roadLane + (nE - 1) * LINE); rest = Math.max(rest, nA * roadLane + (nA - 1) * LINE); }
+
   // 6.1.4: the widest lane is at most twice the narrowest. A split is kept even.
   const each = (width: number, n: number) => (width - (n - 1) * LINE) / n;
   if (split && nE === nA) x0 = rest = Math.max(x0, rest);

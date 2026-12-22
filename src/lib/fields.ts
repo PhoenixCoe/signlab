@@ -608,6 +608,7 @@ const laneCount = (d: Doc, side: 'exit' | 'ahead'): Field => {
 };
 const laneLayout = (d: Doc): Field => ({ t: 'pick', label: 'Lane sign', value: d.uk.lanes.layout, options: [['wedge', 'At the exit'], ['plain', 'Before the exit'], ['split', 'Road splits in two']], set: (d, v) => lane(d, { layout: v as UkDoc['lanes']['layout'] }) });
 const laneChevrons = (d: Doc): Field => ({ t: 'pick', label: 'Chevrons', value: d.uk.lanes.chevrons, options: [['auto', 'Automatic'], ['low', 'Low'], ['raised', 'Raised']], set: (d, v) => lane(d, { chevrons: v as UkDoc['lanes']['chevrons'] }) });
+const laneRoad = (d: Doc): Field => ({ t: 'num', label: 'Width of one road lane', value: d.uk.lanes.laneWidth ?? 0, min: 0, max: 5000, step: 50, unit: 'mm', set: (d, v) => lane(d, { laneWidth: v > 0 ? Math.round(v) : undefined }) });
 const laneMiles = (d: Doc): Field => ({ t: 'pick', label: 'Miles to the exit', prop: 'distance', value: d.uk.lanes.distance, options: [...new Set(['', ...LANE_DISTANCES, d.uk.lanes.distance])].map((v) => [v, v || 'None'] as const), set: (d, distance) => lane(d, { distance }) });
 
 // ---------------------------------------------------------------- official signs
@@ -824,7 +825,7 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
     } else if (u.type === 'lanes') {
       if (u.lanes.layout !== 'split') f.push({ t: 'pick', label: 'Exit side', value: u.lanes.side, options: [['left', 'Left'], ['right', 'Right']], set: (d, v) => lane(d, { side: v as 'left' | 'right' }) });
       if (status === 'motorway') f.push({ t: 'text', label: 'Junction number', value: u.lanes.junction, hint: 'Optional', set: (d, junction) => lane(d, { junction }) });
-      f.push(u.lanes.layout === 'plain' ? laneMiles(d) : laneChevrons(d));
+      f.push(u.lanes.layout === 'plain' ? laneMiles(d) : laneChevrons(d), laneRoad(d));
       f.push(laneCount(d, 'exit'), laneCount(d, 'ahead'));
       out.rowsTitle = 'Lanes go to';
       out.rows = (['exit', 'ahead'] as const).map((k) => ({ key: `lanes.${k}`, small: k === 'exit' ? (u.lanes.layout === 'split' ? 'Left' : 'Exit') : u.lanes.layout === 'split' ? 'Right' : 'Ahead', name: [first(u.lanes[k].names), u.lanes[k].route].filter(Boolean).join(' ') || 'Empty' }));

@@ -8,6 +8,7 @@ export interface Do {
   remove: () => void;
   align: (how: Align, to?: 'parts' | 'sign') => void;
   distribute: (axis: 'across' | 'down') => void;
+  stack: (gap: number) => void;
   arrange: (how: Stack) => void;
   lock: (on: boolean) => void;
   hide: (on: boolean) => void;

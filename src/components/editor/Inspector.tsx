@@ -6,7 +6,7 @@ import type { Issue } from '@/engine/scene';
 import type { Change as Departure } from '@/lib/changes';
 import { partPanel, signPanel, typeOf, type Options } from '@/lib/fields';
 import { Icon } from '../Icon';
-import { editsOf, partName } from '@/lib/fields';
+import { editsOf, isFreeDoc, partName } from '@/lib/fields';
 import { tiedTogether } from '@/lib/actions';
 import { Arrange } from './Arrange';
 import type { Do } from './Do';
@@ -65,7 +65,7 @@ export function Inspector({ doc, built, strict, fonts, selected, act, onSelect, 
         <ul className="places picked">
           {selected.map((k) => { const n = partName(doc, k); return <li key={k}><button type="button" className="go" onClick={() => onSelect([k])}><small>{n.kind}</small><b>{n.name || n.kind}</b></button></li>; })}
         </ul>
-        <Arrange count={selected.length} act={act} locked={locked} tied={tiedTogether(doc, selected)} />
+        <Arrange count={selected.length} act={act} locked={locked} tied={tiedTogether(doc, selected)} unit={isFreeDoc(doc) ? (built.unit === 'in' ? 'in' : 'mm') : undefined} />
         {check}
       </aside>
     );

@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import type { Do } from './Do';
 import { Icon, type IconName } from '../Icon';
 import { MOD } from './Keys';
@@ -8,8 +9,9 @@ function Btn({ icon, label, run, off, on }: { icon: IconName; label: string; run
 }
 
 /** Lining up, spacing, stacking, locking and copying, for one part or several. */
-export function Arrange({ count, act, locked, tied }: { count: number; act: Do; locked: boolean; tied: boolean }) {
+export function Arrange({ count, act, locked, tied, unit }: { count: number; act: Do; locked: boolean; tied: boolean; unit?: 'mm' | 'in' }) {
   const many = count > 1;
+  const [gap, setGap] = useState(unit === 'in' ? 1 : 25);
   return (
     <>
       <h3 className="cap">{many ? 'Line up' : 'Place on the sign'}</h3>
@@ -27,6 +29,12 @@ export function Arrange({ count, act, locked, tied }: { count: number; act: Do; 
             <Btn icon="across" label="Space out evenly across (needs three)" run={() => act.distribute('across')} off={count < 3} />
             <Btn icon="down" label="Space out evenly down (needs three)" run={() => act.distribute('down')} off={count < 3} />
           </div>
+          {unit && (
+            <div className="stackrow">
+              <button type="button" className="btn small" onClick={() => act.stack(gap)}>Stack, one below the next</button>
+              <label>Gap <input type="number" min={0} step={unit === 'in' ? 0.25 : 5} value={gap} aria-label={`Gap between stacked signs in ${unit}`} onChange={(e) => setGap(Math.max(0, Number(e.target.value) || 0))} /> {unit}</label>
+            </div>
+          )}
           <div className="tools" role="group" aria-label="Centre on the sign">
             <button type="button" className="btn small" onClick={() => act.align('centre', 'sign')}>Centre across the sign</button>
             <button type="button" className="btn small" onClick={() => act.align('middle', 'sign')}>Centre down the sign</button>

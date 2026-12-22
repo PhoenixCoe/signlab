@@ -10,7 +10,7 @@ import { fontsWanted } from '@/engine/own';
 import { hasPicture, loadPicture } from '@/engine/picture';
 import { audit } from '@/lint/audit';
 import { addItem, clearSpot, makeAdded, type Spec } from '@/lib/add';
-import { growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
+import { stackDown, growToFit, align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
 import type { FreeItem } from '@/engine/model';
 import { changes } from '@/lib/changes';
 import { getDesign, readPrefs, saveDesign, writePrefs, type Design } from '@/lib/designs';
@@ -155,6 +155,7 @@ function Sheet({ design }: { design: Design }) {
       remove: () => { if (keys().length) { change((d) => removeMany(d, keys())); pick([]); } },
       align: (how, to) => onPick((d, k) => alignKeys(d, now().built, k, how, to)),
       distribute: (axis) => onPick((d, k) => distribute(d, now().built, k, axis)),
+      stack: (gap) => { onPick((d, k) => stackDown(d, now().built, k, gap)); },
       arrange: (how) => onPick((d, k) => arrange(d, now().built, k, how)),
       lock: (on) => { onPick((d, k) => lock(d, k, on)); if (on) pick([]); },
       hide: (on) => { onPick((d, k) => hide(d, k, on)); if (on) pick([]); },

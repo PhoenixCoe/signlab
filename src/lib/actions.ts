@@ -127,6 +127,19 @@ export function distribute(d: Doc, built: Built, keys: string[], axis: 'across' 
   }, d);
 }
 
+/** Signs one below the next, centred on the top one, with `gap` between them: how plates are hung below a sign. */
+export function stackDown(d: Doc, built: Built, keys: string[], gap: number): Doc {
+  const list = keys.flatMap((k) => { const b = boxOf(built, k); return b ? [{ k, b }] : []; }).sort((a, b) => a.b.y - b.b.y);
+  if (list.length < 2) return d;
+  const cx = list[0].b.x + list[0].b.w / 2;
+  let y = list[0].b.y + list[0].b.h + gap;
+  return list.slice(1).reduce((now, { k, b }) => {
+    const by = y - b.y, bx = cx - (b.x + b.w / 2);
+    y += b.h + gap;
+    return moveBy(now, k, bx, by);
+  }, d);
+}
+
 // ---------------------------------------------------------------- which sits on which
 export type Stack = 'front' | 'back' | 'forward' | 'backward';
 

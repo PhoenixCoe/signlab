@@ -13,8 +13,8 @@ export const isAlphabet = (key: string): key is FontId => (SHIPPED_IDS as string
  * Shapes text in a loaded font. Null when the font is not ready, or when it lacks characters the sign
  * alphabets have: an Arabic font given to a direction leaves its road number as it was.
  */
-export function ownShaped(key: string, text: string, cap: number, fill: string): Shaped | null {
-  const s = shaped(key, text, cap, fill);
+export function ownShaped(key: string, text: string, cap: number, fill: string, grow = 0): Shaped | null {
+  const s = shaped(key, text, cap, fill, grow);
   return s && s.missing.length && !run('transport-medium', text, 1, fill).missing.length ? null : s;
 }
 

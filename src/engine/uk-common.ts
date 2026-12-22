@@ -10,6 +10,8 @@ import { path, type Node, type Box, type Issue } from './scene';
 import { RULES } from './backgrounds';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { ownRun, ownShaped } from './own';
+import { fontStem } from './shaped';
+import { atlasStem } from './stem';
 import { segments, normaliseRoutes, hasDescender, hasAccentedCapital } from './uk-text';
 import type { Arm, UkDoc } from './model';
 
@@ -48,6 +50,16 @@ export const wordSw = (doc: UkDoc) => doc.override.wordSw ?? 2.5;
 const DARK: string[] = [UK.green.hex, UK.blue.hex, UK.brown.hex, UK.red.hex, UK.black.hex];
 export const isDark = (hex: string) => DARK.includes(hex.toUpperCase());
 
+/** The size of the English line beside a second language of the user's own that is set larger: 1 for a Welsh or Gaelic pair. */
+export const englishSize = (doc: UkDoc): number => (doc.lang === 'other' && doc.second.small && doc.second.small > 0 && doc.second.small < 100 ? doc.second.small / 100 : 1);
+
+/**
+ * Whether a second-language line is set: Welsh and Gaelic leave out a name that is the same in both, but a language
+ * written in an alphabet of its own is drawn even when the letters match, because it looks different.
+ */
+export const showsSecond = (doc: UkDoc, alt: string | undefined, name: string | undefined): boolean =>
+  !!alt && doc.lang !== 'en' && (alt !== name || (doc.lang === 'other' && !!doc.second.font));
+
 export interface Piece { text: string; fill: string; patch?: UkStatus; size?: number; second?: boolean; font?: string; prop?: string }
 export interface Line {
   w: number;
@@ -84,9 +96,20 @@ function setText(ctx: Ctx, font: FontId, text: string, size: number, fill: strin
   };
 }
 
-/** Text in the second language's own font, matched to Transport capitals (5.6 sw). */
-function setShaped(ctx: Ctx, key: string, text: string, size: number, fill: string) {
-  const s = ownShaped(key, text, 5.6 * size, fill);
+/**
+ * How much thicker (in design units) a loaded font's strokes must be to match the sign's own alphabet at the
+ * same capital height; 0 when the font is as thick already, or its thickness cannot be measured.
+ */
+export function matchGrow(key: string, alphabet: Scheme['font'], cap: number): number {
+  const mine = fontStem(key);
+  const theirs = atlasStem(alphabet);
+  return mine && theirs > mine ? (theirs - mine) * cap : 0;
+}
+
+/** Text in the second language's own font, matched to Transport capitals (5.6 sw), and to its thickness unless told not to. */
+function setShaped(ctx: Ctx, key: string, text: string, size: number, fill: string, alphabet?: Scheme['font']) {
+  const cap = 5.6 * size;
+  const s = ownShaped(key, text, cap, fill, alphabet ? matchGrow(key, alphabet, cap) : 0);
   if (!s) return null;
   s.missing.forEach((c) => ctx.missing.add(c));
   return { w: s.w, ascent: s.ascent, descent: s.descent, draw: (x: number, baseline: number): Node[] => [s.draw(x, baseline)] };
@@ -100,7 +123,7 @@ export function line(ctx: Ctx, font: Scheme['font'], pieces: Piece[]): Line {
     const patch = p.patch ? scheme(p.patch, ctx.doc) : null;
     // A lettering of the user's own: for this element, or for the whole second language.
     const own = p.font || (p.second ? ctx.doc.second.font : '');
-    const t = (!own ? null : isAtlas(own) ? setText(ctx, own, p.text, size, p.fill) : setShaped(ctx, own, p.text, size, p.fill))
+    const t = (!own ? null : isAtlas(own) ? setText(ctx, own, p.text, size, p.fill) : setShaped(ctx, own, p.text, size, p.fill, p.second && !p.font && ctx.doc.second.weight !== 'own' ? font : undefined))
       ?? setText(ctx, patch ? patch.font : font, p.text, size, p.fill);
     return { ...p, t, size, scheme: patch };
   });
@@ -205,10 +228,10 @@ export function nameRows(ctx: Ctx, s: Scheme, names: string[], alts: string[], t
   const style = doc.lang === 'gd' || (own && doc.second.style === 'gaelic') ? 'gaelic' : 'welsh';
   const rows: Row[] = [];
   names.forEach((name, i) => {
-    const alt = doc.lang !== 'en' && alts[i] && alts[i] !== name ? alts[i] : '';
+    const alt = showsSecond(doc, alts[i], name) ? alts[i] : '';
     const language = (text: string, second: boolean): Row[] => {
       const lines = text.split('|').map((v) => v.trim()).filter(Boolean)
-        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font, prop: second ? 'alt' : 'names' }]));
+        .map((v) => line(ctx, s.font, [{ text: v, fill: second ? secondFill(doc, s) : s.fg, second, font, size: second ? 1 : englishSize(doc), prop: second ? 'alt' : 'names' }]));
       const w = Math.max(0, ...lines.map((l) => l.w));
       return lines.map((l) => ({ line: l, gap: 0, dx: (w - l.w) / 2, w }));
     };
@@ -317,7 +340,7 @@ export function block(ctx: Ctx, a: Arm, facing: Facing = 0): Block {
   const bare = cycle ? '' : normaliseRoutes(a.route.trim());
   const route = bare ? (a.bracket ? `(${bare})` : bare) : '';
   const routePiece: Piece | null = route ? { text: route, fill: patch ? own.route : s.route, patch: patch ? a.status : undefined, font: a.font, prop: 'route' } : null;
-  const bilingual = alts.some((v, i) => v && v !== names[i]);
+  const bilingual = alts.some((v, i) => showsSecond(doc, v, names[i]));
   const inline = !!routePiece && names.length === 1 && !bilingual && !names[0].includes('|');
 
   const rows = nameRows(ctx, s, names, alts, inline ? routePiece! : undefined, a.font);

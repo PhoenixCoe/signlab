@@ -9,6 +9,7 @@ import { lanes } from './uk-lanes';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
   textDrawn, motorwayNumber, junctionPatch, patchWidth, symbolInk, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
+  englishSize,
 } from './uk-common';
 import { isRoute, normaliseRoutes } from './uk-text';
 import { roadOf, type Arm, type UkDoc } from './model';
@@ -481,23 +482,41 @@ function motorway(ctx: Ctx): Layout {
   const symbolMin = Math.min(...GSJ.pts.map((p) => p[0]));
   const innerLeft = Math.min(legendX - EDGE, symbolMin - EDGE);
   const innerRight = 2.5 + 4; // stem 4 inside the right border
-  const w = innerRight - innerLeft + 2 * b;
-  const h = innerBottom - innerTop + 2 * b;
   const left = m.arrow !== 'right';
+  // A right-hand exit is the same arrangement turned over, while the lines still read from the left. A short line
+  // can then lie nearest the arm, so each tile is cleared again in the turned-over position. `mirror` is where the
+  // legend starts, measured to the right of the stem's middle.
+  let mirror = -legendX - bl.w;
+  if (!left) {
+    for (const t of probe.tiles) {
+      const edge = symbolLeft(t.y - 1.5, t.y + t.h + 1.5);
+      if (edge !== null) mirror = Math.max(mirror, EDGE - edge - t.x);
+    }
+    if (dist) mirror = Math.max(mirror, (patch ? 2.5 + 4 + 7 + dist.w + boxW : 2.5 + 4 + dist.w) - bl.w);
+  }
+  const w = (left ? innerRight - innerLeft : Math.max(mirror + bl.w + EDGE, -symbolMin + EDGE) + innerRight) + 2 * b;
+  const h = innerBottom - innerTop + 2 * b;
   return {
     w, h,
     draw: (W, H) => {
       const gx = b - innerLeft + (W - w), gy = H - b - innerBottom;
+      // The stem's middle, from the left border, on a right-hand exit.
+      const sx = b + innerRight;
       const art = left
         ? group(`translate(${num(gx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)])
-        : group(`matrix(-1 0 0 1 ${num(W - gx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)]);
+        : group(`matrix(-1 0 0 1 ${num(sx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)]);
       const out: Drawn = { nodes: [part('map', [art])], tiles: [] };
-      // For a right-hand exit the whole arrangement is mirrored but lettering still reads left to right.
-      const place = (x: number, width: number) => (left ? gx + x : W - gx - x - width);
       const lift = gy - (H - h); // legend stays at the top when the sign is rounded up
-      from('motorway.arm', bl.draw(place(legendX, bl.w), legendY + lift), out);
-      if (patch) from('motorway.junction', patch.draw(place(legendX, boxW), gy + bottomRow), out);
-      if (dist) from('motorway.distance', dist.draw(place(-2.5 - 4 - dist.w, dist.w), gy + bottomRow), out);
+      if (left) {
+        from('motorway.arm', bl.draw(gx + legendX, legendY + lift), out);
+        if (patch) from('motorway.junction', patch.draw(gx + legendX, gy + bottomRow), out);
+        if (dist) from('motorway.distance', dist.draw(gx - 2.5 - 4 - dist.w, gy + bottomRow), out);
+      } else {
+        const x0 = sx; // the stem's middle in the turned-over sign
+        from('motorway.arm', bl.draw(x0 + mirror, legendY + lift), out);
+        if (patch) from('motorway.junction', patch.draw(x0 + mirror + bl.w - boxW, gy + bottomRow), out);
+        if (dist) from('motorway.distance', dist.draw(x0 + 2.5 + 4, gy + bottomRow), out);
+      }
       return out;
     },
   };
@@ -510,7 +529,7 @@ function plate(ctx: Ctx): Layout {
   // A blank line starts a new message, set 2 sw below the last (2.5.3).
   const messages = (v: string) => v.split(/\n\s*\n/).map((m) => m.split('\n').map((t) => t.trim()).filter(Boolean)).filter((m) => m.length);
   const language = (v: string, second: boolean): Row[] => messages(v).flatMap((m, i) =>
-    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font, prop: second ? 'alt' : 'lines' }]), gap: i && !j ? 2 : 0 })));
+    m.map((t, j) => ({ line: line(ctx, s.font, [{ text: t, fill: second ? secondFill(doc, s) : s.fg, second, font: doc.plate.font, size: second ? 1 : englishSize(doc), prop: second ? 'alt' : 'lines' }]), gap: i && !j ? 2 : 0 })));
   const first = language(doc.plate.lines, false);
   const other = doc.lang === 'en' ? [] : language(doc.plate.alt, true);
   const secondFirst = doc.lang === 'cy' || doc.lang === 'gd' || (doc.lang === 'other' && doc.second.order === 'above');

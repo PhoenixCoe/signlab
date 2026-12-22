@@ -47,7 +47,7 @@ function draw(n: Node, m: M, cx: Ctx, out: string[]) {
   const line = () => {
     if (!n.stroke || !n.sw) return;
     const width = n.sw * Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2]));
-    out.push(fillOp(n.stroke, colour).replace(/ rg$/, ' RG').replace(/ k$/, ' K'), `${f(width)} w ${n.under ? '1 j 1 J' : '0 j 0 J'}`, ...ops, 'S');
+    out.push(fillOp(n.stroke, colour).replace(/ rg$/, ' RG').replace(/ k$/, ' K'), `${f(width)} w ${n.under && !n.miter ? '1 j 1 J' : '0 j 0 J'}${n.miter ? ' 4 M' : ''}`, ...ops, 'S');
   };
   // A stroke round lettering sits behind it, so half of it shows outside each letter.
   if (n.under) line();

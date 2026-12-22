@@ -5,12 +5,23 @@
 import * as hb from 'harfbuzzjs';
 import { num } from './geom';
 import type { Node } from './scene';
+import { STEM_LETTERS, strokeWidthOf } from './stem';
 import { toSfnt } from './ttfAtlas';
 
-interface Loaded { name: string; font: hb.Font; upem: number; cap: number }
+interface Loaded { name: string; font: hb.Font; upem: number; cap: number; stem?: number }
 const fonts = new Map<string, Loaded>();
 
 export const hasShapingFont = (key: string) => fonts.has(key);
+/** The thickness of a loaded font's strokes as a share of its capital height; null if it is not loaded or has none of the letters. */
+export function fontStem(key: string): number | null {
+  const f = fonts.get(key);
+  if (!f) return null;
+  if (f.stem === undefined) {
+    const paths = [...STEM_LETTERS].map((c) => { const g = f.font.glyph(c.codePointAt(0)!); return g ? f.font.glyphToPath(g) : ''; }).filter(Boolean);
+    f.stem = paths.length ? strokeWidthOf(paths) / f.cap : 0;
+  }
+  return f.stem || null;
+}
 export const shapingFonts = () => [...fonts].map(([key, f]) => ({ key, name: f.name }));
 
 /** Capital height from the OS/2 table, else from the letter H, else 0.7 of the em. */
@@ -41,8 +52,12 @@ export interface Shaped {
   draw: (x: number, baseline: number) => Node;
 }
 
-/** Shape `text` so that the font's capitals are `cap` design units tall. */
-export function shaped(key: string, text: string, cap: number, fill: string): Shaped | null {
+/**
+ * Shape `text` so that the font's capitals are `cap` design units tall. `grow` thickens every stroke by that
+ * many design units (an outline of the same colour round the letters), and each letter's tile is widened by
+ * the same amount so that the gaps between letters stay as the font's designer set them.
+ */
+export function shaped(key: string, text: string, cap: number, fill: string, grow = 0): Shaped | null {
   const f = fonts.get(key);
   if (!f) return null;
   const buffer = new hb.Buffer();
@@ -52,6 +67,7 @@ export function shaped(key: string, text: string, cap: number, fill: string): Sh
   const infos = buffer.getGlyphInfos();
   const positions = buffer.getGlyphPositions();
   const k = cap / f.cap;
+  const g2 = grow > 0 ? grow / k : 0;
   const paths: { d: string; x: number; y: number }[] = [];
   const missing: string[] = [];
   let x = 0, top = 0, bottom = 0;
@@ -59,13 +75,13 @@ export function shaped(key: string, text: string, cap: number, fill: string): Sh
     const p = positions[i];
     if (g.codepoint === 0) missing.push(text.slice(g.cluster, g.cluster + 1));
     const d = f.font.glyphToPath(g.codepoint);
-    if (d) paths.push({ d, x: x + p.xOffset, y: p.yOffset });
+    if (d) paths.push({ d, x: x + p.xOffset + g2 / 2, y: p.yOffset });
     const e = f.font.glyphExtents(g.codepoint);
     if (e && d) {
-      top = Math.max(top, p.yOffset + e.yBearing);
-      bottom = Math.min(bottom, p.yOffset + e.yBearing + e.height);
+      top = Math.max(top, p.yOffset + e.yBearing + g2 / 2);
+      bottom = Math.min(bottom, p.yOffset + e.yBearing + e.height - g2 / 2);
     }
-    x += p.xAdvance;
+    x += p.xAdvance + g2;
   });
   return {
     w: x * k,
@@ -76,7 +92,7 @@ export function shaped(key: string, text: string, cap: number, fill: string): Sh
       k: 'group',
       ink: true,
       tf: `translate(${num(ox)} ${num(baseline)}) scale(${+k.toFixed(7)} ${+(-k).toFixed(7)})`,
-      nodes: paths.map((p) => ({ k: 'path' as const, d: p.d, fill, tf: p.x || p.y ? `translate(${num(p.x)} ${num(p.y)})` : undefined })),
+      nodes: paths.map((p) => ({ k: 'path' as const, d: p.d, fill, tf: p.x || p.y ? `translate(${num(p.x)} ${num(p.y)})` : undefined, ...(g2 ? { stroke: fill, sw: g2, under: true, miter: true } : {}) })),
     }),
   };
 }

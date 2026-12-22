@@ -17,7 +17,7 @@ import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEI
 import { bodyOf } from '@/engine/grow';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
-import { usFonts } from '@/engine/own';
+import { isAlphabet, usFonts } from '@/engine/own';
 import { guardFields, guarded, leaveStandard, lockStandard, unlockedUk } from './guard';
 import { VARIANTS } from '@/engine/variants';
 import { X_HEIGHTS, xHeightFor } from '@/lint/audit';
@@ -313,6 +313,7 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
       { t: 'text', label: 'Words', value: item.text, prop: 'text', lines: true, set: (d, text) => set({ text })(d) },
       { t: 'pick', label: 'Font', value: item.font, font: true, options: ctx.fonts, set: (d, font) => set({ font })(d) },
       size('Letter height', 'h'), colour('Colour', 'fill'),
+      ...(isAlphabet(item.font) ? [] : [{ t: 'pick' as const, label: 'Thickness', value: item.weight ?? 'own', options: [['own', "The font's own"], ['match', 'Match the Transport lettering']] as Options, set: (d: Doc, v: string) => set({ weight: v as 'own' | 'match' })(d) }]),
       { t: 'num', label: 'Stroke', value: shown(ctx.built, item.strokeW), min: 0, max: strokeMost(ctx, item.h), step: ctx.built.unit === 'in' ? 0.05 : 1, unit, slider: true, set: (d, v) => set({ strokeW: fromShown(ctx.built, v) })(d) },
     );
     if (item.strokeW > 0) fields.push(colour('Stroke colour', 'stroke', 'Same as the text'));

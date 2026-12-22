@@ -217,6 +217,8 @@ export interface FreeItem {
   /** Line spacing as a multiple of the usual (1), and added space between letters as a fraction of the capital height. */
   lead?: number;
   track?: number;
+  /** For lettering in a loaded font: 'match' thickens the strokes to those of the Transport alphabet at the same height. */
+  weight?: 'own' | 'match';
   /** Mirrored across or down, for arrows, symbols and shapes. */
   flipX?: boolean;
   flipY?: boolean;

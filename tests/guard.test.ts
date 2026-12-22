@@ -4,7 +4,7 @@ import { byCode, loadArtwork, wordsOf } from '../src/engine/official';
 import { build } from '../src/engine/layout';
 import { pickSign } from '../src/lib/docs';
 import { addRefusal, guarded, leaveStandard, lockStandard } from '../src/lib/guard';
-import { partPanel } from '../src/lib/fields';
+import { partPanel, signPanel } from '../src/lib/fields';
 import { changes } from '../src/lib/changes';
 
 const docFor = (code: string): Doc => {
@@ -34,5 +34,12 @@ describe('the TSRGD guard', () => {
     const i = wordsOf(s.id).findIndex(Boolean);
     const panel = partPanel({ built: build(d, true), fonts: [] }, d, `words.${i}`);
     expect(panel!.fields.some((f) => f.t === 'text')).toBe(true);
+  });
+  it('keeps the second language\'s own lettering choosable on a TSRGD sign, since TSRGD does not set it', () => {
+    const d = defaultDoc(); d.uk.type = 'stack'; d.uk.lang = 'other'; d.uk.second = { ...d.uk.second, label: 'Other', font: 'user-x.ttf' };
+    expect(guarded(d)).toBe(true);
+    const labels = signPanel({ built: build(d, true), fonts: [['user-x.ttf', 'x.ttf']] } as never, d).fields.map((f) => f.label);
+    expect(labels).toContain('Lettering of the second language');
+    expect(labels).toContain('Thickness of the second language');
   });
 });

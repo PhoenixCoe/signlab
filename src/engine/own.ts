@@ -5,7 +5,8 @@
 import { SHIPPED_IDS } from './builtin';
 import { atlasFor, run, type FontId, type Run } from './fonts';
 import type { Doc, UsDoc } from './model';
-import { shaped, type Shaped } from './shaped';
+import { shaped, fontStem, type Shaped } from './shaped';
+import { atlasStem } from './stem';
 
 export const isAlphabet = (key: string): key is FontId => (SHIPPED_IDS as string[]).includes(key);
 
@@ -16,6 +17,16 @@ export const isAlphabet = (key: string): key is FontId => (SHIPPED_IDS as string
 export function ownShaped(key: string, text: string, cap: number, fill: string, grow = 0): Shaped | null {
   const s = shaped(key, text, cap, fill, grow);
   return s && s.missing.length && !run('transport-medium', text, 1, fill).missing.length ? null : s;
+}
+
+/**
+ * How much thicker (in design units) a loaded font's strokes must be to match the sign's own alphabet at the
+ * same capital height; 0 when the font is as thick already, or its thickness cannot be measured.
+ */
+export function matchGrow(key: string, alphabet: FontId, cap: number): number {
+  const mine = fontStem(key);
+  const theirs = atlasStem(alphabet);
+  return mine && theirs > mine ? (theirs - mine) * cap : 0;
 }
 
 /**

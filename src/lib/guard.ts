@@ -22,8 +22,10 @@ export function addRefusal(d: Doc, kind: string): string | null {
 /** The fields a guarded sign keeps: no lettering of its own, no wording typed over what the table permits. */
 export function guardFields(d: Doc, fields: Field[]): Field[] {
   if (!guarded(d)) return fields;
-  const gone = fields.filter((f) => (f.t === 'pick' && f.font) || (f.t === 'text' && f.prop === 'plate') || ('label' in f && /^Stroke/.test(f.label)));
-  const keep = fields.filter((f) => !(f.t === 'pick' && f.font) && !(f.t === 'text' && f.prop === 'plate') && !('label' in f && /^Stroke/.test(f.label)));
+  // The second language is not one of TSRGD's alphabets (it only prescribes Welsh in the same lettering), so its own font stays choosable.
+  const own = (f: Field) => f.t === 'pick' && !!f.font && f.label === 'Lettering of the second language';
+  const gone = fields.filter((f) => (f.t === 'pick' && f.font && !own(f)) || (f.t === 'text' && f.prop === 'plate') || ('label' in f && /^Stroke/.test(f.label)));
+  const keep = fields.filter((f) => !(f.t === 'pick' && f.font && !own(f)) && !(f.t === 'text' && f.prop === 'plate') && !('label' in f && /^Stroke/.test(f.label)));
   if (keep.length === fields.length) return fields;
   return [...keep, { t: 'note', label: gone.some((f) => f.t === 'text') ? 'TSRGD fixes the lettering and the wording on a plate. Choose from the options above.' : 'TSRGD fixes the lettering of this sign, so its font and thickness are not offered.' }, { t: 'action', label: 'Leave TSRGD for this sign', run: leaveStandard }];
 }

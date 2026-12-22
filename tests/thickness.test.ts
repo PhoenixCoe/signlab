@@ -2,11 +2,12 @@
 import { readFile } from 'node:fs/promises';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { build } from '../src/engine/layout';
-import { arm, defaultDoc, type Doc } from '../src/engine/model';
+import { makeItem } from '../src/engine/free';
+import { arm, defaultDoc, freeStart, type Doc } from '../src/engine/model';
 import { nodeToSvg } from '../src/engine/scene';
 import { registerShapingFont, fontStem } from '../src/engine/shaped';
 import { atlasStem } from '../src/engine/stem';
-import { matchGrow } from '../src/engine/uk-common';
+import { matchGrow } from '../src/engine/own';
 
 const KEY = 'user-TransportVe-Regular3.ttf';
 const FONT = '/mnt/user-data/uploads/223f488a-TransportVe-Regular3.ttf';
@@ -53,5 +54,21 @@ describe('a second language in a thinner font', () => {
     if (!have) return;
     const width = (d: Doc) => Math.max(...build(d, true).tiles.filter((t) => t.prop === 'alt').map((t) => t.w));
     expect(width(doc('match'))).toBeGreaterThan(width(doc('own')));
+  });
+
+  it('can be asked for on a free design, where light lettering takes the heavy alphabet\'s thickness', () => {
+    if (!have) return;
+    const free = (weight: 'own' | 'match', fill: string): Doc => {
+      const d = defaultDoc();
+      const f = { ...freeStart('mm'), w: 900, h: 300, bg: '#ffffff' };
+      const board = { w: f.w, h: f.h, unit: 'mm' as const, bg: '' };
+      f.items = [makeItem(board, { kind: 'text', text: 'Inaru', font: KEY, fill, align: 'centre', x: 450, y: 150, h: 84, weight })];
+      return { ...d, free: f, uk: { ...d.uk, type: 'free' } };
+    };
+    const svg = (d: Doc) => build(d, false).nodes.map((n) => nodeToSvg(n)).join('');
+    expect(svg(free('own', '#000000'))).not.toContain('stroke-miterlimit');
+    const medium = svg(free('match', '#000000')).match(/stroke-width="([\d.]+)"/)?.[1];
+    const heavy = svg(free('match', '#ffffff')).match(/stroke-width="([\d.]+)"/)?.[1];
+    expect(Number(heavy)).toBeGreaterThan(Number(medium));
   });
 });

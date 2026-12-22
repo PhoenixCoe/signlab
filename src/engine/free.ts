@@ -13,9 +13,15 @@ import { arrowGlyph } from './glyphs';
 import { entryById, hasPicture, layoutPicture } from './picture';
 import { symbolNode, symbolSize, type SymbolId } from './symbols';
 import { shaped, hasShapingFont } from './shaped';
-import { isAlphabet } from './own';
+import { isAlphabet, matchGrow } from './own';
 
 interface Drawn { w: number; h: number; nodes: Node[]; missing: string[]; waiting?: boolean; lines?: Box[] }
+
+/** Light lettering on a dark ground is set in the heavy alphabet, dark on light in the medium one. */
+const lightInk = (hex: string) => {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  return !!m && (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255 > 0.6;
+};
 
 /** Lines of text with capitals `cap` high, drawn around the origin. */
 function text(item: FreeItem): Drawn {
@@ -29,7 +35,7 @@ function text(item: FreeItem): Drawn {
       missing.push(...r.missing);
       return { w: r.w, draw: r.draw };
     }
-    const s = shaped(item.font, t, cap, item.fill);
+    const s = shaped(item.font, t, cap, item.fill, item.weight === 'match' ? matchGrow(item.font, lightInk(item.fill) ? 'transport-heavy' : 'transport-medium', cap) : 0);
     if (!s) { waiting = !hasShapingFont(item.font); return { w: t.length * cap * 0.6, draw: (): Node => group('', []) }; }
     missing.push(...s.missing);
     return { w: s.w, draw: s.draw };

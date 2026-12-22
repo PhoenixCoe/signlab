@@ -10,7 +10,7 @@ import type { Rect } from '@/engine/parts';
 import { group, type Node } from '@/engine/scene';
 import { addItem } from './add';
 import { editsOf, findItem, isFreeDoc, moveBy, removePart, setItem, withEdits } from './fields';
-import { growFrames, regionOf, settleKeys, gapOf as boardGap, reach as reachOf } from './frames';
+import { backingMargin, growFrames, regionOf, settleKeys, gapOf as boardGap, reach as reachOf } from './frames';
 
 export const union = (boxes: Rect[]): Rect | null => {
   if (!boxes.length) return null;
@@ -216,7 +216,8 @@ function span(f: Doc['free']): [number, number, number, number] | null {
   return [Math.min(...r.map((v) => v[0])), Math.min(...r.map((v) => v[1])), Math.max(...r.map((v) => v[2])), Math.max(...r.map((v) => v[3]))];
 }
 // A design made of boards with no backing board of its own has no margin round them.
-const edge = (f: Doc['free']) => (!f.bg && f.items.some((v) => v.kind === 'frame') ? 0 : f.borderW + gapOf(f));
+// A backing board keeps at least 50 mm clear round the signs on it.
+const edge = (f: Doc['free']) => (f.items.some((v) => v.kind === 'frame') ? (f.bg ? f.borderW + backingMargin(f.unit) : 0) : f.borderW + gapOf(f));
 
 /** How far a blank sign has to grow on each side to hold everything on it, or null if it already does. */
 export function growthOf(d: Doc): { l: number; t: number; r: number; b: number } | null {

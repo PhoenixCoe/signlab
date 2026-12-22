@@ -11,6 +11,9 @@ export const framesOf = (d: Doc): FreeItem[] => (isFreeDoc(d) ? d.free.items.fil
 export const hasFrames = (d: Doc) => framesOf(d).length > 0;
 export const kidsOf = (d: Doc, id: string): FreeItem[] => (isFreeDoc(d) ? d.free.items.filter((v) => v.parent === id) : []);
 
+/** The least space between a sign and the edge of a backing board: 50 mm (TSM Chapter 7, 14.9.4). */
+export const backingMargin = (unit: 'mm' | 'in') => (unit === 'in' ? 2 : 50);
+
 /** Gap kept between things and the edge of their board, and between boards. */
 export const gapOf = (unit: 'mm' | 'in') => (unit === 'in' ? 0.5 : 15);
 

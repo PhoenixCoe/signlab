@@ -656,12 +656,12 @@ export function signPanel(ctx: Ctx, d: Doc): SignPanel {
     const num = (label: string, key: 'w' | 'h' | 'borderW' | 'radius', min: number): Field => ({ t: 'num', label, value: d.free[key], unit, min, set: (d, v) => free(d, { [key]: Math.max(min, v) }) });
     out.title = 'Blank sign';
     f.push(num('Width', 'w', 1), num('Height', 'h', 1),
-      { t: 'colour', label: 'Background', value: d.free.bg, options: [['', 'None'], ...SWATCHES], set: (d, bg) => free(d, { bg }) },
+      { t: 'colour', label: framesOf(d).length ? 'Backing board' : 'Background', value: d.free.bg, options: [['', 'None'], ...SWATCHES], set: (d, bg) => free(d, { bg }) },
       num('Border width', 'borderW', 0), { t: 'colour', label: 'Border colour', value: d.free.border, options: SWATCHES, set: (d, border) => free(d, { border }) },
       num('Corner radius', 'radius', 0),
       { t: 'check', label: 'Grow the sign to fit what is put on it', value: d.free.grow !== false, set: (d, grow) => free(d, { grow }) },
       { t: 'action', label: 'Fit the sign to what is on it', run: fitToContents },
-      { t: 'note', label: 'No rules apply to a blank sign.' });
+      { t: 'note', label: framesOf(d).length ? 'No rules apply to a blank sign. A backing board keeps at least 50 mm round the signs, as TSM Chapter 7 asks.' : 'No rules apply to a blank sign.' });
     return out;
   }
   if (type === 'official') {

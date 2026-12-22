@@ -135,6 +135,14 @@ const UK_SECTIONS: Section[] = [
     ] }],
   },
   {
+    title: 'Backing boards', status: 'checked', source: 'Traffic Signs Manual Chapter 7 section 14.9.4, Chapter 4 section 1.12 and Chapter 1 section 7.2',
+    blocks: [{ list: [
+      'A grey backing board can carry an assembly of signs, such as a sign with plates below it.',
+      'The space between any sign and the edge of the backing board should be at least 50 mm. SignLab keeps that space when a board of your own colour is put behind several signs.',
+      'A yellow backing board must be rectangular; a grey one may have another shape. Yellow ones are intrusive and used sparingly, and direction signs are not mounted on them.',
+    ] }],
+  },
+  {
     title: 'Welsh and Gaelic', status: 'checked', source: `${TSM}, sections 15 and 16`,
     blocks: [
       { heading: 'Wales', list: [

@@ -7,6 +7,9 @@ import { pixelSize, rasterise } from '@/export/raster';
 import { Nav } from './Nav';
 import { Select } from './Select';
 
+/** The drawing's address carries its fingerprint, so a browser that kept an older copy fetches the new one. */
+const svgUrl = (s: { n: string; sha: string }) => `/vdva/${s.n}.svg?v=${s.sha}`;
+
 /** The long side of a downloaded picture, in pixels. */
 const LONG_SIDE = 4096;
 type Sign = (typeof data.signs)[number];
@@ -22,7 +25,7 @@ function Downloads({ s }: { s: Sign }) {
   async function png() {
     setBusy(true); setError('');
     try {
-      const svg = await (await fetch(`/vdva/${s.n}.svg`)).text();
+      const svg = await (await fetch(svgUrl(s))).text();
       const width = s.w >= s.h ? LONG_SIDE : Math.round((LONG_SIDE * s.w) / s.h);
       download(await rasterise(svg, pixelSize(s.w, s.h, { width }), 'image/png', null, 1), `${file}.png`);
     } catch (e) {
@@ -31,7 +34,7 @@ function Downloads({ s }: { s: Sign }) {
   }
   return (
     <div className="vddl">
-      <a className="btn small" href={`/vdva/${s.n}.svg`} download={`${file}.svg`} aria-label={`Download ${s.name} as an SVG`}>Download SVG</a>
+      <a className="btn small" href={svgUrl(s)} download={`${file}.svg`} aria-label={`Download ${s.name} as an SVG`}>Download SVG</a>
       <button type="button" className="btn small" disabled={busy} onClick={png} aria-label={`Download ${s.name} as a PNG`}>{busy ? 'Making the PNG' : 'Download PNG'}</button>
       {error && <span className="vderr" role="alert">{error}</span>}
     </div>
@@ -79,7 +82,7 @@ export default function VdvaPage() {
           <ol className="vdlist">
             {at.signs.map((s) => (
               <li key={s.n} className="vdsign">
-                <div className="vdpic"><img src={`/vdva/${s.n}.svg`} alt={s.name} loading="lazy" decoding="async" /></div>
+                <div className="vdpic"><img src={svgUrl(s)} alt={s.name} loading="lazy" decoding="async" /></div>
                 <div className="vdtext">
                   <span className="vdnum">{s.n}</span>
                   <h2>{s.name}</h2>

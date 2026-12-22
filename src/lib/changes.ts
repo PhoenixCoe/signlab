@@ -1,5 +1,7 @@
 /** Everything that differs from what the standard would draw, each with the way to undo it. */
 import { noEdits, type Arm, type Doc } from '@/engine/model';
+import { officialFor, wordsOf, blockText } from '@/engine/official';
+import { VARIANTS } from '@/engine/variants';
 import { editsOf, findItem, isFreeDoc, partName, standardName, typeOf, usesOwn } from './fields';
 
 export interface Change { id: string; text: string; action: string; key?: string; fix: (d: Doc) => Doc }
@@ -68,6 +70,18 @@ export function changes(d: Doc): Change[] {
   if (!d.picture && d.country === 'uk' && d.uk.type === 'official' && d.uk.official.own.trim()) {
     out.push({ id: 'wording', key: 'official.plate', action: 'Put it back', text: `You wrote your own plate wording. ${Std} only permits the wordings in its schedules.`, fix: (d) => ({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '' } } }) });
   }
-  if (!d.picture && usesOwn({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '' } } })) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
+  if (!d.picture && d.country === 'uk' && d.uk.type === 'official') {
+    const blocks = wordsOf(officialFor(d.uk.official).id);
+    const rule = VARIANTS[officialFor(d.uk.official).code];
+    for (const [i, text] of Object.entries(d.uk.official.words ?? {})) {
+      const was = blocks[+i] ? blockText(blocks[+i]!).replace(/\n/g, ' / ') : 'the wording';
+      out.push({
+        id: `words-${i}`, key: `words.${i}`, action: 'Put it back',
+        text: `You changed “${was}” to “${text.replace(/\n/g, ' / ')}”. ${rule ? (rule.words ? `${Std} permits this on this sign: ${rule.allowed.join('; ')}.` : `${Std} does not let this sign's words vary.`) : `${Std} only lets a sign's words vary where its table entry says so.`}`,
+        fix: (d) => { const words = { ...(d.uk.official.words ?? {}) }; delete words[i]; return { ...d, uk: { ...d.uk, official: { ...d.uk.official, words } } }; },
+      });
+    }
+  }
+  if (!d.picture && usesOwn({ ...d, uk: { ...d.uk, official: { ...d.uk.official, own: '', words: undefined } } })) out.push({ id: 'lettering', action: 'Put it back', text: `You chose your own lettering. ${Std} sets the alphabet for each sign.`, fix: standardLettering });
   return out;
 }

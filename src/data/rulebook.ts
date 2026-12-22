@@ -143,6 +143,33 @@ const UK_SECTIONS: Section[] = [
     ] }],
   },
   {
+    title: 'Parking and stopping signs (Schedule 7)', status: 'checked', source: 'TSRGD 2016 Schedule 7 Parts 1 and 2, as made',
+    blocks: [{ list: [
+      'Items 1, 3, 4, 5, 7, 8, 9, 10, 11, 16 and 17 (diagrams 664, 664.1, 664.2, 640.5, 647, 642.4, 642.5, 663.4, 664.3, 667.2 and 668.2) have no permitted variants. Their wording is fixed.',
+      'Diagram 646: the days of the week may be varied, and the times in the am and pm panels may be any other periods.',
+      'Diagram 666: the number on the lorry symbol may be varied, and the lorry or the bus symbol may be left out.',
+      'Diagrams 667 and 668: an arrow pointing left or right may be added.',
+      'Diagrams 667.1 and 668.1: an arrow may be added in the lower panel, “In marked bays” may be added or put in place of the times, and the time period may be varied.',
+      'SignLab checks these when the words of one of these signs are typed over.',
+    ] }],
+  },
+  {
+    title: 'Signs not yet in the library', status: 'open', source: 'Diagram numbers in the sign tables of TSRGD 2016 Schedules 2 to 15, compared with the library',
+    blocks: [{ heading: 'Diagrams the schedules give that the library does not have yet (road markings, 1000 series, are not included)', list: [
+      'Schedule 2: 554B, 554C, 513.1A, 528.1, 530A, 531.1A, 532.4, 530.2, 560.',
+      'Schedule 3: 629A, 956.1, 956.2, 953A, 953B, 953.1A, 953.1B, 953.1C.',
+      'Schedule 7: 664.1, 664.2, 642.4, 642.5, 663.4, 664.3, 668.1.',
+      'Schedule 8: 618.3B, 618.3C, 618.4A, 618.4B, 677, 678, 818.6, 818.7, 894, 679.',
+      'Schedule 9: 622.10, 960.2, 959B.',
+      'Schedule 10: 675A, 675B, 676.',
+      'Schedule 11: 811A, 816.1, 887, 888, 889, 890, 891, 820A, 882, 886, 962.2, 857A, 857B, 2714, 2715, 2718, 2712, 880.1, 785.1, 971, 2401, 2403.1, 2404, 864.2, 865.',
+      'Schedule 12: 2917.1, 2308.1, 2309.1, 2904.2, 2017.1, 2019.1, 2141, 2215, 2301.1, 2301.2, 2703.1, 2711.1, 2801, 818.5.',
+      'Schedule 13: 554A, 554D, 7009.1, 7006.1, 7007.1, 7008, 7101.1, 7102, 7103, 7104, 7105, 7402, 7403, 7202.1, 7243, 7244, 7245, 633.1, 636, 636.1, 636.2, 640.1, 7025, 7026, 7029, 7014.1, 7003.1, 7005, 7006, 830.3, 832.1B.',
+      'Schedule 14: 3000, 3000.1, 3000.2, 3000.2A, 3014, 4003.8, 4003.1A, 4003.4A, 4003.7A, 4004, 605.3, 4005, 4007, 548.1A, 7011.2, 545.1, 3013, 3013.1, 3013.2, 3013.3, 3013.4, 3013.5, 3001.4.',
+      'Schedule 15: 6002, 6002.1, 6008.2, 6021, 6022, 6023, 6031.2, 6032.1.',
+    ] }],
+  },
+  {
     title: 'Welsh and Gaelic', status: 'checked', source: `${TSM}, sections 15 and 16`,
     blocks: [
       { heading: 'Wales', list: [
@@ -178,7 +205,7 @@ const UK_SECTIONS: Section[] = [
     blocks: [{ list: [
       'Chapter 7 sections 11 to 14 and appendices A, B, C, F and G.',
       'The other chapters of the Traffic Signs Manual.',
-      'The schedules of TSRGD 2016.',
+      'The parts of the TSRGD 2016 schedules other than Schedule 7 Parts 1 and 2: Schedules 1, 4, 6 and 16 to 19, and the variants in the other sign tables.',
       'The working drawings for individual signs.',
     ] }],
   },

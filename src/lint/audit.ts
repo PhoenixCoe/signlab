@@ -1,7 +1,8 @@
 /** The rule check: every result shown beside the drawing comes from here. */
 import { isReplaced } from '../engine/fonts';
 import { usFonts } from '../engine/own';
-import { badDistance, officialFor, permittedPlates, plateText, signSize } from '../engine/official';
+import { badDistance, blockText, officialFor, permittedPlates, plateText, signSize, wordsOf } from '../engine/official';
+import { VARIANTS } from '../engine/variants';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, signStatuses } from '../engine/backgrounds';
 import { isDark } from '../engine/uk-common';
@@ -179,6 +180,16 @@ function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
     if (bad.length) add('warn', 'Check the distance', `“${bad[0]}” is not how a distance is written. Use for example 400 yds, ½ mile or 2 miles.`, 'TSRGD 2016 Sch 18');
     if (text.groups.flat().some((l) => /\b([01]?\d|2[0-3])[:.]?[0-5]\d\b(?!\s*[ap]m)|\b(1[3-9]|2[0-4])\s*[ap]m\b/i.test(l) && !/ m\)/.test(l))) add('warn', 'Check the times', 'Times are written in the 12-hour form, such as 8 am - 6 pm.', 'TSRGD 2016 Sch 18');
     if (text.groups.flat().some((l) => !l.trim())) add('warn', 'Plate has an empty line', 'Fill in every field on the left.');
+  }
+  // Wording typed over the sign's own words: allowed only where the schedule's table says so.
+  const typed = strict ? [] : Object.entries(o.words ?? {});
+  if (typed.length) {
+    const rule = VARIANTS[sign.code];
+    const blocks = wordsOf(sign.id);
+    const shown = typed.map(([i, t]) => `“${(blocks[+i] ? blockText(blocks[+i]!) : '').replace(/\n/g, ' / ')}” is now “${t.replace(/\n/g, ' / ')}”`).join('; ');
+    if (!rule) add('warn', 'Wording changed: check the schedule', `${shown}. Look at this sign's row in the TSRGD schedule for the variants it permits.`, 'TSRGD 2016');
+    else if (!rule.words) add('fail', 'Violation: this sign\'s wording may not be varied', `${shown}. ${rule.allowed.length ? `The table only lets you: ${rule.allowed.join('; ')}.` : 'Its table entry allows no variants.'}`, rule.ref);
+    else add('pass', 'Wording varied as the table permits', `${shown}. The table lets you: ${rule.allowed.join('; ')}.`, rule.ref);
   }
   return out;
 }

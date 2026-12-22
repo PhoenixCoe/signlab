@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { build } from '../src/engine/layout';
 import { defaultDoc, type Doc, type OfficialDoc } from '../src/engine/model';
-import { byCode, findSigns, loadArtwork, OFFICIAL, officialById, plateXh, signSize } from '../src/engine/official';
+import { byCode, findSigns, loadArtwork, OFFICIAL, officialById, plateXh, signSize, wordsOf } from '../src/engine/official';
+import { VARIANTS } from '../src/engine/variants';
 import { CIRCLE, circlePlate, WARNING, warningPlate } from '../src/engine/plates';
 import { sceneToSvg } from '../src/engine/scene';
 import { audit } from '../src/lint/audit';
@@ -91,5 +92,30 @@ describe('the official sign library', () => {
     const built = build(doc, true);
     expect(built.h).toBe(signSize(byCode('606')!, doc.uk.official).h);
     expect(officialById(doc.uk.official.id)!.code).toBe('606');
+  });
+});
+
+describe('wording typed over a sign (Schedule 7 Part 2)', () => {
+  beforeAll(async () => { await loadArtwork(['646', '664', '667.1'].flatMap((c) => (byCode(c) ? [byCode(c)!.id] : []))); });
+  const check = (code: string) => {
+    const s = byCode(code)!;
+    const i = wordsOf(s.id).findIndex(Boolean);
+    expect(i, code).toBeGreaterThanOrEqual(0);
+    const doc = docFor({ id: code });
+    doc.uk.official.id = s.id;
+    doc.uk.official.words = { [i]: 'TEST' };
+    return audit(doc, build(doc, false), false);
+  };
+  it('refuses new wording where the table allows no variants', () => {
+    expect(check('664').some((r) => r.level === 'fail' && /may not be varied/.test(r.title))).toBe(true);
+  });
+  it('accepts new wording where the table allows it', () => {
+    const r = check('646');
+    expect(r.some((x) => x.level === 'pass' && /permits/.test(x.title))).toBe(true);
+    expect(r.some((x) => x.level === 'fail')).toBe(false);
+  });
+  it('lists every Schedule 7 sign table entry with its reference', () => {
+    expect(Object.keys(VARIANTS).length).toBe(17);
+    for (const v of Object.values(VARIANTS)) expect(v.ref).toMatch(/Sch 7/);
   });
 });

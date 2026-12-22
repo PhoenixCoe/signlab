@@ -693,7 +693,7 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
 
   if (d.picture) {
     const e = entryById(d.picture.id);
-    out.title = e ? `${e[3]} ${e[4]}` : 'Library sign';
+    out.title = e ? e[4].replace(/\n/g, ' ') : 'Library sign';
     const unit = d.country === 'uk' ? 'mm' : 'in';
     f.push({ t: 'num', label: 'Width', value: d.picture.width, unit, min: unit === 'in' ? 1 : 25, step: unit === 'in' ? 1 : 25, set: (d, width) => ({ ...d, picture: { ...d.picture!, width: Math.max(1, width) } }) });
     f.push({ t: 'note', label: 'Click a piece of the sign to move it, take it off or type over it.' });

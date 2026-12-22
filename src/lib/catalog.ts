@@ -108,7 +108,7 @@ export function libraryDoc(e: Entry): Doc {
   return { ...d, country, picture: { id: e[0], width: Math.round((longest * e[5]) / Math.max(e[5], e[6])) } };
 }
 
-export const libraryName = (e: Entry) => (e[4].length > 48 ? `${e[3]} ${e[4].slice(0, 46).trimEnd()}…` : `${e[3]} ${e[4]}`.trim());
+export const libraryName = (e: Entry) => { const n = e[4].replace(/\n/g, ' '); return `${n.length > 48 ? `${n.slice(0, 46).trimEnd()}…` : n} (${e[3]})`; };
 
 /** The word under a saved sign, such as "Warning". */
 export function kindOf(doc: Doc): string {

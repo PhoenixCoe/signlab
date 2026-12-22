@@ -105,7 +105,7 @@ export default function Library() {
                   <li key={e[0]} className="card">
                     <button type="button" className="plate" onClick={() => openSign(e)}>
                       <Thumb id={e[0]} />
-                      <span className="words"><b>{e[3]}</b><small>{country === 'uk' && !e[2].startsWith('dft-') ? `Unofficial drawing · ${e[4]}` : e[4]}</small></span>
+                      <span className="words"><b className="nm">{e[4].replace(/\n/g, ' ')}</b><small>{country === 'uk' && !e[2].startsWith('dft-') ? `Unofficial drawing · ${e[3]}` : `Diagram ${e[3]}`}</small></span>
                     </button>
                   </li>
                 ))}

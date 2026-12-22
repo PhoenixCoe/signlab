@@ -20,12 +20,18 @@ export function ownShaped(key: string, text: string, cap: number, fill: string, 
 }
 
 /**
- * How much thicker (in design units) a loaded font's strokes must be to match the sign's own alphabet at the
- * same capital height; 0 when the font is as thick already, or its thickness cannot be measured.
+ * How thick a second language's strokes are drawn, as a share of the sign's own alphabet at the same capital height.
+ * One setting for every sign: a little lighter than the Transport strokes beside it, so the script does not look heavy.
+ */
+export const OWN_WEIGHT = 0.9;
+
+/**
+ * How much thicker (in design units) a loaded font's strokes must be to reach OWN_WEIGHT of the sign's own alphabet at
+ * the same capital height; 0 when the font is as thick already, or its thickness cannot be measured.
  */
 export function matchGrow(key: string, alphabet: FontId, cap: number): number {
   const mine = fontStem(key);
-  const theirs = atlasStem(alphabet);
+  const theirs = atlasStem(alphabet) * OWN_WEIGHT;
   return mine && theirs > mine ? (theirs - mine) * cap : 0;
 }
 

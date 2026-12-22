@@ -28,7 +28,7 @@ export interface SecondLanguage {
   font: string;
   /** Both languages the same size (the default), or one a single step larger: the larger one is named. */
   size?: LanguageSizes;
-  /** 'own': the font's strokes as drawn. Empty or 'match': thickened to the English lettering's strokes when the font is thinner. */
+  /** 'own': the font's strokes as drawn. Empty or 'match': thickened to 90% of the English lettering's strokes when the font is thinner. */
   weight?: 'own' | 'match';
 }
 export const DEFAULT_SECOND: SecondLanguage = { label: 'Second language', order: 'above', style: 'welsh', colour: '', font: '' };
@@ -218,7 +218,7 @@ export interface FreeItem {
   /** Line spacing as a multiple of the usual (1), and added space between letters as a fraction of the capital height. */
   lead?: number;
   track?: number;
-  /** For lettering in a loaded font: 'match' thickens the strokes to those of the Transport alphabet at the same height. */
+  /** For lettering in a loaded font: 'match' thickens the strokes to 90% of those of the Transport alphabet at the same height. */
   weight?: 'own' | 'match';
   /** Mirrored across or down, for arrows, symbols and shapes. */
   flipX?: boolean;

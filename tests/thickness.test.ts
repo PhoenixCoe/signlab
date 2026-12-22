@@ -28,15 +28,16 @@ describe('a second language in a thinner font', () => {
     } catch { have = false; }
   });
 
-  it('is thickened up to the strokes of the English lettering', () => {
+  it('is thickened to 90% of the strokes of the English lettering', () => {
     if (!have) return;
     // Measured on the outlines: Velari is about 0.10 of its capital height thick, Transport Medium about 0.154.
     expect(fontStem(KEY)).toBeGreaterThan(0.09);
     expect(fontStem(KEY)).toBeLessThan(0.11);
     expect(atlasStem('transport-medium')).toBeGreaterThan(0.14);
     const grow = matchGrow(KEY, 'transport-medium', 5.6);
-    expect(grow).toBeGreaterThan(0.25);
-    expect(grow).toBeLessThan(0.35);
+    // 90% of Medium is 0.139 of the capital height, 0.038 more than the font has: 0.21 of a stroke width at 5.6.
+    expect(grow).toBeGreaterThan(0.19);
+    expect(grow).toBeLessThan(0.24);
     // The heavy alphabet on dark signs is thicker, so it gets more.
     expect(matchGrow(KEY, 'transport-heavy', 5.6)).toBeGreaterThan(grow);
   });

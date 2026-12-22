@@ -3,12 +3,12 @@ import Script from 'next/script';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'PMC SignLab',
+  title: 'SignLab',
   description: 'Design UK and US road signs.',
   icons: { icon: '/favicon.svg' },
   referrer: 'no-referrer',
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#171717' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#102C40' };
 
 const cloud = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
 const policy = [
@@ -23,7 +23,6 @@ export default function Root({ children }: { children: React.ReactNode }) {
       <body>
         {children}
         <Script src="/js/pmc-account.js" strategy="afterInteractive" />
-        <Script src="/js/pmc-by.js" strategy="afterInteractive" />
         <Script src="/js/toggles.js" strategy="afterInteractive" />
       </body>
     </html>

@@ -56,12 +56,12 @@ function Tile({ spec, name, add, children }: { spec: Spec; name: string; add: (s
 function Arrow({ style }: { style: string }) {
   const g = arrowGlyph(style, 100);
   const m = Math.max(g.w, g.h) * 1.16;
-  return <svg viewBox={`${-m / 2} ${-m / 2} ${m} ${m}`} aria-hidden="true"><path d={g.d} transform={g.tf} fill="#171717" /></svg>;
+  return <svg viewBox={`${-m / 2} ${-m / 2} ${m} ${m}`} aria-hidden="true"><path d={g.d} transform={g.tf} fill="#102C40" /></svg>;
 }
 function Symbol_({ id }: { id: SymbolId }) {
   const size = symbolSize(id);
   const m = Math.max(size.w, size.h) * 1.12;
-  const markup = useMemo(() => nodeToSvg(symbolNode(id, (m - size.w) / 2, (m - size.h) / 2, '#171717')), [id, m, size.w, size.h]);
+  const markup = useMemo(() => nodeToSvg(symbolNode(id, (m - size.w) / 2, (m - size.h) / 2, '#102C40')), [id, m, size.w, size.h]);
   return <svg viewBox={`0 0 ${m} ${m}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
@@ -132,7 +132,7 @@ function Add({ doc, add, onFiles, change }: Pick<Props, 'doc' | 'add' | 'change'
           <div className="tiles">
             {shapes.map(([label, shape, line, d]) => (
               <Tile key={label} spec={{ kind: 'shape', shape, line }} name={label} add={add}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="#171717" strokeWidth="2.6" aria-hidden="true"><path d={d} /></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="#102C40" strokeWidth="2.6" aria-hidden="true"><path d={d} /></svg>
               </Tile>
             ))}
           </div>

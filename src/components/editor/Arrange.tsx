@@ -9,18 +9,19 @@ function Btn({ icon, label, run, off, on }: { icon: IconName; label: string; run
 }
 
 /** Lining up, spacing, stacking, locking and copying, for one part or several. */
-export function Arrange({ count, act, locked, tied, unit }: { count: number; act: Do; locked: boolean; tied: boolean; unit?: 'mm' | 'in' }) {
+export function Arrange({ count, act, locked, tied, unit, board }: { count: number; act: Do; locked: boolean; tied: boolean; unit?: 'mm' | 'in'; board?: boolean }) {
+  const here = board ? 'board' : 'sign';
   const many = count > 1;
   const [gap, setGap] = useState(unit === 'in' ? 1 : 25);
   return (
     <>
-      <h3 className="cap">{many ? 'Line up' : 'Place on the sign'}</h3>
-      <div className="tools" role="group" aria-label={many ? 'Line up with each other' : 'Place on the sign'}>
+      <h3 className="cap">{many ? 'Line up' : `Place on the ${here}`}</h3>
+      <div className="tools" role="group" aria-label={many ? 'Line up with each other' : `Place on the ${here}`}>
         <Btn icon="left" label={many ? 'Line up left edges' : 'To the left edge'} run={() => act.align('left')} />
-        <Btn icon="centre" label={many ? 'Line up centres' : 'Centre across the sign'} run={() => act.align('centre')} />
+        <Btn icon="centre" label={many ? 'Line up centres' : `Centre across the ${here}`} run={() => act.align('centre')} />
         <Btn icon="right" label={many ? 'Line up right edges' : 'To the right edge'} run={() => act.align('right')} />
         <Btn icon="top" label={many ? 'Line up top edges' : 'To the top edge'} run={() => act.align('top')} />
-        <Btn icon="middle" label={many ? 'Line up middles' : 'Centre down the sign'} run={() => act.align('middle')} />
+        <Btn icon="middle" label={many ? 'Line up middles' : `Centre down the ${here}`} run={() => act.align('middle')} />
         <Btn icon="bottom" label={many ? 'Line up bottom edges' : 'To the bottom edge'} run={() => act.align('bottom')} />
       </div>
       {many && (

@@ -6,7 +6,7 @@ import type { Issue } from '@/engine/scene';
 import type { Change as Departure } from '@/lib/changes';
 import { partPanel, signPanel, typeOf, type Options } from '@/lib/fields';
 import { Icon } from '../Icon';
-import { editsOf, isFreeDoc, partName } from '@/lib/fields';
+import { editsOf, findItem, isFreeDoc, partName } from '@/lib/fields';
 import { tiedTogether } from '@/lib/actions';
 import { Arrange } from './Arrange';
 import type { Do } from './Do';
@@ -79,7 +79,7 @@ export function Inspector({ doc, built, strict, fonts, selected, act, onSelect, 
           {part.remove && <button type="button" className="btn small" onClick={act.remove}><Icon name="bin" size={15} /> Delete</button>}
         </div>
         <Fields key={one} fields={part.fields} change={change} scope={one} onFont={onFont} />
-        <Arrange count={1} act={act} locked={locked} tied={tiedTogether(doc, selected)} />
+        <Arrange count={1} act={act} locked={locked} tied={tiedTogether(doc, selected)} board={!!findItem(doc, selected[0])?.parent} />
         {check}
       </aside>
     );

@@ -6,7 +6,7 @@ import { UK, US, UK_SCHEMES, type UkStatus } from '@/engine/colors';
 import { RULES, armStatuses, roadLabel, signStatuses } from '@/engine/backgrounds';
 import { arm, noEdits, roadOf, type Arm, type Doc, type Edits, type FreeItem, type LaneGroup, type OfficialDoc, type UkDoc, type UsDoc } from '@/engine/model';
 import { SIGN_TYPES, type Built } from '@/engine/layout';
-import { ARROW_STYLES } from '@/engine/glyphs';
+import { ARROW_STYLES, arrowsFor } from '@/engine/glyphs';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
@@ -35,7 +35,7 @@ export interface Ctx { built: Built; fonts: Options }
 const uk = (d: Doc, c: Partial<UkDoc>): Doc => ({ ...d, uk: { ...d.uk, ...c } });
 const us = (d: Doc, c: Partial<UsDoc>): Doc => ({ ...d, us: { ...d.us, ...c } });
 export const editsOf = (d: Doc): Edits => ({ ...noEdits(), ...d.edits });
-const withEdits = (d: Doc, c: Partial<Edits>): Doc => ({ ...d, edits: { ...editsOf(d), ...c } });
+export const withEdits = (d: Doc, c: Partial<Edits>): Doc => ({ ...d, edits: { ...editsOf(d), ...c } });
 const at = <T,>(list: T[], i: number, c: Partial<T>): T[] => list.map((v, j) => (j === i ? { ...v, ...c } : v));
 const without = <T,>(list: T[], i: number) => list.filter((_, j) => j !== i);
 const lines = (s: string) => s.split('\n').filter((l) => l.trim());
@@ -99,6 +99,7 @@ function shiftKeys(d: Doc, prefixes: string[], removed: number): Doc {
     moves: map(e.moves), stroke: map(e.stroke), hidden: keys(e.hidden),
     ...(e.scale ? { scale: map(e.scale) } : {}), ...(e.order ? { order: keys(e.order) } : {}), ...(e.locked ? { locked: keys(e.locked) } : {}),
     ...(e.groups ? { groups: e.groups.map(keys).filter((g) => g.length > 1) } : {}),
+    ...(e.names ? { names: map(e.names) } : {}),
   });
 }
 
@@ -146,6 +147,12 @@ const first = (s: string) => s.split(/[\n|]/)[0]?.trim() ?? '';
 
 /** What a part is called in the panel, the layer list and the rule check. */
 export function partName(d: Doc, key: string): { kind: string; name: string } {
+  const own = editsOf(d).names?.[key];
+  if (own) return { kind: partKind(d, key), name: own };
+  return autoName(d, key);
+}
+const partKind = (d: Doc, key: string) => autoName(d, key).kind;
+function autoName(d: Doc, key: string): { kind: string; name: string } {
   const item = findItem(d, key);
   if (item) return { kind: ITEM_NAMES[item.kind], name: itemName(item) };
   const m = /^(.*)\.(\d+)$/.exec(key);
@@ -273,7 +280,7 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     );
     if (item.strokeW > 0) fields.push(colour('Stroke colour', 'stroke', 'Same as the text'));
   } else if (item.kind === 'arrow') {
-    fields.push({ t: 'pick', label: 'Arrow style', value: item.glyph ?? 'ahead', options: ARROW_STYLES, set: (d, glyph) => set({ glyph })(d) }, size('Size', 'h'), colour('Colour', 'fill'));
+    fields.push({ t: 'pick', label: 'Arrow style', value: item.glyph ?? 'ahead', options: arrowsFor(d.country), set: (d, glyph) => set({ glyph })(d) }, size('Size', 'h'), colour('Colour', 'fill'));
   } else if (item.kind === 'symbol') {
     fields.push({ t: 'pick', label: 'Symbol', value: item.glyph ?? 'lorry', options: SYMBOL_NAMES, set: (d, glyph) => set({ glyph })(d) }, size('Height', 'h'), colour('Colour', 'fill'));
   } else if (item.kind === 'sign') {

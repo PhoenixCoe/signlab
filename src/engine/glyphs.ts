@@ -1,11 +1,23 @@
 /** Arrows and route symbols that can be dropped onto a sign. */
 import { num, poly, rotatePts, type Pt } from './geom';
+import shapes from '../data/us-shapes.json';
 import { arrowPts } from './uk-common';
 
-export const ARROW_STYLES: [string, string][] = [
+/** The arrow the MUTCD's guide signs use, from the FHWA D-series sheet (9 by 6). */
+const FHWA = (shapes as unknown as { D1_1: { width: number; height: number; paths: { d: string }[] } }).D1_1;
+export const US_ARROW_STYLES: [string, string][] = [
+  ['us-up', 'Up'], ['us-left', 'Left'], ['us-right', 'Right'], ['us-down', 'Down'], ['us-up-left', 'Slanted, up left'], ['us-up-right', 'Slanted, up right'],
+];
+const US_ANGLE: Record<string, number> = { 'us-left': 0, 'us-up-left': 45, 'us-up': 90, 'us-up-right': 135, 'us-right': 180, 'us-down': 270 };
+/** The arrows a sign may carry: the TSRGD set for a UK sign, the MUTCD set for a US one. */
+export const arrowsFor = (country: 'uk' | 'us'): [string, string][] => (country === 'us' ? US_ARROW_STYLES : UK_ARROW_STYLES);
+/** All of them, for naming an arrow already on a sign. */
+export const ARROW_STYLES: [string, string][] = [...[] as [string, string][]];
+const UK_ARROW_STYLES: [string, string][] = [
   ['ahead', 'Straight ahead'], ['left', 'Left'], ['right', 'Right'], ['down', 'Down'],
   ['up-left', 'Slanted, up left'], ['up-right', 'Slanted, up right'], ['turn', 'Turn right'], ['mini', 'Mini roundabout'],
 ];
+ARROW_STYLES.push(...UK_ARROW_STYLES, ...US_ARROW_STYLES);
 const ANGLES: Record<string, number> = { ahead: 0, left: -90, right: 90, down: 180, 'up-left': -45, 'up-right': 45 };
 const DRAWN: Record<string, string> = {
   turn: 'M30 94V40C30 20 40 10 56 10S82 20 82 40V52H94L72 80 50 52H62V40C62 33 60 30 56 30S50 33 50 40V94Z',
@@ -17,6 +29,13 @@ const DRAWN: Record<string, string> = {
  * `d` is path data and `scale` what it has to be multiplied by.
  */
 export function arrowGlyph(style: string, size: number): { w: number; h: number; d: string; tf?: string } {
+  if (style in US_ANGLE) {
+    const k = size / FHWA.width, a = (US_ANGLE[style] * Math.PI) / 180, h = FHWA.height * k;
+    return {
+      w: Math.abs(size * Math.cos(a)) + Math.abs(h * Math.sin(a)), h: Math.abs(size * Math.sin(a)) + Math.abs(h * Math.cos(a)),
+      d: FHWA.paths.map((p) => p.d).join(''), tf: `rotate(${US_ANGLE[style]}) scale(${+k.toFixed(6)}) translate(${-FHWA.width / 2} ${-FHWA.height / 2})`,
+    };
+  }
   const drawn = DRAWN[style];
   if (drawn) return { w: size, h: size, d: drawn, tf: `scale(${+(size / 100).toFixed(5)}) translate(-50 -50)` };
   const k = size / 16;

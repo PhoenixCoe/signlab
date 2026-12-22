@@ -525,3 +525,37 @@ textarea.field { min-height: 40px; resize: none; }
 .rule small { font-size: 14px; opacity: 0.8; }
 .rule:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 520px) { .rules2 { grid-template-columns: 1fr; } }
+
+/* ---- picking, guides and the right-click menu ---- */
+.guide { position: absolute; background: #E0245E; pointer-events: none; z-index: 2; }
+.guide.v { width: 1px; }
+.guide.h { height: 1px; }
+.marq { position: absolute; border: 2px solid var(--g1); background: rgba(51, 121, 87, 0.14); pointer-events: none; }
+.ghost.on { background: rgba(180, 154, 87, 0.3); }
+.selbox.many { border-style: dashed; }
+.selbox.locked { border-color: var(--gold); }
+.ctx { position: fixed; z-index: 300; min-width: 240px; background: var(--paper); border: 3px solid var(--ink); box-shadow: var(--shadow-menu); padding: 4px; display: flex; flex-direction: column; animation: up 0.12s var(--x) backwards; }
+.ctx hr { border: 0; border-top: 2px solid rgba(23, 23, 23, 0.18); margin: 4px 2px; }
+.ctx button { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 7px 10px; text-align: left; font: 400 15px/1.1 var(--d); text-transform: uppercase; letter-spacing: 0.03em; }
+.ctx button:hover:not(:disabled) { background: var(--ink); color: var(--cream); }
+.ctx button:disabled { opacity: 0.4; cursor: default; }
+.ctx button.bad:hover:not(:disabled) { background: var(--danger); }
+.ctx kbd, .keys-grid kbd { font: 400 12.5px/1 var(--t); opacity: 0.7; white-space: nowrap; }
+.keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; }
+.keys-grid dl { display: grid; border: 3px solid var(--ink); background: #fff; }
+.keys-grid dl > div { display: grid; grid-template-columns: minmax(120px, 0.9fr) 1.4fr; gap: 12px; padding: 7px 10px; border-top: 2px solid rgba(23, 23, 23, 0.14); font-size: 14px; }
+.keys-grid dl > div:first-child { border-top: 0; }
+.keys-grid dt kbd { opacity: 1; font-weight: 700; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.ib.sm { width: 34px; height: 34px; }
+.ib[aria-pressed='true'] { background: var(--ink); color: var(--cream); }
+.ib:disabled { opacity: 0.35; box-shadow: none; }
+.layers .l-ic { width: 34px; display: grid; place-items: center; opacity: 0.55; }
+.layers .l-ic:hover, .layers .l-ic.is { opacity: 1; }
+.layers .l-edit { flex: 1; min-width: 0; margin: 4px; padding: 5px 8px; border: 3px solid var(--ink); font: 400 15px/1.1 var(--d); text-transform: uppercase; background: #fff; color: var(--ink); }
+.layers li { position: relative; }
+.layers li.drop-above::before, .layers li.drop-below::after { content: ''; position: absolute; left: 0; right: 0; height: 4px; background: var(--g1); z-index: 1; }
+.layers li.drop-above::before { top: -2px; }
+.layers li.drop-below::after { bottom: -2px; }
+.places.picked { max-height: 160px; overflow: auto; }
+.keys-grid h3 { margin: 0 0 8px; }

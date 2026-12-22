@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import { ARROW_STYLES, arrowGlyph } from '@/engine/glyphs';
+import { arrowGlyph, arrowsFor } from '@/engine/glyphs';
 import { findSigns } from '@/engine/official';
 import { LIBRARY, loadPicture, pictureSvg } from '@/engine/picture';
 import { nodeToSvg } from '@/engine/scene';
@@ -8,10 +8,10 @@ import { symbolNode, symbolSize, type SymbolId } from '@/engine/symbols';
 import type { Built } from '@/engine/layout';
 import type { Doc, FreeShape } from '@/engine/model';
 import type { Spec } from '@/lib/add';
-import { editsOf, findItem, isFreeDoc, partName, removePart } from '@/lib/fields';
 import { Icon } from '../Icon';
 import { DRAG_TYPE } from './Canvas';
 import type { Change } from './Fields';
+import { Layers } from './Layers';
 
 const SYMBOLS: [SymbolId, string][] = [['lorry', 'Lorry'], ['walker', 'Walker'], ['cycle', 'Cycle'], ['parking', 'Parking']];
 const SHAPES: [string, FreeShape, boolean, string][] = [
@@ -61,7 +61,7 @@ function Symbol_({ id }: { id: SymbolId }) {
   return <svg viewBox={`0 0 ${m} ${m}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
-interface Props { doc: Doc; built: Built; selected: string; onSelect: (key: string) => void; add: (s: Spec) => void; change: Change }
+interface Props { doc: Doc; built: Built; selected: string[]; onSelect: (keys: string[]) => void; add: (s: Spec) => void; change: Change }
 
 function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
   const [query, setQuery] = useState('');
@@ -70,7 +70,7 @@ function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
   const mine = useMemo(() => LIBRARY.filter((e) => e[1] === country).map((e) => ({ id: e[0], code: e[3], name: e[4].replace(/\n/g, ' '), entry: e })), [country]);
   const q = query.trim().toLowerCase();
   const signTile = (id: string) => { const s = mine.find((v) => v.id === id); return s ? <Tile key={id} spec={{ kind: 'sign', sign: id }} name={`${s.code} ${short(s.name)}`} add={add}><Thumb id={id} /></Tile> : null; };
-  const arrows = ARROW_STYLES.filter(([, label]) => !q || `${label} arrow`.toLowerCase().includes(q));
+  const arrows = arrowsFor(country).filter(([, label]) => !q || `${label} arrow`.toLowerCase().includes(q));
   const symbols = country === 'uk' ? SYMBOLS.filter(([, label]) => !q || `${label} symbol`.toLowerCase().includes(q)) : [];
   const shapes = SHAPES.filter(([label]) => !q || `${label} shape`.toLowerCase().includes(q));
   const found = q ? findSigns(mine, q) : [];
@@ -112,32 +112,6 @@ function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
       {q && !arrows.length && !symbols.length && !shapes.length && !found.length && <p className="hint">Nothing is called that. Try a diagram number such as 616.</p>}
     </>
   );
-}
-
-/** Every piece of the sign, top one first, with the ones taken off at the end. */
-function Layers({ doc, built, selected, onSelect, change }: Omit<Props, 'add'>) {
-  const edits = editsOf(doc);
-  const rows = [...built.parts].reverse().map((p) => p.key);
-  const gone = edits.hidden.filter((k) => !rows.includes(k));
-  const row = (key: string, off: boolean) => {
-    const { kind, name } = partName(doc, key);
-    const mine = !!findItem(doc, key);
-    return (
-      <li key={key} className={`${selected === key ? 'on' : ''}${off ? ' off' : ''}`}>
-        <button type="button" className="l-name" onClick={() => !off && onSelect(key)}><b>{name || kind}</b>{name && <small>{kind}</small>}</button>
-        <button type="button" className="l-eye" aria-label={`${mine ? 'Delete' : off ? 'Show' : 'Hide'} ${name || kind}`} title={mine ? 'Delete' : off ? 'Show' : 'Hide'}
-          onClick={() => {
-            if (mine) { change((d) => removePart(d, key)); onSelect(''); return; }
-            change((d) => { const e = editsOf(d); return { ...d, edits: { ...e, hidden: off ? e.hidden.filter((k) => k !== key) : [...e.hidden, key] } }; });
-            if (!off && selected === key) onSelect('');
-          }}>
-          <Icon name={mine ? 'bin' : off ? 'off' : 'eye'} size={16} />
-        </button>
-      </li>
-    );
-  };
-  if (!rows.length && !gone.length) return <p className="hint">{isFreeDoc(doc) ? 'Nothing on the sign yet. Add text, a shape or a sign.' : 'This sign is drawn in one piece.'}</p>;
-  return <ul className="layers">{rows.map((k) => row(k, false))}{gone.map((k) => row(k, true))}</ul>;
 }
 
 export function Palette(props: Props & { className: string; tab: 'add' | 'layers'; onTab: (t: 'add' | 'layers') => void }) {

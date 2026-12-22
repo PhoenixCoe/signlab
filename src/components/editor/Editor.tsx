@@ -10,6 +10,8 @@ import { fontsWanted } from '@/engine/own';
 import { hasPicture, loadPicture } from '@/engine/picture';
 import { audit } from '@/lint/audit';
 import { addItem, clearSpot, makeAdded, type Spec } from '@/lib/add';
+import { align as alignKeys, arrange, copiesOf, distribute, duplicate, expand, hide, lock, moveMany, pickable, place, removeMany, tie, untie } from '@/lib/actions';
+import type { FreeItem } from '@/engine/model';
 import { changes } from '@/lib/changes';
 import { getDesign, readPrefs, saveDesign, writePrefs, type Design } from '@/lib/designs';
 import { editsOf, partPanel, typeOf, usesOwn, type Options } from '@/lib/fields';
@@ -18,7 +20,10 @@ import { useHistory } from '@/lib/history';
 import { Icon } from '../Icon';
 import { Nav } from '../Nav';
 import { Alphabets } from './Alphabets';
-import { Canvas, type TextField } from './Canvas';
+import { Canvas, gridOf, type TextField, type View } from './Canvas';
+import type { Do } from './Do';
+import { Keys, MOD } from './Keys';
+import { Menu, type MenuItem } from './Menu';
 import { ExportDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
@@ -28,8 +33,12 @@ type Panel = 'edit' | 'add' | 'layers' | 'rules';
 function Sheet({ design }: { design: Design }) {
   const { value: doc, set: change, undo, redo, canUndo, canRedo } = useHistory<Doc>(design.doc);
   const [name, setName] = useState(design.name);
-  const [selected, setSelected] = useState('');
-  const [zoom, setZoom] = useState(1);
+  const [sel, setSel] = useState<string[]>([]);
+  const [zoom, setZoom] = useState(100);
+  const view = useRef<View>(null);
+  const clip = useRef<FreeItem[]>([]);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [snap, setSnap] = useState(() => readPrefs().snap);
   const [panel, setPanel] = useState<Panel>('edit');
   const [tab, setTab] = useState<'add' | 'layers'>('add');
@@ -70,7 +79,8 @@ function Sheet({ design }: { design: Design }) {
     ...Object.entries(BUNDLED).map(([k, v]) => [k, v.label] as const),
     ...fonts.filter((f) => f.role === 'script').map((f) => [f.key, f.name] as const),
   ];
-  const words = (selected ? partPanel({ built, fonts: letterings }, doc, selected)?.fields ?? [] : []).filter((f): f is TextField => f.t === 'text' && !!f.prop);
+  const primary = sel[sel.length - 1] ?? '';
+  const words = (sel.length === 1 ? partPanel({ built, fonts: letterings }, doc, primary)?.fields ?? [] : []).filter((f): f is TextField => f.t === 'text' && !!f.prop);
 
   // Saved in this browser as it changes.
   const first = useRef({ doc: design.doc, name: design.name });
@@ -95,9 +105,13 @@ function Sheet({ design }: { design: Design }) {
   }, [undo, redo]);
 
   // A change of sign type leaves nothing picked.
-  useEffect(() => setSelected(''), [type, doc.country]);
+  useEffect(() => setSel([]), [type, doc.country]);
 
-  const pick = (key: string) => { setSelected(key); if (key) setPanel('edit'); };
+  const pick = useCallback((keys: string | string[]) => {
+    const list = typeof keys === 'string' ? (keys ? [keys] : []) : keys;
+    setSel(list);
+    if (list.length) setPanel('edit');
+  }, []);
   const add = (spec: Spec, at?: { x: number; y: number }) => {
     const made = makeAdded(doc, built, spec, at);
     const item = at ? made : clearSpot(doc, built, made);
@@ -111,14 +125,118 @@ function Sheet({ design }: { design: Design }) {
     const box = document.querySelector<HTMLTextAreaElement>('.side.r textarea[data-prop="text"]');
     box?.focus(); box?.select();
     setTypeNew(false);
-  }, [typeNew, selected]);
+  }, [typeNew, sel]);
+
+
+  // ------------------------------------------------------------ what can be done to the pick
+  const step = gridOf(built).minor;
+  const ref = useRef({ doc, built, sel, snap });
+  ref.current = { doc, built, sel, snap };
+  const act: Do = useMemo(() => {
+    const now = () => ref.current;
+    const keys = () => now().sel;
+    const onPick = (fn: (d: Doc, k: string[]) => Doc, tag = '') => { if (keys().length) change((d) => fn(d, keys()), tag); };
+    return {
+      duplicate: () => { const r = duplicate(now().doc, now().built, keys()); if (r.keys.length) { change(() => r.doc); pick(r.keys); } },
+      copy: () => { clip.current = copiesOf(now().doc, now().built, keys()); },
+      paste: () => {
+        if (!clip.current.length) return;
+        const by = step * 2;
+        const items = clip.current.map((v) => ({ ...structuredClone(v), id: `${v.id}p${Date.now().toString(36)}`, x: v.x + by, y: v.y + by }));
+        clip.current = items.map((v) => ({ ...v }));
+        const r = place(now().doc, items);
+        change(() => r.doc); pick(r.keys);
+      },
+      remove: () => { if (keys().length) { change((d) => removeMany(d, keys())); pick([]); } },
+      align: (how, to) => onPick((d, k) => alignKeys(d, now().built, k, how, to)),
+      distribute: (axis) => onPick((d, k) => distribute(d, now().built, k, axis)),
+      arrange: (how) => onPick((d, k) => arrange(d, now().built, k, how)),
+      lock: (on) => { onPick((d, k) => lock(d, k, on)); if (on) pick([]); },
+      hide: (on) => { onPick((d, k) => hide(d, k, on)); if (on) pick([]); },
+      tie: () => onPick((d, k) => tie(d, k)),
+      untie: () => onPick((d, k) => untie(d, k)),
+      selectAll: () => pick(pickable(now().doc, now().built)),
+      fit: () => view.current?.fit(),
+      toSelection: () => view.current?.toSelection(),
+      edit: () => { view.current?.edit(); },
+      shortcuts: () => setKeysOpen(true),
+    };
+  }, [change, pick, step]);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      // Keys pressed in a box over the page belong to that box, never to the sign behind it.
+      if (t.closest('input, textarea, select, [role="combobox"], [contenteditable="true"]') || document.querySelector('dialog[open]')) {
+        // Escape steps out of a box, back to the sign.
+        if (e.key === 'Escape' && t.closest('input, textarea') && !document.querySelector('dialog[open]')) t.blur();
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(), have = sel.length > 0;
+      const go = (fn: () => void) => { e.preventDefault(); fn(); };
+      if (mod) {
+        if (k === 'a') go(act.selectAll);
+        else if (k === 'd' && have) go(act.duplicate);
+        else if (k === 'c' && have) go(act.copy);
+        else if (k === 'v') go(act.paste);
+        else if (k === 'g' && have) go(e.shiftKey ? act.untie : act.tie);
+        else if (k === 'l' && e.shiftKey && have) go(() => act.lock(!sel.every((x) => editsOf(doc).locked?.includes(x))));
+        else if (k === 'h' && e.shiftKey && have) go(() => act.hide(true));
+        else if (e.key === ']' && have) go(() => act.arrange('front'));
+        else if (e.key === '[' && have) go(() => act.arrange('back'));
+        else if (k === '=' || k === '+') go(() => view.current?.zoomBy(1.25));
+        else if (k === '-') go(() => view.current?.zoomBy(1 / 1.25));
+        else if (k === '0') go(act.fit);
+        return;
+      }
+      if (e.altKey) return;
+      const by: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (by[e.key] && have && !t.closest('button, a, [role="tab"]')) { const m = e.shiftKey ? 8 : 1; go(() => change((d) => moveMany(d, sel, by[e.key][0] * m, by[e.key][1] * m), `nudge:${sel.join(',')}`)); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && have) go(act.remove);
+      else if (e.key === 'Escape') { if (have) go(() => pick([])); }
+      else if (e.key === 'Enter' && have && !t.closest('button, a')) go(act.edit);
+      else if (e.key === ']' && have) go(() => act.arrange('forward'));
+      else if (e.key === '[' && have) go(() => act.arrange('backward'));
+      else if (e.key === '!' || (e.shiftKey && e.code === 'Digit1')) go(act.fit);
+      else if (e.key === '@' || (e.shiftKey && e.code === 'Digit2')) go(act.toSelection);
+      else if (e.key === '+' || e.key === '=') go(() => view.current?.zoomBy(1.25));
+      else if (e.key === '-') go(() => view.current?.zoomBy(1 / 1.25));
+      else if (e.key === '?' || (e.key === '/' && e.shiftKey)) go(act.shortcuts);
+      else if (!e.shiftKey && !t.closest('button, a')) {
+        if (k === 't') go(() => add({ kind: 'text' }));
+        else if (k === 'r') go(() => add({ kind: 'shape', shape: 'rect' }));
+        else if (k === 'o') go(() => add({ kind: 'shape', shape: 'ellipse' }));
+        else if (k === 'l') go(() => add({ kind: 'shape', shape: 'rect', line: true }));
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+
+  const locked = sel.length > 0 && sel.every((x) => editsOf(doc).locked?.includes(x));
+  const menuItems = (): MenuItem[] => {
+    const have = sel.length > 0, many = sel.length > 1;
+    if (!have) return [
+      { label: 'Select all', hint: `${MOD} A`, run: act.selectAll }, { label: 'Paste', hint: `${MOD} V`, run: act.paste, off: !clip.current.length },
+      '-', { label: 'Fit the sign', hint: 'Shift 1', run: act.fit }, { label: 'Keys and mouse', hint: '?', run: act.shortcuts },
+    ];
+    return [
+      { label: 'Copy in place', hint: `${MOD} D`, run: act.duplicate }, { label: 'Copy', hint: `${MOD} C`, run: act.copy }, { label: 'Paste', hint: `${MOD} V`, run: act.paste, off: !clip.current.length },
+      '-', { label: 'Bring to front', hint: `${MOD} ]`, run: () => act.arrange('front') }, { label: 'Bring forward', hint: ']', run: () => act.arrange('forward') },
+      { label: 'Send back', hint: '[', run: () => act.arrange('backward') }, { label: 'Send to back', hint: `${MOD} [`, run: () => act.arrange('back') },
+      '-', ...(many ? [{ label: 'Tie together', hint: `${MOD} G`, run: act.tie }, { label: 'Untie', hint: `${MOD} Shift G`, run: act.untie }] : []),
+      { label: locked ? 'Unlock' : 'Lock', hint: `${MOD} Shift L`, run: () => act.lock(!locked) }, { label: 'Hide', hint: `${MOD} Shift H`, run: () => act.hide(true) },
+      { label: 'Zoom to this', hint: 'Shift 2', run: act.toSelection },
+      '-', { label: 'Delete', hint: 'Del', run: act.remove, danger: true },
+    ];
+  };
 
   const own = !doc.picture && (type === 'custom' || type === 'free');
   const standard = doc.picture ? 'the drawing' : doc.country === 'uk' ? 'TSRGD' : 'MUTCD';
   const fails = own ? 0 : issues.filter((i) => i.level === 'fail').length;
   const wrong = departures.length + fails;
   const showRules = () => {
-    setSelected('');
+    setSel([]);
     setPanel('rules');
     requestAnimationFrame(() => document.getElementById('rule-check')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
@@ -141,14 +259,15 @@ function Sheet({ design }: { design: Design }) {
           <button type="button" className="btn small" onClick={redo} disabled={!canRedo} title="Redo (Ctrl or Cmd Shift Z)"><Icon name="redo" size={15} /><span>Redo</span></button>
         </div>
         <div className="snap">
-          <button type="button" role="switch" aria-checked={snap} aria-label="Snap to grid" className="swt-b" onClick={() => { setSnap(!snap); writePrefs({ snap: !snap }); }}><i /></button>
-          <span onClick={() => { setSnap(!snap); writePrefs({ snap: !snap }); }}>Snap to grid</span>
+          <button type="button" role="switch" aria-checked={snap} aria-label="Snap to the grid, other parts and the standard place" className="swt-b" onClick={() => { setSnap(!snap); writePrefs({ snap: !snap }); }}><i /></button>
+          <span onClick={() => { setSnap(!snap); writePrefs({ snap: !snap }); }} title="Snap to the grid, to the other parts and back to the place the standard puts them. Hold Alt to drag freely.">Snap</span>
         </div>
         <span className="sp" />
         <div className="group zoomer">
-          <button type="button" className="ib" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(3)))}><Icon name="minus" size={15} /></button>
-          <button type="button" className="zoom" title="Fit to the screen" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-          <button type="button" className="ib" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(8, +(z * 1.25).toFixed(3)))}><Icon name="plus" size={15} /></button>
+          <button type="button" className="ib" aria-label="Zoom out" onClick={() => view.current?.zoomBy(1 / 1.25)}><Icon name="minus" size={15} /></button>
+          <button type="button" className="zoom" title="Fit the whole sign (Shift 1)" onClick={act.fit}>{zoom}%</button>
+          <button type="button" className="ib" aria-label="Zoom in" onClick={() => view.current?.zoomBy(1.25)}><Icon name="plus" size={15} /></button>
+          <button type="button" className="ib" aria-label="Keys and mouse" title="Keys and mouse (?)" onClick={act.shortcuts}><Icon name="keys" size={16} /></button>
         </div>
         {own && !wrong ? <span className="chip own">No rules apply</span>
           : wrong ? <button type="button" className="chip bad" onClick={showRules}><Icon name="warn" size={15} />{fails && !departures.length ? `${fails} rule ${fails === 1 ? 'problem' : 'problems'}` : `${wrong} ${wrong === 1 ? 'change' : 'changes'} from ${standard}`}</button>
@@ -156,10 +275,10 @@ function Sheet({ design }: { design: Design }) {
       </div>
       {trouble && <p className="warnbox trouble" role="alert">{trouble}</p>}
       <div className="ed">
-        <Palette doc={doc} built={built} selected={selected} onSelect={pick} add={add} change={change} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />
-        <Canvas doc={doc} built={built} selected={selected} onSelect={pick} change={change} snap={snap} zoom={zoom} caption={caption} words={words}
+        <Palette doc={doc} built={built} selected={sel} onSelect={pick} add={add} change={change} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />
+        <Canvas doc={doc} built={built} selected={sel} onSelect={pick} change={change} snap={snap} caption={caption} words={words} view={view} onZoomed={setZoom} onMenu={(x, y) => setMenu({ x, y })}
           onDrop={(data, x, y) => { try { add(JSON.parse(data) as Spec, { x, y }); } catch { /* not ours */ } }} />
-        <Inspector doc={doc} built={built} strict={strict} fonts={letterings} selected={selected} onSelect={pick} change={change} departures={departures} issues={own ? [] : issues}
+        <Inspector doc={doc} built={built} strict={strict} fonts={letterings} selected={sel} act={act} onSelect={pick} change={change} departures={departures} issues={own ? [] : issues}
           onFont={() => setFontBox(true)} className={panel === 'edit' || panel === 'rules' ? 'on' : ''} show={panel === 'rules' ? 'rules' : 'all'} />
       </div>
       <nav className="dock" aria-label="Editor panels">
@@ -170,6 +289,8 @@ function Sheet({ design }: { design: Design }) {
           </button>
         ))}
       </nav>
+      {menu && <Menu at={menu} items={menuItems()} onClose={() => setMenu(null)} />}
+      {keysOpen && <Keys onClose={() => setKeysOpen(false)} />}
       {exporting && <ExportDialog doc={doc} built={built} issues={issues} name={name} compliant={!own && !wrong} onClose={() => setExporting(false)} />}
       {fontBox && <Alphabets fonts={fonts} onChange={(f) => { setFonts(f); bump(); }} onClose={() => setFontBox(false)} />}
     </div>

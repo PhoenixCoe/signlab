@@ -175,6 +175,8 @@ export interface Edits {
   locked?: string[];
   /** Parts that are picked together. */
   groups?: string[][];
+  /** Names the user has given to layers. */
+  names?: Record<string, string>;
 }
 export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {

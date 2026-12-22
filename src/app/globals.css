@@ -602,6 +602,9 @@ textarea.field { min-height: 40px; resize: none; }
 .vdtext p { margin: 0; max-width: 60ch; }
 .vdtext p b { display: block; font: 400 15px/1.2 var(--d); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
 .vdtext .vdsize { font-size: 14px; opacity: 0.7; margin-top: auto; }
+.vddl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 4px; }
+.vddl .btn { text-decoration: none; }
+.vderr { font-size: 14px; color: var(--danger); }
 .vdnum { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border: 3px solid var(--ink); background: var(--ink); color: #FBF6EC; font: 400 15px/1 var(--d); letter-spacing: 0.06em; }
 @media (max-width: 820px) {
   .vdsign { grid-template-columns: minmax(0, 1fr); }

@@ -2,8 +2,41 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import data from '@/data/vdva.json';
+import { cleanName, download } from '@/export/files';
+import { pixelSize, rasterise } from '@/export/raster';
 import { Nav } from './Nav';
 import { Select } from './Select';
+
+/** The long side of a downloaded picture, in pixels. */
+const LONG_SIDE = 4096;
+type Sign = (typeof data.signs)[number];
+
+/** A name made of letters, digits, spaces and . _ - only, so no system changes it on saving. */
+const fileName = (s: Sign) => cleanName(`${s.n} ${s.name}`).replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim();
+
+/** The sign as an SVG (the drawing itself) or a PNG 4096 pixels along its long side, with nothing behind a sign that has no board. */
+function Downloads({ s }: { s: Sign }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const file = fileName(s);
+  async function png() {
+    setBusy(true); setError('');
+    try {
+      const svg = await (await fetch(`/vdva/${s.n}.svg`)).text();
+      const width = s.w >= s.h ? LONG_SIDE : Math.round((LONG_SIDE * s.w) / s.h);
+      download(await rasterise(svg, pixelSize(s.w, s.h, { width }), 'image/png', null, 1), `${file}.png`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The picture could not be made.');
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="vddl">
+      <a className="btn small" href={`/vdva/${s.n}.svg`} download={`${file}.svg`} aria-label={`Download ${s.name} as an SVG`}>Download SVG</a>
+      <button type="button" className="btn small" disabled={busy} onClick={png} aria-label={`Download ${s.name} as a PNG`}>{busy ? 'Making the PNG' : 'Download PNG'}</button>
+      {error && <span className="vderr" role="alert">{error}</span>}
+    </div>
+  );
+}
 
 /** When a sign last changed, in UK time so that every visitor reads the same thing. */
 const stamp = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/London' });
@@ -52,6 +85,7 @@ export default function VdvaPage() {
                   <h2>{s.name}</h2>
                   <p><b>When to use</b>{s.when}</p>
                   <p className="vdsize">{s.w} × {s.h} mm · Version {s.v} · Updated <time dateTime={s.at}>{stamp.format(new Date(s.at))}</time></p>
+                  <Downloads s={s} />
                 </div>
               </li>
             ))}

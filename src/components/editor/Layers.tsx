@@ -55,8 +55,15 @@ export function Layers({ doc, built, selected, onSelect, change }: Props) {
     });
   };
 
+  // Pieces that look alike are told apart by a number.
+  const base = (k: string) => partName(doc, k, built).name;
+  const count = new Map<string, number>();
+  keys.forEach((k) => count.set(base(k), (count.get(base(k)) ?? 0) + 1));
+  const seen = new Map<string, number>();
+  const label = (k: string) => { const n = base(k); if (!n || (count.get(n) ?? 0) < 2 || !k.startsWith('art.')) return n; const i = (seen.get(n) ?? 0) + 1; seen.set(n, i); return `${n} ${i}`; };
   const row = (key: string, off: boolean) => {
-    const { kind, name } = partName(doc, key, built);
+    const { kind } = partName(doc, key, built);
+    const name = label(key);
     const locked = isLocked(doc, key);
     const on = selected.includes(key);
     const tied = edits.groups?.some((g) => g.includes(key));

@@ -13,7 +13,7 @@ import { fitBoard, framesOf, reparent } from './frames';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
-import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText } from '@/engine/official';
+import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText, wordsOf, blockText } from '@/engine/official';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
 import { entryById } from '@/engine/picture';
 import { usFonts } from '@/engine/own';
@@ -58,7 +58,7 @@ export function usesOwn(d: Doc): boolean {
   const u = d.uk;
   const arms: (Arm | undefined)[] = [...u.rows, ...u.exits, u.junction.left, u.junction.ahead, u.junction.right, u.flag, u.motorway.arm, u.lanes.exit, u.lanes.ahead];
   return arms.some((a) => !!a?.font) || !!u.plate.font || u.confirm.dests.some((v) => !!v.font) || !!u.official.font || !!u.official.own.trim()
-    || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
+    || Object.keys(u.official.words ?? {}).length > 0 || Object.values(u.fonts ?? {}).some(Boolean) || Object.values(u.override).some((v) => v !== undefined);
 }
 
 // ---------------------------------------------------------------- added and free items
@@ -159,6 +159,10 @@ export function partName(d: Doc, key: string, built?: Built): { kind: string; na
   const auto = autoName(d, key);
   // A piece of a drawing is named by what it looks like: its colours, and where it sits.
   const part = built && key.startsWith('art.') ? built.parts.find((p) => p.key === key) : undefined;
+  if (built && key.startsWith('words.')) {
+    const said = built.tiles.filter((t) => t.field === key).map((t) => t.str ?? '').join(' ').replace(/\s+/g, ' ').trim();
+    return { kind: 'Words', name: said.length > 28 ? `${said.slice(0, 27)}…` : said };
+  }
   return part ? { ...auto, name: describePiece(part, built!) } : auto;
 }
 
@@ -420,6 +424,17 @@ export function partPanel(ctx: Ctx, d: Doc, key: string): Panel | null {
       fields = [laneLayout(d), ...(key === 'marking' ? [laneChevrons(d)] : [laneCount(d, 'exit'), laneCount(d, 'ahead')])];
     } else if (key === 'official.plate') {
       fields = plateFields(ctx, d);
+    } else if (group === 'words' && u.type === 'official' && wordsOf(officialFor(u.official).id)[i]) {
+      // The sign's own wording, set again from what is typed, in the lettering it was drawn in.
+      const block = wordsOf(officialFor(u.official).id)[i]!;
+      const was = u.official.words?.[i];
+      const put = (d: Doc, text: string | undefined) => {
+        const words = { ...(d.uk.official.words ?? {}) };
+        if (text === undefined || text === blockText(block)) delete words[i]; else words[i] = text;
+        return official(d, { words });
+      };
+      fields = [{ t: 'text', label: 'Words', value: was ?? blockText(block), prop: 'text', lines: true, set: (d, text) => put(d, text) }];
+      if (was !== undefined) fields.push({ t: 'action', label: 'Put the sign\'s own words back', run: (d) => put(d, undefined) });
     } else if (group === 'art') {
       fields = [{ t: 'action', label: 'Type over this', run: (d) => typeOver(ctx, d, key) }];
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { build } from '../src/engine/layout';
 import { arm, defaultDoc, type Doc } from '../src/engine/model';
-import { GSJ } from '../src/engine/uk';
+import { gsj } from '../src/engine/uk';
 import { showsSecond } from '../src/engine/uk-common';
 
 const make = (arrow: 'left' | 'right', name: string, alt = '', route = 'R2'): Doc => {
@@ -17,6 +17,7 @@ const make = (arrow: 'left' | 'right', name: string, alt = '', route = 'R2'): Do
 function clearance(d: Doc): number {
   const built = build(d, true);
   const sym = built.parts.find((p) => p.key === 'map')!.box;
+  const GSJ = gsj(-sym.h); // the symbol as drawn: its stem is as tall as the sign needs
   const minX = Math.min(...GSJ.pts.map((p) => p[0])), minY = Math.min(...GSJ.pts.map((p) => p[1]));
   const right = d.uk.motorway.arrow === 'right';
   const at = (p: number[]) => [right ? sym.x + sym.w - (p[0] - minX) : sym.x + (p[0] - minX), sym.y + (p[1] - minY)];
@@ -40,6 +41,26 @@ describe('motorway advance sign', () => {
     expect(clearance(make('right', 'Revkoniko', 'Revkoniko'))).toBeGreaterThanOrEqual(2);
     expect(clearance(make('right', 'Dudley', '', 'A461'))).toBeGreaterThanOrEqual(2);
     expect(clearance(make('left', 'Revkoniko', 'Revkoniko'))).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('the route symbol\'s stem', () => {
+  const symbol = (d: Doc) => {
+    const built = build(d, true);
+    const sym = built.parts.find((p) => p.key === 'map')!.box;
+    const top = Math.min(...built.tiles.filter((v) => v.field === 'motorway.arm' && v.w > 0).map((v) => v.y));
+    return { sym, top };
+  };
+  it('keeps the standard height when the legend is short', () => {
+    const { sym } = symbol(make('left', 'Revkoniko', '', ''));
+    expect(sym.h).toBeCloseTo(22.8, 0);
+  });
+  it('rises with the legend, to the top of its first line, whichever way the exit goes', () => {
+    for (const arrow of ['left', 'right'] as const) {
+      const { sym, top } = symbol(make(arrow, 'Revkoniko', 'Revkoniko'));
+      expect(sym.h).toBeGreaterThan(30);
+      expect(Math.abs(sym.y - top)).toBeLessThan(0.5);
+    }
   });
 });
 

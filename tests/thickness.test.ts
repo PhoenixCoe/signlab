@@ -56,7 +56,7 @@ describe('a second language in a thinner font', () => {
     expect(width(doc('match'))).toBeGreaterThan(width(doc('own')));
   });
 
-  it('can be asked for on a free design, where light lettering takes the heavy alphabet\'s thickness', () => {
+  it('can be asked for on a free design, where dark lettering takes the Heavy alphabet\'s thickness and light lettering the Medium one\'s', () => {
     if (!have) return;
     const free = (weight: 'own' | 'match', fill: string): Doc => {
       const d = defaultDoc();
@@ -67,8 +67,8 @@ describe('a second language in a thinner font', () => {
     };
     const svg = (d: Doc) => build(d, false).nodes.map((n) => nodeToSvg(n)).join('');
     expect(svg(free('own', '#000000'))).not.toContain('stroke-miterlimit');
-    const medium = svg(free('match', '#000000')).match(/stroke-width="([\d.]+)"/)?.[1];
-    const heavy = svg(free('match', '#ffffff')).match(/stroke-width="([\d.]+)"/)?.[1];
+    const heavy = svg(free('match', '#000000')).match(/stroke-width="([\d.]+)"/)?.[1];
+    const medium = svg(free('match', '#ffffff')).match(/stroke-width="([\d.]+)"/)?.[1];
     expect(Number(heavy)).toBeGreaterThan(Number(medium));
   });
 });

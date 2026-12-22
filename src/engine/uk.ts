@@ -411,8 +411,12 @@ function confirm(ctx: Ctx): Layout {
 }
 
 /* ───────────── motorway advance direction sign, main carriageway (section 10, Figures 5-11, 10-2, 10-8) ───────────── */
-/** Outline of the grade separated route symbol: stem centre x = 0, stem base y = 0, exit to the left. */
-export const GSJ: { pts: Pt[]; radii: number[] } = (() => {
+export type GradeSymbol = { pts: Pt[]; radii: number[] };
+/**
+ * The symbol with its stem point at `stemTop` (negative is up). The stem is as long as the sign needs: its point
+ * rises with the legend, 2.5 below the top edge, and level with the side arm's top when nothing is taller.
+ */
+export function gsj(stemTop?: number): GradeSymbol {
   const u: Pt = [-Math.sin(Math.PI / 3), -Math.cos(Math.PI / 3)]; // side arm at 60 degrees to the stem
   const n: Pt = [u[1], -u[0]]; // square to the arm, towards its underside
   const w = 2.5; // half of the 5 sw arm
@@ -426,19 +430,21 @@ export const GSJ: { pts: Pt[]; radii: number[] } = (() => {
   const upper: Pt = [tip[0] - u[0] * w - n[0] * w, tip[1] - u[1] * w - n[1] * w];
   const t = (-w - upper[0]) / -u[0];
   const upperAt: Pt = [-w, upper[1] - u[1] * t];
-  const top = upper[1]; // stem point level with the top of the side arm
+  const top = Math.min(upper[1], stemTop ?? upper[1]); // stem point level with the top of the side arm, or higher
   return {
     pts: [[-w, 0], lowerAt, lower, tip, upper, upperAt, [-w, top + w], [0, top], [w, top + w], [w, 0]],
     radii: [0, 1, 0, 0, 0, 1, 0, 0, 0, 0],
   };
-})();
+}
+/** Outline of the grade separated route symbol at its shortest: stem centre x = 0, stem base y = 0, exit to the left. */
+export const GSJ: GradeSymbol = gsj();
 
 /** Leftmost x of the route symbol within a band of heights, or null if it does not reach the band. */
-function symbolLeft(y0: number, y1: number): number | null {
+function symbolLeft(sym: GradeSymbol, y0: number, y1: number): number | null {
   let min: number | null = null;
   const take = (x: number) => { if (min === null || x < min) min = x; };
-  GSJ.pts.forEach((p, i) => {
-    const q = GSJ.pts[(i + 1) % GSJ.pts.length];
+  sym.pts.forEach((p, i) => {
+    const q = sym.pts[(i + 1) % sym.pts.length];
     if (p[1] >= y0 && p[1] <= y1) take(p[0]);
     for (const y of [y0, y1]) {
       if ((p[1] - y) * (q[1] - y) < 0) take(p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]));
@@ -469,17 +475,18 @@ function motorway(ctx: Ctx): Layout {
   const armTop = Math.min(...GSJ.pts.map((p) => p[1]));
   const innerTop = Math.min(armTop - EDGE, legendBottom - bl.h - TOP);
   const legendY = innerTop + TOP;
+  const sym = gsj(innerTop + EDGE); // the stem rises with the legend
 
   // Legend ranged left, every tile at least 2.5 from the symbol (1.5 above it).
   const probe = bl.draw(0, legendY);
   let legendX = -Infinity, limit = Infinity;
   for (const t of probe.tiles) {
-    const edge = symbolLeft(t.y - 1.5, t.y + t.h + 1.5);
+    const edge = symbolLeft(sym, t.y - 1.5, t.y + t.h + 1.5);
     if (edge !== null) limit = Math.min(limit, edge - EDGE - (t.x + t.w));
   }
   if (dist) limit = Math.min(limit, -2.5 - 4 - dist.w - (patch ? 7 + boxW : 0));
   legendX = Number.isFinite(limit) ? limit : -bl.w - EDGE - 2.5;
-  const symbolMin = Math.min(...GSJ.pts.map((p) => p[0]));
+  const symbolMin = Math.min(...sym.pts.map((p) => p[0]));
   const innerLeft = Math.min(legendX - EDGE, symbolMin - EDGE);
   const innerRight = 2.5 + 4; // stem 4 inside the right border
   const left = m.arrow !== 'right';
@@ -489,7 +496,7 @@ function motorway(ctx: Ctx): Layout {
   let mirror = -legendX - bl.w;
   if (!left) {
     for (const t of probe.tiles) {
-      const edge = symbolLeft(t.y - 1.5, t.y + t.h + 1.5);
+      const edge = symbolLeft(sym, t.y - 1.5, t.y + t.h + 1.5);
       if (edge !== null) mirror = Math.max(mirror, EDGE - edge - t.x);
     }
     if (dist) mirror = Math.max(mirror, (patch ? 2.5 + 4 + 7 + dist.w + boxW : 2.5 + 4 + dist.w) - bl.w);
@@ -503,8 +510,8 @@ function motorway(ctx: Ctx): Layout {
       // The stem's middle, from the left border, on a right-hand exit.
       const sx = b + innerRight;
       const art = left
-        ? group(`translate(${num(gx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)])
-        : group(`matrix(-1 0 0 1 ${num(sx)} ${num(gy)})`, [path(roundedPoly(GSJ.pts, GSJ.radii), s.fg)]);
+        ? group(`translate(${num(gx)} ${num(gy)})`, [path(roundedPoly(sym.pts, sym.radii), s.fg)])
+        : group(`matrix(-1 0 0 1 ${num(sx)} ${num(gy)})`, [path(roundedPoly(sym.pts, sym.radii), s.fg)]);
       const out: Drawn = { nodes: [part('map', [art])], tiles: [] };
       const lift = gy - (H - h); // legend stays at the top when the sign is rounded up
       if (left) {

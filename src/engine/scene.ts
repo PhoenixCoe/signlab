@@ -4,6 +4,8 @@ export type Node =
   | { k: 'path'; d: string; fill: string; tf?: string; stroke?: string; sw?: number; rule?: 'evenodd'; under?: boolean }
   /** A library picture that cannot be taken apart, drawn whole. */
   | { k: 'raw'; svg: string; tf?: string }
+  /** A picture the user added, drawn at x, y, w by h. */
+  | { k: 'image'; href: string; x: number; y: number; w: number; h: number }
   /** `id` names a part of the sign that can be picked up; `ink` marks lettering, which can be given a stroke. */
   | { k: 'group'; tf?: string; nodes: Node[]; id?: string; ink?: boolean; pivot?: [number, number] }
   | { k: 'text'; x: number; y: number; size: number; text: string; fill: string; family: string; anchor: 'start' | 'middle' | 'end'; dir: 'ltr' | 'rtl'; weight: number };
@@ -51,6 +53,7 @@ export function nodeToSvg(n: Node, named = false): string {
       `${n.stroke ? ` stroke="${n.stroke}" stroke-width="${+(n.sw ?? 0).toFixed(5)}"${n.under ? ' stroke-linejoin="round" paint-order="stroke"' : ''}` : ''}${n.tf ? ` transform="${n.tf}"` : ''}/>`;
   }
   if (n.k === 'group') return `<g${named && n.id ? ` data-part="${esc(n.id)}"` : ''}${n.tf ? ` transform="${n.tf}"` : ''}>${n.nodes.map((c) => nodeToSvg(c, named)).join('')}</g>`;
+  if (n.k === 'image') return `<image href="${esc(n.href)}" x="${num(n.x)}" y="${num(n.y)}" width="${num(n.w)}" height="${num(n.h)}" preserveAspectRatio="none"/>`;
   if (n.k === 'raw') return `<g${n.tf ? ` transform="${n.tf}"` : ''}>${n.svg}</g>`;
   return `<text x="${num(n.x)}" y="${num(n.y)}" font-size="${num(n.size)}" font-weight="${n.weight}" fill="${n.fill}" font-family="${esc(n.family)}" text-anchor="${n.anchor}" direction="${n.dir}">${esc(n.text)}</text>`;
 }

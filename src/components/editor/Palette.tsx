@@ -63,9 +63,9 @@ function Symbol_({ id }: { id: SymbolId }) {
   return <svg viewBox={`0 0 ${m} ${m}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
-interface Props { doc: Doc; built: Built; selected: string[]; onSelect: (keys: string[]) => void; add: (s: Spec) => void; change: Change }
+interface Props { doc: Doc; built: Built; selected: string[]; onSelect: (keys: string[]) => void; add: (s: Spec) => void; change: Change; onFiles: (f: File[]) => void }
 
-function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
+function Add({ doc, add, onFiles }: Pick<Props, 'doc' | 'add'> & { onFiles: (f: File[]) => void }) {
   const [query, setQuery] = useState('');
   const [all, setAll] = useState(false);
   const country = doc.country;
@@ -94,6 +94,10 @@ function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
   return (
     <>
       <button type="button" className="btn" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ kind: 'text' }))} onClick={() => add({ kind: 'text' })}><Icon name="text" /> Add text</button>
+      <label className="btn upload">
+        <Icon name="image" size={16} /> Add a picture
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden aria-label="Add a picture from your computer" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f); }} />
+      </label>
       <label className="search">
         <Icon name="search" size={16} />
         <input type="search" placeholder="Search arrows, symbols, signs" aria-label="Search arrows, symbols and signs" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -143,7 +147,7 @@ export function Palette(props: Props & { className: string; tab: 'add' | 'layers
         <button type="button" aria-pressed={tab === 'add'} onClick={() => onTab('add')}>Add</button>
         <button type="button" aria-pressed={tab === 'layers'} onClick={() => onTab('layers')}>Layers</button>
       </div>
-      {tab === 'add' ? <Add doc={props.doc} add={props.add} /> : <Layers {...props} />}
+      {tab === 'add' ? <Add doc={props.doc} add={props.add} onFiles={props.onFiles} /> : <Layers {...props} />}
     </aside>
   );
 }

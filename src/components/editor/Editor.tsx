@@ -23,6 +23,7 @@ import { Alphabets } from './Alphabets';
 import { Canvas, gridOf, type TextField, type View } from './Canvas';
 import type { Do } from './Do';
 import { Keys, MOD } from './Keys';
+import { readPicture } from '@/lib/pictures';
 import { Menu, type MenuItem } from './Menu';
 import { ExportDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
@@ -114,6 +115,7 @@ function Sheet({ design }: { design: Design }) {
     setSel(list);
     if (list.length) setPanel('edit');
   }, []);
+  const addRef = useRef<(s: Spec, at?: { x: number; y: number }) => void>(() => undefined);
   const add = (spec: Spec, at?: { x: number; y: number }) => {
     const made = makeAdded(doc, built, spec, at);
     const item = at ? made : clearSpot(doc, built, made);
@@ -121,6 +123,7 @@ function Sheet({ design }: { design: Design }) {
     pick(item.id);
     if (spec.kind === 'text') setTypeNew(true);
   };
+  addRef.current = add;
   // New text is ready to type over at once.
   useEffect(() => {
     if (!typeNew) return;
@@ -233,6 +236,29 @@ function Sheet({ design }: { design: Design }) {
     ];
   };
 
+  // Pictures brought in by the picker, by dropping them on the sign, or by pasting.
+  const [heads, setHeads] = useState('');
+  const bring = useCallback(async (files: File[], at?: { x: number; y: number }) => {
+    const notes: string[] = [];
+    for (const [i, file] of files.entries()) {
+      try {
+        const pic = await readPicture(file);
+        if (pic.note) notes.push(pic.note);
+        addRef.current({ kind: 'image', src: pic.src, ratio: pic.ratio }, at ? { x: at.x + i * step, y: at.y + i * step } : undefined);
+      } catch (e) { notes.push(e instanceof Error ? e.message : 'That picture could not be added.'); }
+    }
+    setHeads(notes.join(' '));
+  }, [step]);
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, textarea')) return;
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+      if (files.length) { e.preventDefault(); void bring(files); }
+    };
+    window.addEventListener('paste', paste);
+    return () => window.removeEventListener('paste', paste);
+  }, [bring]);
+
   const own = !doc.picture && (type === 'custom' || type === 'free');
   const standard = doc.picture ? 'the drawing' : doc.country === 'uk' ? 'TSRGD' : 'MUTCD';
   const fails = own ? 0 : issues.filter((i) => i.level === 'fail').length;
@@ -276,10 +302,11 @@ function Sheet({ design }: { design: Design }) {
           : <span className="chip ok"><Icon name="tick" size={15} />{doc.picture ? 'Library drawing' : doc.country === 'us' ? 'Standard layout' : `Follows ${standard}`}</span>}
       </div>
       {trouble && <p className="warnbox trouble" role="alert">{trouble}</p>}
+      {heads && <p className="warnbox trouble" role="status">{heads} <button type="button" className="lnk" onClick={() => setHeads('')}>Close</button></p>}
       <div className="ed">
-        <Palette doc={doc} built={built} selected={sel} onSelect={pick} add={add} change={change} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />
+        <Palette doc={doc} built={built} selected={sel} onSelect={pick} add={add} change={change} onFiles={(f) => void bring(f)} tab={tab} onTab={setTab} className={panel === 'add' || panel === 'layers' ? 'on' : ''} />
         <Canvas doc={doc} built={built} selected={sel} onSelect={pick} change={raw} snap={snap} caption={caption} words={words} view={view} onZoomed={setZoom} onMenu={(x, y) => setMenu({ x, y })}
-          onDrop={(data, x, y) => { try { add(JSON.parse(data) as Spec, { x, y }); } catch { /* not ours */ } }} />
+          onFiles={(f, x, y) => void bring(f, { x, y })} onDrop={(data, x, y) => { try { add(JSON.parse(data) as Spec, { x, y }); } catch { /* not ours */ } }} />
         <Inspector doc={doc} built={built} strict={strict} fonts={letterings} selected={sel} act={act} onSelect={pick} change={change} departures={departures} issues={own ? [] : issues}
           onFont={() => setFontBox(true)} className={panel === 'edit' || panel === 'rules' ? 'on' : ''} show={panel === 'rules' ? 'rules' : 'all'} />
       </div>

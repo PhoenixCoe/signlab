@@ -370,7 +370,7 @@ export function Canvas({ doc, built, selected, onSelect, change, snap, caption, 
       const next: Partial<FreeItem> = it.kind === 'shape'
         ? e.shiftKey ? { w: grow(it.w, same), h: grow(it.h, same) } : { w: grow(it.w, fx), h: grow(it.h, fy) }
         : it.kind === 'sign' ? { w: grow(it.w, same) }
-        : it.kind === 'copy' ? { w: Math.max(least, it.w * same), h: Math.max(least, it.h * same) }
+        : it.kind === 'copy' || it.kind === 'image' ? { w: Math.max(least, it.w * same), h: Math.max(least, it.h * same) }
         : { h: Math.max(least, Math.round(it.h * same * 10) / 10) };
       change(() => setItem(d.base, it.id, next), d.tag);
     }

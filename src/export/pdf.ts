@@ -21,7 +21,8 @@ function fillOp(hex: string, colour: PdfColour): string {
 }
 
 function draw(n: Node, m: M, colour: PdfColour, out: string[]) {
-  if (n.k === 'text' || n.k === 'raw') return;
+  // Pictures the user added are not carried into a vector PDF.
+  if (n.k === 'text' || n.k === 'raw' || n.k === 'image') return;
   const t = mul(m, parseTransform(n.tf));
   if (n.k === 'group') { n.nodes.forEach((c) => draw(c, t, colour, out)); return; }
   const filled = !!n.fill && n.fill !== 'none';

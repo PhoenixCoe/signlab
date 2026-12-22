@@ -121,7 +121,12 @@ function copy(item: FreeItem): Drawn {
   return { w: item.w, h: item.h, nodes: item.art ? [group(`scale(${+item.w.toFixed(5)})`, item.art)] : [], missing: [] };
 }
 
-const DRAW = { text, shape, sign, arrow, symbol, copy };
+/** A picture the user added. */
+function image(item: FreeItem): Drawn {
+  return { w: item.w, h: item.h, nodes: item.src ? [{ k: 'image', href: item.src, x: -item.w / 2, y: -item.h / 2, w: item.w, h: item.h }] : [], missing: [] };
+}
+
+const DRAW = { text, shape, sign, arrow, symbol, copy, image };
 export const drawItem = (item: FreeItem): Drawn => DRAW[item.kind](item);
 
 /** An item placed on a drawing, as a part of it, with the boxes of its words. */

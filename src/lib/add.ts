@@ -7,7 +7,7 @@ import { noEdits, roadOf, type Doc, type FreeItem, type FreeShape } from '@/engi
 import { entryById } from '@/engine/picture';
 import { isFreeDoc, typeOf } from './fields';
 
-export interface Spec { kind: FreeItem['kind']; glyph?: string; sign?: string; shape?: FreeShape; line?: boolean }
+export interface Spec { kind: FreeItem['kind']; glyph?: string; sign?: string; shape?: FreeShape; line?: boolean; src?: string; ratio?: number }
 
 /** The colour and lettering the sign already uses, and the capital height of its legend. */
 export function lettering(d: Doc, built: Built): { ink: string; font: string; cap: number } {
@@ -41,6 +41,11 @@ export function makeAdded(d: Doc, built: Built, spec: Spec, at?: { x: number; y:
     const tall = d.picture || typeOf(d) === 'official' || isFreeDoc(d) ? Math.min(built.h, built.w) * 0.35 : cap * 2.8;
     const w = isFreeDoc(d) && built.unit === 'mm' && e?.[2].startsWith('dft-') ? Math.min(signWidth(spec.sign!), built.w * 0.6) : tall * wide;
     return makeItem(board, { kind: 'sign', sign: spec.sign!, ...place, w: round(w), h: round(w / wide) });
+  }
+  if (spec.kind === 'image') {
+    const ratio = spec.ratio && spec.ratio > 0 ? spec.ratio : 1;
+    const w = round(Math.min(built.w, built.h * ratio) * 0.4);
+    return makeItem(board, { kind: 'image', src: spec.src ?? '', ...place, w, h: round(w / ratio) });
   }
   const made = makeItem(board, { kind: 'shape', shape: spec.shape ?? 'rect', ...colour });
   return spec.line ? { ...made, h: round(Math.max(built.unit === 'in' ? 0.25 : 0.5, Math.min(built.w, built.h) * 0.02)) } : made;

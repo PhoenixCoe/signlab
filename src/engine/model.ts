@@ -181,7 +181,7 @@ export interface Edits {
 export const noEdits = (): Edits => ({ moves: {}, hidden: [], added: [], stroke: {} });
 export interface FreeItem {
   id: string;
-  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol' | 'copy';
+  kind: 'text' | 'shape' | 'sign' | 'arrow' | 'symbol' | 'copy' | 'image';
   /** A copy of a piece of a sign: its drawing one unit wide, about the middle. */
   art?: Node[];
   /** Which library arrow or route symbol. */
@@ -203,6 +203,8 @@ export interface FreeItem {
   shape: FreeShape;
   /** Library id of an official sign. */
   sign: string;
+  /** A picture the user added, as a data address. */
+  src?: string;
 }
 /** A design with no rules. Lengths are in `unit`. */
 export interface FreeDoc { w: number; h: number; unit: 'mm' | 'in'; bg: string; border: string; borderW: number; radius: number; items: FreeItem[]; /** Whether the sign grows when something is put past its edge. On unless it says false. */ grow?: boolean }

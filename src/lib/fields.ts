@@ -134,7 +134,7 @@ export function removePart(d: Doc, key: string): Doc {
 }
 
 // ---------------------------------------------------------------- names of things
-const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy' };
+const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy', image: 'Picture' };
 const SYMBOL_NAMES: Options = SYMBOL_LIST.map((v) => [v.id, v.label]);
 const SHAPE_NAMES: Options = [['rect', 'Rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['octagon', 'Octagon'], ['arrow', 'Block arrow']];
 function itemName(item: FreeItem): string {
@@ -287,6 +287,8 @@ function itemPanel(ctx: Ctx, d: Doc, item: FreeItem): Panel {
     fields.push({ t: 'pick', label: 'Symbol', value: item.glyph ?? 'lorry', options: SYMBOL_NAMES, set: (d, glyph) => set({ glyph })(d) }, size('Height', 'h'), colour('Colour', 'fill'));
   } else if (item.kind === 'sign') {
     fields.push(size('Width', 'w', 1));
+  } else if (item.kind === 'image') {
+    fields.push({ t: 'num', label: 'Width', value: shown(ctx.built, item.w), unit, min: 0, set: (d, v) => { const w = fromShown(ctx.built, v); return w > 0 ? setItem(d, id, { w, h: (item.h * w) / item.w }) : d; } }, { t: 'note', label: 'A picture you added is not part of any standard.' });
   } else if (item.kind === 'copy') {
     fields.push({ t: 'num', label: 'Width', value: shown(ctx.built, item.w), unit, min: 0, set: (d, v) => { const w = fromShown(ctx.built, v); return w > 0 ? setItem(d, id, { w, h: (item.h * w) / item.w }) : d; } });
   } else {

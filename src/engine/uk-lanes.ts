@@ -151,7 +151,8 @@ export function lanes(ctx: Ctx): Layout {
   const reach = (h: number) => (marked ? Math.max(0, Math.min(h - foot, ARM * Math.cos(lean))) * Math.tan(lean) : 0);
 
   // The longer legend hangs from the top; the other sits on its bar or arrow. Without chevrons the two are level (6.1.3).
-  const level = L.layout === 'plain';
+  // A sign widened to the road has width to spare, so the shorter legend hangs from the top too rather than sitting on its bar (6.1.4: the gap may be increased for balance).
+  const level = L.layout === 'plain' || !!L.laneWidth;
   const hung = (mine: number, other: number) => level || mine >= other;
   const topOf = (col: Column, me: typeof E, other: typeof E, height: number) => (hung(me.height, other.height) ? height - TOP : me.floor + col.h);
   /** How much room a legend wants between its outer border and the lane line, clear of the chevron marking. */

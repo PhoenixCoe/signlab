@@ -135,3 +135,12 @@ describe('legends over a sign as wide as the road (TSM 6.1.4, 9.1.4)', () => {
     expect(centre(doc, 'lanes.ahead')).toBeGreaterThan(0.75);
   });
 });
+
+describe('a fork as wide as the road has both legends hung from the top', () => {
+  const fork = (laneWidth?: number) => make({ layout: 'split', road: 'motorway', laneWidth, exit: group('Ely', 'A10', 2, 'primary'), ahead: group('Luton', 'M1', 2, 'motorway') });
+  const top = (doc: Doc, field: string) => Math.min(...build(doc, true).tiles.filter((t) => t.field === field).map((t) => t.y));
+  it('puts the tops of the two legends level, so the shorter one is not left sitting on its bar', () => {
+    const doc = fork(3650);
+    expect(Math.abs(top(doc, 'lanes.exit') - top(doc, 'lanes.ahead'))).toBeLessThan(3.5);
+  });
+});

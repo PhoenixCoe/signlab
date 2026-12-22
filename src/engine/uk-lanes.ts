@@ -257,3 +257,51 @@ export function lanes(ctx: Ctx): Layout {
     },
   };
 }
+
+/** Figure 9-3: the downward arrow of a lane drop gantry sign, 17 wide and 7 high, shaft 4 wide and 3 deep, tips 1 below the top. */
+export const DOWN_W = 17, DOWN_H = 7;
+const DOWN: Pt[] = [[-2, 0], [2, 0], [2, 3], [DOWN_W / 2, 1], [0, DOWN_H], [-DOWN_W / 2, 1], [-2, 3]];
+/** Figure 9-1: 4.5 above the legend against the sky (2.5 with a name panel or grey backing board), bar 1.5 under tiles or 2.5 under a panel, 2.5 above the arrow and below it. */
+const SKY = 4.5;
+/** Figure 9-5 shows a small space between neighbouring faces on one gantry; the manual gives no size, so each face is made this much narrower than its lanes. */
+export const FACE_GAP = 8;
+
+/**
+ * 9.1.4 and Figures 9-1 and 9-4: one face of a lane drop gantry sign, over the lanes it serves. The legend is centred
+ * on the face, a bar runs 2.5 from each side, and a downward arrow is centred over every lane (the face may be widened
+ * to cover them, and then the spacing does not change, only the side gaps). A road with two ways on goes on two faces.
+ */
+export function overhead(ctx: Ctx): Layout {
+  const { doc } = ctx;
+  const L = doc.lanes;
+  const s = scheme(doc.status, doc), b = borderSw(doc), ink = symbolInk(doc, s.fg);
+  const n = clamp(L.ahead.lanes, 4);
+  const col = column(ctx, L.ahead);
+  const legendToBar = col.panel ? EDGE : BOT;
+  const bodyH = col.h + legendToBar + LINE + EDGE + DOWN_H + EDGE;
+  const road = L.laneWidth ? L.laneWidth / (doc.xh / 4) : 0;
+  // Each lane needs room for its arrow; the legend needs the same either side. A road lane sets the width when it is given.
+  const natural = Math.max(col.w + 2 * EDGE, n * (DOWN_W + 2 * EDGE));
+  const inner = Math.max(natural, road ? n * road - FACE_GAP : 0);
+  return {
+    w: inner + 2 * b,
+    h: SKY + bodyH + 2 * b,
+    draw: (W, H) => {
+      // Sizes are rounded up: the spare width is shared by the lanes, and the spare height goes above the legend.
+      const Wi = W - 2 * b, Hi = H - 2 * b;
+      const out: Drawn = { nodes: [], tiles: [] };
+      // 9.1.4: each arrow is centred over its road lane, so they keep the road's spacing however the face is rounded.
+      const lane = road || Wi / n;
+      const foot = b + Hi - EDGE, arrowTop = foot - DOWN_H, barBottom = arrowTop - EDGE, barTop = barBottom - LINE;
+      const legendTop = barTop - legendToBar - col.h;
+      out.nodes.push(part('bar.ahead', [path(poly([[b + EDGE, barTop], [b + Wi - EDGE, barTop], [b + Wi - EDGE, barBottom], [b + EDGE, barBottom]]), ink)]));
+      for (let i = 0; i < n; i++) {
+        const cx = b + Wi / 2 + (i - (n - 1) / 2) * lane;
+        out.nodes.push(part(`arrow.lanes.ahead.${i}`, [path(poly(DOWN.map(([x, y]): Pt => [cx + x, arrowTop + y])), ink)]));
+      }
+      const d = col.draw(b + (Wi - col.w) / 2, legendTop);
+      textDrawn({ nodes: [part('lanes.ahead', d.nodes)], tiles: d.tiles.map((t) => ({ ...t, field: 'lanes.ahead' })) }, out);
+      return out;
+    },
+  };
+}

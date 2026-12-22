@@ -602,11 +602,11 @@ const laneCount = (d: Doc, side: 'exit' | 'ahead'): Field => {
   const split = d.uk.lanes.layout === 'split';
   const most = side === 'exit' ? 2 : split ? 2 : 4;
   return {
-    t: 'pick', label: side === 'exit' ? (split ? 'Lanes to the left' : 'Lanes leaving') : split ? 'Lanes to the right' : 'Lanes going ahead', value: String(d.uk.lanes[side].lanes),
+    t: 'pick', label: side === 'exit' ? (split ? 'Lanes to the left' : 'Lanes leaving') : split ? 'Lanes to the right' : d.uk.lanes.layout === 'over' ? 'Lanes under this face' : 'Lanes going ahead', value: String(d.uk.lanes[side].lanes),
     options: [1, 2, 3, 4].slice(0, most).map((n) => [String(n), String(n)] as const), set: (d, v) => lane(d, { [side]: { ...d.uk.lanes[side], lanes: Number(v) } }),
   };
 };
-const laneLayout = (d: Doc): Field => ({ t: 'pick', label: 'Lane sign', value: d.uk.lanes.layout, options: [['wedge', 'At the exit'], ['plain', 'Before the exit'], ['split', 'Road splits in two']], set: (d, v) => lane(d, { layout: v as UkDoc['lanes']['layout'] }) });
+const laneLayout = (d: Doc): Field => ({ t: 'pick', label: 'Lane sign', value: d.uk.lanes.layout, options: [['wedge', 'At the exit'], ['plain', 'Before the exit'], ['split', 'Road splits in two'], ['over', 'Gantry face over its lanes']], set: (d, v) => lane(d, { layout: v as UkDoc['lanes']['layout'] }) });
 const laneChevrons = (d: Doc): Field => ({ t: 'pick', label: 'Chevrons', value: d.uk.lanes.chevrons, options: [['auto', 'Automatic'], ['low', 'Low'], ['raised', 'Raised']], set: (d, v) => lane(d, { chevrons: v as UkDoc['lanes']['chevrons'] }) });
 const laneRoad = (d: Doc): Field => ({ t: 'num', label: 'Width of one road lane', value: d.uk.lanes.laneWidth ?? 0, min: 0, max: 5000, step: 50, unit: 'mm', set: (d, v) => lane(d, { laneWidth: v > 0 ? Math.round(v) : undefined }) });
 const laneMiles = (d: Doc): Field => ({ t: 'pick', label: 'Miles to the exit', prop: 'distance', value: d.uk.lanes.distance, options: [...new Set(['', ...LANE_DISTANCES, d.uk.lanes.distance])].map((v) => [v, v || 'None'] as const), set: (d, distance) => lane(d, { distance }) });
@@ -823,12 +823,13 @@ function signPanelRaw(ctx: Ctx, d: Doc): SignPanel {
         { key: 'motorway.distance', small: 'Miles', name: u.motorway.distance || 'Empty' },
       ];
     } else if (u.type === 'lanes') {
-      if (u.lanes.layout !== 'split') f.push({ t: 'pick', label: 'Exit side', value: u.lanes.side, options: [['left', 'Left'], ['right', 'Right']], set: (d, v) => lane(d, { side: v as 'left' | 'right' }) });
-      if (status === 'motorway') f.push({ t: 'text', label: 'Junction number', value: u.lanes.junction, hint: 'Optional', set: (d, junction) => lane(d, { junction }) });
-      f.push(u.lanes.layout === 'plain' ? laneMiles(d) : laneChevrons(d), laneRoad(d));
-      f.push(laneCount(d, 'exit'), laneCount(d, 'ahead'));
-      out.rowsTitle = 'Lanes go to';
-      out.rows = (['exit', 'ahead'] as const).map((k) => ({ key: `lanes.${k}`, small: k === 'exit' ? (u.lanes.layout === 'split' ? 'Left' : 'Exit') : u.lanes.layout === 'split' ? 'Right' : 'Ahead', name: [first(u.lanes[k].names), u.lanes[k].route].filter(Boolean).join(' ') || 'Empty' }));
+      const over = u.lanes.layout === 'over';
+      if (u.lanes.layout !== 'split' && !over) f.push({ t: 'pick', label: 'Exit side', value: u.lanes.side, options: [['left', 'Left'], ['right', 'Right']], set: (d, v) => lane(d, { side: v as 'left' | 'right' }) });
+      if (status === 'motorway' && !over) f.push({ t: 'text', label: 'Junction number', value: u.lanes.junction, hint: 'Optional', set: (d, junction) => lane(d, { junction }) });
+      if (over) f.push(laneRoad(d), laneCount(d, 'ahead'));
+      else f.push(u.lanes.layout === 'plain' ? laneMiles(d) : laneChevrons(d), laneRoad(d), laneCount(d, 'exit'), laneCount(d, 'ahead'));
+      out.rowsTitle = over ? 'This face says' : 'Lanes go to';
+      out.rows = (over ? ['ahead'] as const : ['exit', 'ahead'] as const).map((k) => ({ key: `lanes.${k}`, small: k === 'exit' ? (u.lanes.layout === 'split' ? 'Left' : 'Exit') : u.lanes.layout === 'split' ? 'Right' : over ? 'Face' : 'Ahead', name: [first(u.lanes[k].names), u.lanes[k].route].filter(Boolean).join(' ') || 'Empty' }));
     } else if (u.type === 'plate') {
       f.push({ t: 'text', label: 'Message', value: u.plate.lines, lines: true, set: (d, lines) => uk(d, { plate: { ...d.uk.plate, lines } }) });
     }

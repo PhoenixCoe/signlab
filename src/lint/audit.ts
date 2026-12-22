@@ -82,7 +82,7 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
   if (!signStatuses(doc.type).includes(status)) add('fail', 'Violation: this background cannot be used on this kind of sign', `${scheme.label} has no route symbols or is not provided for here.`, rule.ref);
   else if (doc.xh < rule.xh[0] || doc.xh > rule.xh[1]) add('fail', 'Violation: x-height outside the legal range', `This background takes ${rule.xh[0]} to ${rule.xh[1]} mm.`, rule.ref);
   else add('pass', 'Background allowed', `x-height ${rule.xh[0]} to ${rule.xh[1]} mm`, rule.ref);
-  const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : doc.type === 'lanes' ? [doc.lanes.exit, doc.lanes.ahead] : [];
+  const arms: Arm[] = doc.type === 'stack' ? doc.rows : doc.type === 'junction' ? Object.values(doc.junction) : doc.type === 'roundabout' ? doc.exits : doc.type === 'flag' ? [doc.flag] : doc.type === 'lanes' ? (doc.lanes.layout === 'over' ? [doc.lanes.ahead] : [doc.lanes.exit, doc.lanes.ahead]) : [];
   if (arms.some((a) => !armStatuses(status).includes(a.status))) add('fail', 'Violation: a panel this sign cannot carry', `On a ${route.toLowerCase()} sign the directions may be: ${armStatuses(status).map((v) => UK_SCHEMES[v].label).join(', ')}.`, 'TSRGD 2016 Sch 12 Part 8');
   if (arms.some((a) => a.route.trim() && !RULES[a.status].routes)) add('fail', 'Violation: route numbers are not allowed here', 'Parking, tourist, military and pedestrian legends carry no road numbers.', 'TSRGD 2016 Sch 12 Part 3 item 4');
   const lettered = [...arms, ...(doc.type === 'confirm' ? doc.confirm.dests : []), ...(doc.type === 'motorway' ? [doc.motorway.arm] : []), ...(doc.type === 'plate' ? [doc.plate] : [])];
@@ -120,8 +120,21 @@ function auditUk(doc: UkDoc, built: Built, strict: boolean): Issue[] {
     const L = doc.lanes;
     if (L.layout === 'plain' && L.distance.trim() && !LANE_DISTANCES.includes(L.distance.trim())) add('fail', 'Violation: not a permitted distance', `Use ${LANE_DISTANCES.join(', ')} miles. Any other needs authorisation.`, 'TSM Ch7 6.1.9');
     if (arms.some((a) => !a.names.trim() && !a.route.trim())) add('fail', 'Violation: a group of lanes leads nowhere', 'Give each a destination or a road number.', 'TSM Ch7 6.1');
-    add('pass', 'Lane arrows, lines and bars', '18 sw arrows with their tops level, lanes within two to one, and a bar only where two or more lanes lead to one place.', 'TSM Ch7 6.1.3 to 6.1.6');
-    if (L.layout !== 'plain') add('pass', 'Chevron marking', 'The prescribed three chevrons; only its height on the sign changes.', 'TSRGD 2016 Sch 12 Part 5 item 6');
+    if (L.layout === 'over') {
+      // 9.1.4: the face covers at least three quarters of the width of each lane it serves, and over a single lane may hang over an adjoining lane by a quarter at most.
+      const lanesN = Math.min(4, Math.max(1, Math.round(L.ahead.lanes) || 1));
+      if (!L.laneWidth) add('info', 'Road lane width not set', 'Give the width of one road lane to check the face covers the lanes under it (9.1.4).', 'TSM Ch7 9.1.4');
+      else {
+        const have = (built.w * doc.xh) / 4 / (lanesN * L.laneWidth);
+        if (have < 0.75) add('fail', 'Violation: the sign covers too little of its lanes', 'It must cover at least three quarters of the width of each lane it applies to.', 'TSM Ch7 9.1.4');
+        else if (have > 1 + 0.5 / lanesN) add('fail', 'Violation: the sign hangs too far over the next lane', 'It may extend over an adjoining lane by no more than a quarter of a lane.', 'TSM Ch7 9.1.4');
+        else add('pass', 'Covers its lanes', 'At least three quarters of each lane it applies to, and no more than a quarter lane over the next.', 'TSM Ch7 9.1.4');
+      }
+      add('pass', 'Gantry lane arrows and bar', 'Downward arrows 17 sw wide and 7 deep, centred over the lanes, with a bar 2.5 sw from each side.', 'TSM Ch7 9.1.4, Figures 9-1 and 9-3');
+    } else {
+      add('pass', 'Lane arrows, lines and bars', '18 sw arrows with their tops level, lanes within two to one, and a bar only where two or more lanes lead to one place.', 'TSM Ch7 6.1.3 to 6.1.6');
+      if (L.layout !== 'plain') add('pass', 'Chevron marking', 'The prescribed three chevrons; only its height on the sign changes.', 'TSRGD 2016 Sch 12 Part 5 item 6');
+    }
   }
 
   if (doc.lang === 'cy') add('info', 'Welsh goes above English', 'Bilingual direction signs need Welsh Government authorisation.', 'TSM Ch7 16');

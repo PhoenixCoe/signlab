@@ -79,7 +79,8 @@ export const DEFAULT_OFFICIAL: OfficialDoc = {
  * before it (S12-5-4), or where the road splits in two (S12-5-6 type B).
  */
 export interface LaneDoc {
-  layout: 'wedge' | 'plain' | 'split';
+  /** 'over' is the gantry face of TSM 9.1.4: a bar under the legend and a downward arrow over each lane. */
+  layout: 'wedge' | 'plain' | 'split' | 'over';
   /** The road the sign is on, which sets its background. */
   road: UkStatus;
   /** The side that leaves. A split has no side. */

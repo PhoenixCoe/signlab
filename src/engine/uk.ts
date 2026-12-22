@@ -5,7 +5,7 @@
 import { UK, UK_SCHEMES } from './colors';
 import { rrect, rrect4, roundedPoly, offsetPoly, poly, polar, num, type Pt } from './geom';
 import { path, move, group, part, type Node, type Scene, type Box, type Issue } from './scene';
-import { lanes } from './uk-lanes';
+import { lanes, overhead } from './uk-lanes';
 import {
   TILE, EDGE, TOP, BOT, scheme, borderSw, line, block, stackLines, nameRows, secondFill, isEmptyArm, arrowAt, arrowSize,
   textDrawn, motorwayNumber, junctionPatch, patchWidth, symbolInk, type Ctx, type Drawn, type Block, type Line, type Row, type Facing,
@@ -558,6 +558,8 @@ function plate(ctx: Ctx): Layout {
 }
 
 const LAYOUTS = { stack, junction, roundabout, flag, confirm, motorway, lanes, plate };
+/** A lane sign laid out as a gantry face (TSM 9.1.4). */
+const pick = (doc: UkDoc) => (doc.type === 'lanes' && doc.lanes.layout === 'over' ? overhead : null);
 
 /** Table 2-1: faces grow to a multiple of Z, 5% of the x-height rounded up to 5 mm. */
 export const roundingZ = (xh: number) => Math.ceil((xh * 0.05) / 5 - 1e-9) * 5;
@@ -570,7 +572,7 @@ export function layoutUk(chosen: UkDoc, pad?: { l: number; t: number; r: number;
   const ctx: Ctx = { doc, missing: new Set(), issues: [], up };
   // Official artwork has its own layout (official.ts).
   const type = doc.type === 'custom' || doc.type === 'official' || doc.type === 'free' ? 'plate' : doc.type;
-  const lay = LAYOUTS[type](ctx);
+  const lay = (pick(doc) ?? LAYOUTS[type])(ctx);
   const W0 = up(lay.w), H0 = up(lay.h);
   const p = pad ?? { l: 0, t: 0, r: 0, b: 0 };
   const W = W0 + p.l + p.r, H = H0 + p.t + p.b;

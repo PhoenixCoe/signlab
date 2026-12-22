@@ -144,3 +144,34 @@ describe('a fork as wide as the road has both legends hung from the top', () => 
     expect(Math.abs(top(doc, 'lanes.exit') - top(doc, 'lanes.ahead'))).toBeLessThan(3.5);
   });
 });
+
+describe('a gantry face over its lanes (TSM 9.1.4, Figures 9-1 and 9-3)', () => {
+  const over = (lanes: number, laneWidth?: number, g = group('Ely', 'A10', lanes, 'motorway')): Doc => make({ layout: 'over', road: 'motorway', laneWidth, ahead: { ...g, lanes } });
+  const arrows = (doc: Doc) => {
+    const s = build(doc, true);
+    const out: { id: string; x: number }[] = [];
+    const walk = (nodes: Node[]) => nodes.forEach((n) => { if (n.k === 'group') { if (n.id?.startsWith('arrow.lanes.ahead.')) out.push({ id: n.id, x: n.nodes.length }); walk(n.nodes); } });
+    walk(s.nodes);
+    return out;
+  };
+  it('has one downward arrow for each lane it serves, and a bar', () => {
+    for (const n of [1, 2, 3, 4]) expect(arrows(over(n))).toHaveLength(n);
+  });
+  it('is as wide as its lanes less a small gap, and passes the coverage check', () => {
+    const doc = over(2, 3650), s = build(doc, true);
+    const mm = s.w * s.unitMm;
+    expect(mm).toBeGreaterThan(0.75 * 2 * 3650);
+    expect(mm).toBeLessThan(2 * 3650);
+    expect(audit(doc as never, s, true).filter((i) => i.level === 'fail')).toEqual([]);
+    expect(audit(doc as never, s, true).some((i) => i.title === 'Covers its lanes')).toBe(true);
+  });
+  it('fails a face that hangs too far over the next lane, as lanes narrower than its arrows would make it', () => {
+    const doc = over(2, 1000), s = build(doc, true);
+    expect(audit(doc as never, s, true).some((i) => i.level === 'fail' && i.title.includes('too far'))).toBe(true);
+  });
+  it('centres its legend on the face', () => {
+    const doc = over(2, 3650), s = build(doc, true), tiles = s.tiles.filter((t) => t.field === 'lanes.ahead');
+    const mid = (Math.min(...tiles.map((t) => t.x)) + Math.max(...tiles.map((t) => t.x + t.w))) / 2;
+    expect(Math.abs(mid - s.w / 2)).toBeLessThan(0.6);
+  });
+});

@@ -1,0 +1,1102 @@
+{
+ "groups": [
+  {
+   "id": "border",
+   "title": "Border and crossing",
+   "about": "Signs for the crossing between Verduva and Audentaria, in the order a driver meets them."
+  },
+  {
+   "id": "motorway",
+   "title": "Motorway",
+   "about": "Signs on and around the motorways: M1 and M2. Junctions and exits are on the left."
+  },
+  {
+   "id": "r-roads",
+   "title": "R roads (green)",
+   "about": "Signs for the R roads, the main routes. Green boards."
+  },
+  {
+   "id": "e-roads",
+   "title": "E roads (white)",
+   "about": "Signs for the E roads, the lesser routes. White boards."
+  },
+  {
+   "id": "towns",
+   "title": "Towns and local places",
+   "about": "Signs that point to places in a town, such as the hospital or the station."
+  },
+  {
+   "id": "tourist",
+   "title": "Tourist, parking, goods, cycle and diversions",
+   "about": "Brown for places to visit, blue for parking and cycles, black for goods vehicles, yellow for diversions."
+  },
+  {
+   "id": "regulatory",
+   "title": "Regulatory signs",
+   "about": "Signs that give an order: stop, give way, speed limits and what is not allowed."
+  },
+  {
+   "id": "warning",
+   "title": "Warning signs",
+   "about": "Triangles that warn of something on the road ahead."
+  }
+ ],
+ "signs": [
+  {
+   "n": "001",
+   "name": "Border ahead",
+   "group": "border",
+   "when": "Warns drivers heading for Audentaria that the border is coming. Put it 2 miles before the border, and use a second one that says 1 mile nearer to it.",
+   "w": 1500,
+   "h": 1317
+  },
+  {
+   "n": "002",
+   "name": "Traffic changes sides ahead: to the right",
+   "group": "border",
+   "when": "Tells drivers heading for Audentaria that the flyover where traffic swaps to the right-hand side is coming. Use it 1 mile before the flyover, on the Verduva side.",
+   "w": 1500,
+   "h": 2419
+  },
+  {
+   "n": "003",
+   "name": "Traffic changes sides ahead: to the left",
+   "group": "border",
+   "when": "Tells drivers coming in from Audentaria that the flyover where traffic swaps to the left-hand side is coming. Use it 1 mile before the flyover, just inside Verduva.",
+   "w": 1500,
+   "h": 2398
+  },
+  {
+   "n": "004",
+   "name": "Customs and passport control",
+   "group": "border",
+   "when": "Marks the customs and passport control area and sends cars and buses to their own lanes. Use it in both directions, at the point where the lanes split.",
+   "w": 1500,
+   "h": 2830
+  },
+  {
+   "n": "005",
+   "name": "Leaving Verduva",
+   "group": "border",
+   "when": "Goes at the border line facing drivers who are leaving Verduva. It says which side to drive on and that speeds are in kilometres per hour in Audentaria.",
+   "w": 1500,
+   "h": 1801
+  },
+  {
+   "n": "006",
+   "name": "Welcome to Verduva",
+   "group": "border",
+   "when": "Goes at the border line facing drivers who are entering Verduva. It says which side to drive on and that speeds are in miles per hour here.",
+   "w": 1500,
+   "h": 3007
+  },
+  {
+   "n": "007",
+   "name": "Start of motorway",
+   "group": "motorway",
+   "when": "Marks where motorway rules begin, including the national speed limit. Put it on the slip road, where it joins the motorway.",
+   "w": 600,
+   "h": 295
+  },
+  {
+   "n": "008",
+   "name": "Motorway ahead",
+   "group": "motorway",
+   "when": "On an R road, points drivers to the motorway. Use it on the approach to the junction with the slip road.",
+   "w": 2510,
+   "h": 2560
+  },
+  {
+   "n": "009",
+   "name": "Motorway exit 1: Inaru",
+   "group": "motorway",
+   "when": "Put it ½ mile before exit 1. The slip road leaves on the left.",
+   "w": 3795,
+   "h": 3615
+  },
+  {
+   "n": "010",
+   "name": "Motorway exit 2: Revkoniko",
+   "group": "motorway",
+   "when": "Put it ¾ mile before exit 2. The slip road leaves on the left.",
+   "w": 4710,
+   "h": 3600
+  },
+  {
+   "n": "011",
+   "name": "Motorway exit 3: services",
+   "group": "motorway",
+   "when": "Put it 1 mile before exit 3, the services. The slip road leaves on the left.",
+   "w": 5505,
+   "h": 2865
+  },
+  {
+   "n": "012",
+   "name": "Motorway exit 4: airport",
+   "group": "motorway",
+   "when": "Put it ½ mile before exit 4, the airport. The slip road leaves on the left.",
+   "w": 6945,
+   "h": 2790
+  },
+  {
+   "n": "013",
+   "name": "Motorway exit 5: services ahead",
+   "group": "motorway",
+   "when": "Put it 2 miles before exit 5, the motorway services. The slip road leaves on the left.",
+   "w": 8370,
+   "h": 2865
+  },
+  {
+   "n": "014",
+   "name": "Lanes before the junction",
+   "group": "motorway",
+   "when": "Shows which lane goes where, ½ mile before exit 2. Put it where the lane for the exit starts.",
+   "w": 8070,
+   "h": 5295
+  },
+  {
+   "n": "015",
+   "name": "Lane drop on the motorway",
+   "group": "motorway",
+   "when": "Where a motorway lane leaves as an exit lane. Put it at the start of the lane drop.",
+   "w": 9285,
+   "h": 4725
+  },
+  {
+   "n": "016",
+   "name": "Route confirmation: M1",
+   "group": "motorway",
+   "when": "Confirms you are on M1 and gives the distance to the next places. Put it after every junction.",
+   "w": 2070,
+   "h": 1710
+  },
+  {
+   "n": "017",
+   "name": "Route confirmation: M2",
+   "group": "motorway",
+   "when": "Confirms you are on M2 and gives the distance to the next places. Put it after every junction.",
+   "w": 2200,
+   "h": 1680
+  },
+  {
+   "n": "018",
+   "name": "End of motorway",
+   "group": "motorway",
+   "when": "Marks where motorway rules end, including the national speed limit. Put it at the end of the motorway or on the exit slip road.",
+   "w": 600,
+   "h": 596
+  },
+  {
+   "n": "019",
+   "name": "Junction: Inaru, Revkoniko, Kalovera",
+   "group": "r-roads",
+   "when": "At a junction where an R road splits three ways: Inaru ahead on R1, Revkoniko to the left on R2 and Kalovera to the right on E148.",
+   "w": 2660,
+   "h": 3610
+  },
+  {
+   "n": "020",
+   "name": "Junction: Neraskoura, Revkoniko",
+   "group": "r-roads",
+   "when": "At a junction on R2: Neraskoura ahead and Revkoniko to the right.",
+   "w": 2510,
+   "h": 2300
+  },
+  {
+   "n": "021",
+   "name": "Junction: Ammovouni, Elaiokipos, Kalogeros",
+   "group": "r-roads",
+   "when": "At a junction on R3: Ammovouni to the left, Elaiokipos ahead and Kalogeros to the right on E253.",
+   "w": 2880,
+   "h": 3610
+  },
+  {
+   "n": "022",
+   "name": "Junction: Agios de Lefkara, Audentaria",
+   "group": "r-roads",
+   "when": "At a junction with R4: Agios de Lefkara ahead and Audentaria to the right on R1, the road to the border.",
+   "w": 3180,
+   "h": 2330
+  },
+  {
+   "n": "023",
+   "name": "Route to the border",
+   "group": "r-roads",
+   "when": "On the road to the border: Audentaria ahead, and the border crossing.",
+   "w": 2310,
+   "h": 2030
+  },
+  {
+   "n": "024",
+   "name": "Inaru, town centre and port",
+   "group": "r-roads",
+   "when": "Inaru ahead, the town centre to the left and the port to the right. Use it where R1 meets the town and the port roads.",
+   "w": 2350,
+   "h": 2820
+  },
+  {
+   "n": "025",
+   "name": "Left and right R roads",
+   "group": "r-roads",
+   "when": "A crossroads on R2 and R3: Neraskoura to the left, Ammovouni to the right.",
+   "w": 2690,
+   "h": 2300
+  },
+  {
+   "n": "026",
+   "name": "Two R roads ahead",
+   "group": "r-roads",
+   "when": "Where an R road forks into two R roads that both go ahead: Revkoniko on R2 and Elaiokipos on R3.",
+   "w": 2370,
+   "h": 2300
+  },
+  {
+   "n": "027",
+   "name": "E roads from an R road",
+   "group": "r-roads",
+   "when": "Where E roads leave an R road: Kalogeros on E254 to the left and Agios de Lefkara on E1495 to the right.",
+   "w": 3770,
+   "h": 2720
+  },
+  {
+   "n": "028",
+   "name": "Inaru and the airport",
+   "group": "r-roads",
+   "when": "Inaru ahead on R1 and the airport to the right. Use it at the junction for the airport road.",
+   "w": 3050,
+   "h": 2000
+  },
+  {
+   "n": "029",
+   "name": "Side road left: Inaru",
+   "group": "r-roads",
+   "when": "Side-road flag for a left-hand junction on to R1 to Inaru, 1 mile ahead.",
+   "w": 2360,
+   "h": 1010
+  },
+  {
+   "n": "030",
+   "name": "Side road right: Revkoniko",
+   "group": "r-roads",
+   "when": "Side-road flag for a right-hand junction on to R2 to Revkoniko, 2 miles ahead.",
+   "w": 2920,
+   "h": 1000
+  },
+  {
+   "n": "031",
+   "name": "Side road left: Neraskoura",
+   "group": "r-roads",
+   "when": "Side-road flag for a left-hand junction to Neraskoura on R2. Use it at the junction.",
+   "w": 2160,
+   "h": 980
+  },
+  {
+   "n": "032",
+   "name": "Side road right: Audentaria",
+   "group": "r-roads",
+   "when": "Side-road flag for a right-hand junction on to R1 to Audentaria, 4 miles ahead.",
+   "w": 3020,
+   "h": 1010
+  },
+  {
+   "n": "033",
+   "name": "Route confirmation: R1",
+   "group": "r-roads",
+   "when": "Confirms you are on R1 after a junction: Inaru 12 miles, Audentaria 27 miles.",
+   "w": 2100,
+   "h": 1710
+  },
+  {
+   "n": "034",
+   "name": "Route confirmation: R2",
+   "group": "r-roads",
+   "when": "Confirms you are on R2 after a junction: Revkoniko 8 miles, Neraskoura 19 miles.",
+   "w": 2140,
+   "h": 1680
+  },
+  {
+   "n": "035",
+   "name": "Route confirmation: R3",
+   "group": "r-roads",
+   "when": "Confirms you are on R3 after a junction: Ammovouni 5 miles, Elaiokipos 14 miles.",
+   "w": 2130,
+   "h": 1680
+  },
+  {
+   "n": "036",
+   "name": "Route confirmation: R4",
+   "group": "r-roads",
+   "when": "Confirms you are on R4 after a junction: Agios de Lefkara 6 miles, Inaru 22 miles.",
+   "w": 2850,
+   "h": 1710
+  },
+  {
+   "n": "037",
+   "name": "Roundabout: Inaru, Revkoniko, Kalovera",
+   "group": "r-roads",
+   "when": "Roundabout on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
+   "w": 4560,
+   "h": 3330
+  },
+  {
+   "n": "038",
+   "name": "Roundabout: the coast",
+   "group": "r-roads",
+   "when": "Roundabout on R3 by the coast: Ammovouni left, Elaiokipos ahead, Kalogeros right on E253.",
+   "w": 4800,
+   "h": 3330
+  },
+  {
+   "n": "039",
+   "name": "Roundabout: the border",
+   "group": "r-roads",
+   "when": "Roundabout on the road to the border: Audentaria ahead on R1, the border to the right.",
+   "w": 2350,
+   "h": 2950
+  },
+  {
+   "n": "040",
+   "name": "T-junction on R2",
+   "group": "r-roads",
+   "when": "A T-junction on R2: Revkoniko to the left and Neraskoura to the right.",
+   "w": 4030,
+   "h": 1580
+  },
+  {
+   "n": "041",
+   "name": "Junction ahead on R1",
+   "group": "r-roads",
+   "when": "Junction ahead on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
+   "w": 4000,
+   "h": 3010
+  },
+  {
+   "n": "042",
+   "name": "Junction ahead: the harbour",
+   "group": "r-roads",
+   "when": "Junction ahead: Inaru on R1 straight on and the harbour to the left.",
+   "w": 1560,
+   "h": 2600
+  },
+  {
+   "n": "043",
+   "name": "Lane drop on an R road",
+   "group": "r-roads",
+   "when": "At a lane drop on an R road: one lane goes to Revkoniko on R2, two lanes carry on to Inaru on R1.",
+   "w": 4250,
+   "h": 2370
+  },
+  {
+   "n": "044",
+   "name": "Lane drop to the right on an R road",
+   "group": "r-roads",
+   "when": "At a lane drop to the right on an R road: one lane to Neraskoura on R2, two lanes ahead to Audentaria on R1.",
+   "w": 4580,
+   "h": 2370
+  },
+  {
+   "n": "045",
+   "name": "E road junction",
+   "group": "e-roads",
+   "when": "A three-way junction on an E road: Kalovera ahead on E148, Kalogeros left on E253 and Agios de Lefkara right on E254.",
+   "w": 3580,
+   "h": 3430
+  },
+  {
+   "n": "046",
+   "name": "E road left and right",
+   "group": "e-roads",
+   "when": "A crossroads on E roads: Elaiokipos to the left on E1495, Ammovouni to the right on E148.",
+   "w": 2730,
+   "h": 2310
+  },
+  {
+   "n": "047",
+   "name": "E road to the villages",
+   "group": "e-roads",
+   "when": "A village junction with no road numbers: Kalovera ahead, Kalogeros to the right.",
+   "w": 2690,
+   "h": 1730
+  },
+  {
+   "n": "048",
+   "name": "E road to the coast",
+   "group": "e-roads",
+   "when": "A junction on E148 with the beach to the left and Ammovouni ahead.",
+   "w": 2280,
+   "h": 2010
+  },
+  {
+   "n": "049",
+   "name": "Side road left: Kalovera",
+   "group": "e-roads",
+   "when": "Flag for a left-hand junction on to E148 to Kalovera, ½ mile ahead.",
+   "w": 2950,
+   "h": 980
+  },
+  {
+   "n": "050",
+   "name": "Side road right: Kalogeros",
+   "group": "e-roads",
+   "when": "Flag for a right-hand junction on to E253 to Kalogeros. Use it at the junction.",
+   "w": 2150,
+   "h": 1010
+  },
+  {
+   "n": "051",
+   "name": "Side road left: Ammovouni",
+   "group": "e-roads",
+   "when": "Flag for a left-hand junction on to E148 to Ammovouni, 1½ miles ahead.",
+   "w": 3280,
+   "h": 1010
+  },
+  {
+   "n": "052",
+   "name": "Side road right: Elaiokipos",
+   "group": "e-roads",
+   "when": "Flag for a right-hand junction on to E1495 to Elaiokipos, 3 miles ahead.",
+   "w": 3150,
+   "h": 980
+  },
+  {
+   "n": "053",
+   "name": "Route confirmation: E148",
+   "group": "e-roads",
+   "when": "Confirms you are on E148 after a junction: Kalovera 3 miles, Ammovouni 9 miles.",
+   "w": 1960,
+   "h": 1690
+  },
+  {
+   "n": "054",
+   "name": "Route confirmation: E253",
+   "group": "e-roads",
+   "when": "Confirms you are on E253 after a junction: Kalogeros 4 miles, Kalovera 11 miles.",
+   "w": 2100,
+   "h": 1690
+  },
+  {
+   "n": "055",
+   "name": "Roundabout: the town",
+   "group": "e-roads",
+   "when": "Roundabout on an E road: the town centre ahead, Kalovera to the left on E148, Kalogeros to the right on E253.",
+   "w": 4560,
+   "h": 2920
+  },
+  {
+   "n": "056",
+   "name": "Junction ahead on E roads",
+   "group": "e-roads",
+   "when": "Junction ahead on E roads: Kalovera on E148 ahead and Kalogeros on E253 to the left.",
+   "w": 2360,
+   "h": 2830
+  },
+  {
+   "n": "057",
+   "name": "Road that splits",
+   "group": "e-roads",
+   "when": "Where an E road splits into two roads of one lane each: Kalovera on E148 and Kalogeros on E253.",
+   "w": 4390,
+   "h": 1980
+  },
+  {
+   "n": "058",
+   "name": "Industrial estate",
+   "group": "towns",
+   "when": "Directs lorries to the industrial estate. Black means a recommended route for goods vehicles. Put it where lorries should turn off, with the E253 road to Kalovera ahead.",
+   "w": 3890,
+   "h": 2700
+  },
+  {
+   "n": "059",
+   "name": "Hospital and railway station",
+   "group": "towns",
+   "when": "The hospital to the left and the railway station to the right, in the town.",
+   "w": 3180,
+   "h": 1750
+  },
+  {
+   "n": "060",
+   "name": "Town centre and bus station",
+   "group": "towns",
+   "when": "The town centre ahead and the bus station to the right.",
+   "w": 3670,
+   "h": 1740
+  },
+  {
+   "n": "061",
+   "name": "University",
+   "group": "towns",
+   "when": "The university to the left and the town centre ahead.",
+   "w": 3030,
+   "h": 1740
+  },
+  {
+   "n": "062",
+   "name": "Police and fire stations",
+   "group": "towns",
+   "when": "The police station to the left and the fire station to the right.",
+   "w": 2900,
+   "h": 1740
+  },
+  {
+   "n": "063",
+   "name": "Shopping centre",
+   "group": "towns",
+   "when": "The shopping centre ahead and the town centre to the right.",
+   "w": 2610,
+   "h": 1740
+  },
+  {
+   "n": "064",
+   "name": "Hospital with symbol",
+   "group": "towns",
+   "when": "The hospital to the left, with the hospital symbol after the name.",
+   "w": 3016,
+   "h": 910
+  },
+  {
+   "n": "065",
+   "name": "Ferry terminal with symbol",
+   "group": "towns",
+   "when": "The ferry terminal to the right, with the ferry symbol.",
+   "w": 5356,
+   "h": 910
+  },
+  {
+   "n": "066",
+   "name": "Airport with symbol",
+   "group": "towns",
+   "when": "The airport ahead, with the aeroplane symbol.",
+   "w": 3805,
+   "h": 880
+  },
+  {
+   "n": "067",
+   "name": "Bus station with symbol",
+   "group": "towns",
+   "when": "The bus station to the right, with the bus symbol.",
+   "w": 5430,
+   "h": 910
+  },
+  {
+   "n": "068",
+   "name": "Castle and museum",
+   "group": "tourist",
+   "when": "A tourist sign on the way to the old castle (left) and the museum (right). Brown means a tourist destination.",
+   "w": 2090,
+   "h": 1730
+  },
+  {
+   "n": "069",
+   "name": "Beach",
+   "group": "tourist",
+   "when": "The way to the beach, ahead. Put it at the junction, and again at each turn.",
+   "w": 1470,
+   "h": 900
+  },
+  {
+   "n": "070",
+   "name": "Tourist information",
+   "group": "tourist",
+   "when": "The way to the tourist information centre, to the right.",
+   "w": 2320,
+   "h": 750
+  },
+  {
+   "n": "071",
+   "name": "Viewpoint",
+   "group": "tourist",
+   "when": "The viewpoint to the left.",
+   "w": 1970,
+   "h": 870
+  },
+  {
+   "n": "072",
+   "name": "Picnic site",
+   "group": "tourist",
+   "when": "The picnic site ahead.",
+   "w": 2860,
+   "h": 900
+  },
+  {
+   "n": "073",
+   "name": "Camp site",
+   "group": "tourist",
+   "when": "The camp site to the right.",
+   "w": 3890,
+   "h": 900
+  },
+  {
+   "n": "074",
+   "name": "Castle with symbol",
+   "group": "tourist",
+   "when": "The castle ahead, with the castle symbol, on a tourist route.",
+   "w": 2755,
+   "h": 900
+  },
+  {
+   "n": "075",
+   "name": "Museum with symbol",
+   "group": "tourist",
+   "when": "The museum to the right, with the museum symbol.",
+   "w": 2827,
+   "h": 900
+  },
+  {
+   "n": "076",
+   "name": "Beach with symbol",
+   "group": "tourist",
+   "when": "The beach ahead, with the beach symbol.",
+   "w": 2416,
+   "h": 870
+  },
+  {
+   "n": "077",
+   "name": "Tourist information with symbol",
+   "group": "tourist",
+   "when": "The tourist information centre to the right, with its symbol.",
+   "w": 3725,
+   "h": 900
+  },
+  {
+   "n": "078",
+   "name": "Car park",
+   "group": "tourist",
+   "when": "The way to a car park, to the left. Blue means parking.",
+   "w": 2480,
+   "h": 910
+  },
+  {
+   "n": "079",
+   "name": "Car park ahead",
+   "group": "tourist",
+   "when": "A car park ahead.",
+   "w": 2180,
+   "h": 910
+  },
+  {
+   "n": "080",
+   "name": "Lorries to the port",
+   "group": "tourist",
+   "when": "The way for lorries to the port. Black means a recommended route for goods vehicles.",
+   "w": 1600,
+   "h": 1380
+  },
+  {
+   "n": "081",
+   "name": "Cycle route",
+   "group": "tourist",
+   "when": "The way for cyclists. Put it where a cycle route leaves the road.",
+   "w": 1335,
+   "h": 245
+  },
+  {
+   "n": "082",
+   "name": "Diversion",
+   "group": "tourist",
+   "when": "A temporary diversion, in yellow, to Revkoniko while the road is shut.",
+   "w": 2570,
+   "h": 1740
+  },
+  {
+   "n": "083",
+   "name": "Give way",
+   "group": "regulatory",
+   "when": "At a junction where drivers must give way to traffic on the main road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "084",
+   "name": "Stop",
+   "group": "regulatory",
+   "when": "At a junction with poor sight lines, where drivers must stop at the line before they go on. Keep it for places where give way is not enough.",
+   "w": 750,
+   "h": 750
+  },
+  {
+   "n": "085",
+   "name": "No entry",
+   "group": "regulatory",
+   "when": "At the end of a one-way road or a slip road, to stop traffic entering the wrong way.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "086",
+   "name": "All vehicles prohibited",
+   "group": "regulatory",
+   "when": "On a road closed to all vehicles, such as a pedestrian street. Pedal cycles may be pushed by walkers.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "087",
+   "name": "Motor vehicles prohibited",
+   "group": "regulatory",
+   "when": "On a road for walkers and cyclists, where motor vehicles must not go.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "088",
+   "name": "Pedestrians prohibited",
+   "group": "regulatory",
+   "when": "Where walking is not allowed, such as a tunnel or a fast road.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "089",
+   "name": "No overtaking",
+   "group": "regulatory",
+   "when": "Where overtaking is dangerous, such as on a hill crest or a bend.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "090",
+   "name": "No left turn",
+   "group": "regulatory",
+   "when": "At a junction where turning left is not allowed.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "091",
+   "name": "No right turn",
+   "group": "regulatory",
+   "when": "At a junction where turning right is not allowed.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "092",
+   "name": "No U-turns",
+   "group": "regulatory",
+   "when": "On a road where turning round is dangerous or not allowed.",
+   "w": 598,
+   "h": 600
+  },
+  {
+   "n": "093",
+   "name": "Priority to oncoming vehicles",
+   "group": "regulatory",
+   "when": "Where the road narrows and drivers coming the other way go first.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "094",
+   "name": "Keep left",
+   "group": "regulatory",
+   "when": "On a traffic island or bollard, to tell drivers to keep left of it. Verduva drives on the left.",
+   "w": 602,
+   "h": 600
+  },
+  {
+   "n": "095",
+   "name": "Pass either side",
+   "group": "regulatory",
+   "when": "On an island that traffic may pass on either side.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "096",
+   "name": "Turn left only",
+   "group": "regulatory",
+   "when": "At a junction where every driver must turn left. Put it at the junction itself, facing the traffic.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "097",
+   "name": "Turn left ahead",
+   "group": "regulatory",
+   "when": "Where drivers must turn left at the junction ahead.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "098",
+   "name": "20 mph limit",
+   "group": "regulatory",
+   "when": "At the start of a 20 mph road, outside schools or in housing areas. Speeds in Verduva are in miles per hour.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "099",
+   "name": "No cycling",
+   "group": "regulatory",
+   "when": "Where cycling is not allowed, such as on a foot street or a narrow tunnel.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "100",
+   "name": "30 mph limit",
+   "group": "regulatory",
+   "when": "At the start of a 30 mph road, such as in towns and villages.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "101",
+   "name": "40 mph limit",
+   "group": "regulatory",
+   "when": "At the start of a 40 mph road, on the approach to a town.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "102",
+   "name": "50 mph limit",
+   "group": "regulatory",
+   "when": "At the start of a 50 mph road, on busier country roads.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "103",
+   "name": "60 mph limit",
+   "group": "regulatory",
+   "when": "At the start of a 60 mph road. Repeat after each junction where it has changed.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "104",
+   "name": "National speed limit applies",
+   "group": "regulatory",
+   "when": "At the start of a road where the national speed limit applies, and where a lower limit ends.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "105",
+   "name": "Cycle route only",
+   "group": "regulatory",
+   "when": "Marks a path for pedal cycles only. Put it where a cycle track starts, and repeat it at crossings.",
+   "w": 600,
+   "h": 600
+  },
+  {
+   "n": "106",
+   "name": "Crossroads ahead",
+   "group": "warning",
+   "when": "Before a crossroads that drivers cannot see far enough ahead.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "107",
+   "name": "T-junction ahead",
+   "group": "warning",
+   "when": "Before a T-junction at the end of a road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "108",
+   "name": "Side road ahead",
+   "group": "warning",
+   "when": "Before a side road on the right on a fast road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "109",
+   "name": "Staggered junction ahead",
+   "group": "warning",
+   "when": "Before two side roads that join close together on opposite sides.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "110",
+   "name": "Roundabout ahead",
+   "group": "warning",
+   "when": "Before a roundabout on a fast road or where it cannot be seen early.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "111",
+   "name": "Bend to the right",
+   "group": "warning",
+   "when": "Before a bend to the right that is sharper than drivers expect.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "112",
+   "name": "Bend to the left",
+   "group": "warning",
+   "when": "Before a bend to the left that is sharper than drivers expect.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "113",
+   "name": "Double bend",
+   "group": "warning",
+   "when": "Before a series of bends, the first to the left.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "114",
+   "name": "Two-way traffic",
+   "group": "warning",
+   "when": "Where a one-way road or a dual carriageway changes to two-way traffic.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "115",
+   "name": "Road narrows on both sides",
+   "group": "warning",
+   "when": "Where the road gets narrower on both sides.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "116",
+   "name": "Dual carriageway ends",
+   "group": "warning",
+   "when": "Before a dual carriageway changes to a single road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "117",
+   "name": "Steep hill down",
+   "group": "warning",
+   "when": "At the top of a steep hill down, with the gradient.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "118",
+   "name": "Steep hill up",
+   "group": "warning",
+   "when": "At the bottom of a steep hill up, with the gradient.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "119",
+   "name": "Uneven road",
+   "group": "warning",
+   "when": "Where the road surface is rough or damaged for some distance.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "120",
+   "name": "Slippery road",
+   "group": "warning",
+   "when": "On roads that become slippery, such as near the coast.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "121",
+   "name": "Side winds",
+   "group": "warning",
+   "when": "Where strong winds blow across an open road or bridge.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "122",
+   "name": "Zebra crossing ahead",
+   "group": "warning",
+   "when": "Before a zebra crossing where it may be hard to see.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "123",
+   "name": "Children going to school",
+   "group": "warning",
+   "when": "Near a school, where children cross the road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "124",
+   "name": "Hump bridge ahead",
+   "group": "warning",
+   "when": "Before a bridge with a steep hump, where the road beyond cannot be seen from below.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "125",
+   "name": "Cattle on the road",
+   "group": "warning",
+   "when": "On country roads where cattle often cross.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "126",
+   "name": "Sheep on the road",
+   "group": "warning",
+   "when": "On country roads where sheep may be on the road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "127",
+   "name": "Wild animals",
+   "group": "warning",
+   "when": "Where wild animals such as deer often cross the road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "128",
+   "name": "Tunnel ahead",
+   "group": "warning",
+   "when": "Before a tunnel, so drivers can get ready for the change in light.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "129",
+   "name": "Opening or swing bridge ahead",
+   "group": "warning",
+   "when": "Before a bridge that opens or swings for boats, where traffic may be stopped.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "130",
+   "name": "Traffic merges from the left",
+   "group": "warning",
+   "when": "Where a road or slip road joins from the left and the two lines of traffic merge.",
+   "w": 679,
+   "h": 600
+  },
+  {
+   "n": "131",
+   "name": "Falling rocks",
+   "group": "warning",
+   "when": "Under cliffs or cuttings, where rocks may fall on the road.",
+   "w": 683,
+   "h": 600
+  },
+  {
+   "n": "132",
+   "name": "Queues likely",
+   "group": "warning",
+   "when": "Before a place where traffic often queues, such as the approach to the border.",
+   "w": 679,
+   "h": 600
+  }
+ ]
+}

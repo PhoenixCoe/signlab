@@ -559,3 +559,5 @@ textarea.field { min-height: 40px; resize: none; }
 .layers li.drop-below::after { bottom: -2px; }
 .places.picked { max-height: 160px; overflow: auto; }
 .keys-grid h3 { margin: 0 0 8px; }
+.symgroup { margin-top: 10px; }
+.cap.sub { font-size: 13px; opacity: 0.7; margin: 0 0 6px; }

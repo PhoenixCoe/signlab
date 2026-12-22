@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Doc } from '@/engine/model';
 import { findSigns } from '@/engine/official';
 import type { Entry } from '@/engine/picture';
-import { libraryDoc, libraryName, SECTIONS, signsIn, TEMPLATES, templateDoc, type Country } from '@/lib/catalog';
+import { inSection, libraryDoc, libraryName, SECTIONS, signsIn, TEMPLATES, templateDoc, type Country } from '@/lib/catalog';
 import { createDesign, readPrefs, writePrefs } from '@/lib/designs';
 import { Flag } from './Flag';
 import { Icon } from './Icon';
@@ -25,7 +25,7 @@ export default function Library() {
   const sections = SECTIONS[country];
   const at = sections.find((s) => s.id === section);
   const mine = useMemo(() => signsIn(country), [country]);
-  const counts = useMemo(() => new Map(sections.map((s) => [s.id, mine.filter((e) => s.cats.includes(e[2])).length])), [sections, mine]);
+  const counts = useMemo(() => new Map(sections.map((s) => [s.id, mine.filter((e) => inSection(s, e)).length])), [sections, mine]);
 
   // The address keeps up with what is shown, so that it can be saved or sent on.
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function Library() {
   useEffect(() => setLimit(PAGE), [country, section, query]);
 
   const found = useMemo(() => {
-    const inside = at ? mine.filter((e) => at.cats.includes(e[2])) : mine;
+    const inside = at ? mine.filter((e) => inSection(at, e)) : mine;
     if (!query.trim()) return inside;
     return findSigns(inside.map((e) => ({ code: e[3], name: e[4], e })), query).map((v) => v.e);
   }, [mine, at, query]);

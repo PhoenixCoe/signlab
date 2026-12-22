@@ -4,7 +4,8 @@ import { arrowGlyph, arrowsFor } from '@/engine/glyphs';
 import { findSigns } from '@/engine/official';
 import { LIBRARY, loadPicture, pictureSvg } from '@/engine/picture';
 import { nodeToSvg } from '@/engine/scene';
-import { symbolNode, symbolSize, type SymbolId } from '@/engine/symbols';
+import { SYMBOL_LIST, symbolNode, symbolSize, type SymbolId } from '@/engine/symbols';
+import { inSection, SECTIONS } from '@/lib/catalog';
 import type { Built } from '@/engine/layout';
 import type { Doc, FreeShape } from '@/engine/model';
 import type { Spec } from '@/lib/add';
@@ -13,14 +14,15 @@ import { DRAG_TYPE } from './Canvas';
 import type { Change } from './Fields';
 import { Layers } from './Layers';
 
-const SYMBOLS: [SymbolId, string][] = [['lorry', 'Lorry'], ['walker', 'Walker'], ['cycle', 'Cycle'], ['parking', 'Parking']];
+const SYMBOLS: [SymbolId, string][] = SYMBOL_LIST.map((v) => [v.id, v.label]);
+const QUICK_SYMBOLS: SymbolId[] = ['lorry', 'walker', 'cycle', 'parking', 'wc', 'fuel', 'hospital'];
 const SHAPES: [string, FreeShape, boolean, string][] = [
   ['Rectangle', 'rect', false, 'M3 6h18v12H3z'], ['Circle', 'ellipse', false, 'M12 3a9 9 0 100 18 9 9 0 000-18z'], ['Triangle', 'triangle', false, 'M12 4l9 16H3z'], ['Line', 'rect', true, 'M3 12h18'],
   ['Diamond', 'diamond', false, 'M12 3l9 9-9 9-9-9z'], ['Octagon', 'octagon', false, 'M8 3h8l5 5v8l-5 5H8l-5-5V8z'], ['Block arrow', 'arrow', false, 'M3 9h11V4l7 8-7 8v-5H3z'],
 ];
 const QUICK = {
   uk: {
-    symbols: ['uk-dft-direction-and-tourist-signs-21', 'uk-dft-direction-and-tourist-signs-8', 'uk-dft-direction-and-tourist-signs-15', 'uk-dft-direction-and-tourist-signs-19'],
+    symbols: ['uk-dft-direction-and-tourist-signs-68'],
     signs: ['uk-dft-regulatory-signs-4', 'uk-dft-speed-limit-signs-2', 'uk-dft-warning-signs-100', 'uk-dft-speed-limit-signs-17'],
   },
   us: {
@@ -71,10 +73,23 @@ function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
   const q = query.trim().toLowerCase();
   const signTile = (id: string) => { const s = mine.find((v) => v.id === id); return s ? <Tile key={id} spec={{ kind: 'sign', sign: id }} name={`${s.code} ${short(s.name)}`} add={add}><Thumb id={id} /></Tile> : null; };
   const arrows = arrowsFor(country).filter(([, label]) => !q || `${label} arrow`.toLowerCase().includes(q));
-  const symbols = country === 'uk' ? SYMBOLS.filter(([, label]) => !q || `${label} symbol`.toLowerCase().includes(q)) : [];
+  const symbols = country === 'uk' ? SYMBOLS.filter(([id, label]) => (q ? `${label} symbol`.toLowerCase().includes(q) : !all && QUICK_SYMBOLS.includes(id))) : [];
+  const glyphTile = ([v, label]: [SymbolId, string]) => <Tile key={v} spec={{ kind: 'symbol', glyph: v }} name={label} add={add}><Symbol_ id={v} /></Tile>;
   const shapes = SHAPES.filter(([label]) => !q || `${label} shape`.toLowerCase().includes(q));
   const found = q ? findSigns(mine, q) : [];
-  const symbolSigns = all ? mine.filter((s) => isSymbol(s.entry)).map((s) => s.id) : QUICK[country].symbols;
+  const symbolSigns = all ? [] : QUICK[country].symbols;
+  // Everything that can be dropped on a sign as a symbol, in groups.
+  const groups = useMemo(() => {
+    const out: { name: string; glyphs: [SymbolId, string][]; signs: string[] }[] = [];
+    if (country === 'uk') {
+      for (const g of ['Facilities', 'Camping and picnic', 'Travel']) out.push({ name: g, glyphs: SYMBOL_LIST.filter((v) => v.group === g).map((v) => [v.id, v.label]), signs: [] });
+      for (const [id, name] of [['diversion', 'Diversion routes'], ['emergency', 'Emergency routes and phones'], ['tourist', 'Tourist symbols']] as const) {
+        const sec = SECTIONS.uk.find((x) => x.id === id);
+        if (sec) out.push({ name, glyphs: [], signs: mine.filter((m) => inSection(sec, m.entry)).map((m) => m.id) });
+      }
+    } else out.push({ name: 'Recreation', glyphs: [], signs: mine.filter((m) => isSymbol(m.entry)).map((m) => m.id) });
+    return out;
+  }, [country, mine]);
 
   return (
     <>
@@ -88,14 +103,20 @@ function Add({ doc, add }: Pick<Props, 'doc' | 'add'>) {
         <>
           <h3 className="cap row">Symbols <button type="button" className="lnk" onClick={() => setAll(!all)}>{all ? 'Fewer' : 'See all'}</button></h3>
           <div className="tiles">
-            {symbols.map(([v, label]) => <Tile key={v} spec={{ kind: 'symbol', glyph: v }} name={label} add={add}><Symbol_ id={v} /></Tile>)}
+            {symbols.map(glyphTile)}
             {symbolSigns.map(signTile)}
           </div>
+          {all && groups.map((g) => (
+            <div key={g.name} className="symgroup">
+              <h4 className="cap sub">{g.name}</h4>
+              <div className="tiles">{g.glyphs.map(glyphTile)}{g.signs.map(signTile)}</div>
+            </div>
+          ))}
           <h3 className="cap">Signs</h3>
           <div className="tiles">{QUICK[country].signs.map(signTile)}</div>
         </>
       )}
-      {q && symbols.length > 0 && <><h3 className="cap">Symbols</h3><div className="tiles">{symbols.map(([v, label]) => <Tile key={v} spec={{ kind: 'symbol', glyph: v }} name={label} add={add}><Symbol_ id={v} /></Tile>)}</div></>}
+      {q && symbols.length > 0 && <><h3 className="cap">Symbols</h3><div className="tiles">{symbols.map(glyphTile)}</div></>}
       {q && found.length > 0 && <><h3 className="cap">Signs ({found.length})</h3><div className="tiles">{found.slice(0, 48).map((s) => signTile(s.id))}</div>{found.length > 48 && <p className="hint">Keep typing to narrow these down.</p>}</>}
       {shapes.length > 0 && (
         <>

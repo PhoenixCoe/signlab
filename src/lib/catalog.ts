@@ -6,11 +6,14 @@ import { newDoc, pickSign } from './docs';
 import { typeOf } from './fields';
 
 export type Country = 'uk' | 'us';
-export interface Section { id: string; name: string; short: string; cats: string[]; templates: string[] }
+export interface Section { id: string; name: string; short: string; cats: string[]; templates: string[]; match?: (e: Entry) => boolean }
 
 export const SECTIONS: Record<Country, Section[]> = {
   uk: [
     { id: 'direction', name: 'Direction and tourist', short: 'Direction', cats: ['dft-direction-and-tourist-signs'], templates: ['roundabout', 'junction', 'stack', 'flag', 'confirm'] },
+    { id: 'diversion', name: 'Diversion routes', short: 'Diversion', cats: [], templates: [], match: (e) => /^(S56|270[2346]|2716)/.test(e[3]) },
+    { id: 'emergency', name: 'Emergency routes and phones', short: 'Emergency', cats: [], templates: [], match: (e) => /^(2708|2710|2711|2713)/.test(e[3]) },
+    { id: 'tourist', name: 'Tourist symbols', short: 'Tourist', cats: [], templates: [], match: (e) => /^T\d/.test(e[3]) },
     { id: 'motorway', name: 'Motorway', short: 'Motorway', cats: ['dft-motorway-signs'], templates: ['motorway', 'lanes'] },
     { id: 'warning', name: 'Warning', short: 'Warning', cats: ['dft-warning-signs', 'warning'], templates: [] },
     { id: 'rules', name: 'Rules and speed', short: 'Rules', cats: ['dft-regulatory-signs', 'dft-speed-limit-signs', 'dft-traffic-calming', 'regulatory'], templates: [] },
@@ -54,7 +57,12 @@ export const TEMPLATES: Record<string, { name: string; line: string }> = {
 };
 
 export const signsIn = (country: Country): Entry[] => LIBRARY.filter((e) => e[1] === country);
-export const sectionOf = (e: Entry): Section | undefined => SECTIONS[e[1] as Country].find((s) => s.cats.includes(e[2]));
+export const sectionOf = (e: Entry): Section | undefined => {
+  const list = SECTIONS[e[1] as Country];
+  return list.find((s) => s.match?.(e)) ?? list.find((s) => s.cats.includes(e[2]));
+};
+/** Whether a sign belongs in a group: a group picked out by sign number takes those signs from the group of their category. */
+export const inSection = (s: Section, e: Entry): boolean => sectionOf(e) === s;
 
 /** An empty square with a border, for starting from nothing. */
 export function blankDoc(country: Country): Doc {

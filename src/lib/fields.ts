@@ -7,6 +7,7 @@ import { RULES, armStatuses, roadLabel, signStatuses } from '@/engine/background
 import { arm, noEdits, roadOf, type Arm, type Doc, type Edits, type FreeItem, type LaneGroup, type OfficialDoc, type UkDoc, type UsDoc } from '@/engine/model';
 import { SIGN_TYPES, type Built } from '@/engine/layout';
 import { ARROW_STYLES, arrowsFor } from '@/engine/glyphs';
+import { SYMBOL_LIST } from '@/engine/symbols';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
@@ -133,7 +134,7 @@ export function removePart(d: Doc, key: string): Doc {
 
 // ---------------------------------------------------------------- names of things
 const ITEM_NAMES: Record<FreeItem['kind'], string> = { text: 'Text', arrow: 'Arrow', symbol: 'Symbol', shape: 'Shape', sign: 'Sign', copy: 'Copy' };
-const SYMBOL_NAMES: Options = [['lorry', 'Lorry'], ['walker', 'Walker'], ['cycle', 'Cycle'], ['parking', 'Parking']];
+const SYMBOL_NAMES: Options = SYMBOL_LIST.map((v) => [v.id, v.label]);
 const SHAPE_NAMES: Options = [['rect', 'Rectangle'], ['ellipse', 'Circle'], ['triangle', 'Triangle'], ['diamond', 'Diamond'], ['octagon', 'Octagon'], ['arrow', 'Block arrow']];
 function itemName(item: FreeItem): string {
   const from = (list: Options, v: string | undefined) => list.find(([id]) => id === v)?.[1] ?? '';

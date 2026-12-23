@@ -89,6 +89,11 @@
    "id": "slip-joins",
    "title": "Slip road joins and the end of the motorway",
    "about": "Lane joins on slip roads where traffic joins from the left, and the sign that warns the motorway is about to end."
+  },
+  {
+   "id": "m1-r1-split",
+   "title": "M1 and R1 at the border split",
+   "about": "The signs for the real road: the M1 east from the border, where the R1 leaves on the left, and the signs that go with it."
   }
  ],
  "signs": [
@@ -2973,6 +2978,39 @@
    "v": 1,
    "at": "2026-12-23T12:56:13Z",
    "sha": "42e0cad62c7f"
+  },
+  {
+   "n": "263",
+   "name": "Advance sign: R1 exit, 1 mile",
+   "group": "m1-r1-split",
+   "when": "On the M1 heading east, 1 mile before the R1 leaves on the left. It names the exit only: Neraskoura on the R1.",
+   "w": 5970,
+   "h": 3540,
+   "v": 1,
+   "at": "2026-12-23T13:13:46Z",
+   "sha": "dcb224327b34"
+  },
+  {
+   "n": "264",
+   "name": "Advance sign: R1 exit, ½ mile",
+   "group": "m1-r1-split",
+   "when": "On the M1 heading east, ½ mile before the R1 leaves on the left. It names the exit only: Neraskoura on the R1.",
+   "w": 5970,
+   "h": 3540,
+   "v": 1,
+   "at": "2026-12-23T13:13:46Z",
+   "sha": "c091ec43af58"
+  },
+  {
+   "n": "265",
+   "name": "Gantry at the split: R1 left, M1 ahead",
+   "group": "m1-r1-split",
+   "when": "Over the M1 where it divides into two lanes for the R1 on the left and two lanes for the M1 ahead. Put it at the start of the split.",
+   "w": 15060,
+   "h": 5925,
+   "v": 1,
+   "at": "2026-12-23T13:13:46Z",
+   "sha": "a4571c1f7af8"
   }
  ]
 }

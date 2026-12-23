@@ -192,9 +192,9 @@
    "when": "On an R road, points drivers to the motorway. Use it on the approach to the junction with the slip road.",
    "w": 2480,
    "h": 2550,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "ada78029a00d"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "d9002d0295da"
   },
   {
    "n": "010",
@@ -212,11 +212,11 @@
    "name": "Motorway exit 2: Revkoniko",
    "group": "motorway",
    "when": "Put it ¾ mile before exit 2. The slip road leaves on the left.",
-   "w": 5580,
+   "w": 5400,
    "h": 3600,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "695fdab2e205"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "eac46af4d414"
   },
   {
    "n": "012",
@@ -258,9 +258,9 @@
    "when": "Shows which lane goes where, ½ mile before exit 2. Put it where the lane for the exit starts.",
    "w": 7965,
    "h": 5295,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "44b334258761"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "fe3b6db4c86d"
   },
   {
    "n": "016",
@@ -269,9 +269,9 @@
    "when": "Where a motorway lane leaves as an exit lane. Put it at the start of the lane drop.",
    "w": 9150,
    "h": 4725,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "e612aa219a6e"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "b757db98625a"
   },
   {
    "n": "017",
@@ -291,9 +291,9 @@
    "when": "Confirms you are on M2 and gives the distance to the next places. Put it after every junction.",
    "w": 2170,
    "h": 1680,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "e9e86e2a1d1c"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "c53c4919bc9a"
   },
   {
    "n": "019",
@@ -313,9 +313,9 @@
    "when": "At a junction where an R road splits three ways: Inaru ahead on R1, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 2630,
    "h": 3600,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "8b83038d1ca2"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "b74f40c7242c"
   },
   {
    "n": "021",
@@ -324,9 +324,9 @@
    "when": "At a junction on R2: Neraskoura ahead and Revkoniko to the right.",
    "w": 2480,
    "h": 2290,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "329d55f2ad8c"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "81b208b323c8"
   },
   {
    "n": "022",
@@ -379,9 +379,9 @@
    "when": "A crossroads on R2 and R3: Neraskoura to the left, Ammovouni to the right.",
    "w": 2650,
    "h": 2290,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "85ab7913f375"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "20a4b3d60d32"
   },
   {
    "n": "027",
@@ -390,9 +390,9 @@
    "when": "Where an R road forks into two R roads that both go ahead: Revkoniko on R2 and Elaiokipos on R3.",
    "w": 2330,
    "h": 2290,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "c59251bd280e"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "571e3466e28f"
   },
   {
    "n": "028",
@@ -434,9 +434,9 @@
    "when": "Side-road flag for a right-hand junction on to R2 to Revkoniko, 2 miles ahead.",
    "w": 2900,
    "h": 1000,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "eecc8566587c"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "c89c17ceea12"
   },
   {
    "n": "032",
@@ -445,9 +445,9 @@
    "when": "Side-road flag for a left-hand junction to Neraskoura on R2. Use it at the junction.",
    "w": 2130,
    "h": 980,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "7ed0003e49d8"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "2e2aa045571c"
   },
   {
    "n": "033",
@@ -478,9 +478,9 @@
    "when": "Confirms you are on R2 after a junction: Revkoniko 8 miles, Neraskoura 19 miles.",
    "w": 2110,
    "h": 1680,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "4eb89cc75704"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "9502ac012e63"
   },
   {
    "n": "036",
@@ -511,9 +511,9 @@
    "when": "Roundabout on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 4500,
    "h": 3330,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "77f778f29526"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "7c7f00b9c9ec"
   },
   {
    "n": "039",
@@ -544,9 +544,9 @@
    "when": "A T-junction on R2: Revkoniko to the left and Neraskoura to the right.",
    "w": 3970,
    "h": 1580,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "e2529784b2a1"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "72aa616a4fe6"
   },
   {
    "n": "042",
@@ -555,9 +555,9 @@
    "when": "Junction ahead on R1: Inaru ahead, Revkoniko to the left on R2 and Kalovera to the right on E148.",
    "w": 3940,
    "h": 3010,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "a47c0c978f0c"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "c7847c721334"
   },
   {
    "n": "043",
@@ -577,9 +577,9 @@
    "when": "At a lane drop on an R road: one lane goes to Revkoniko on R2, two lanes carry on to Inaru on R1.",
    "w": 4190,
    "h": 2370,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "68a85b429af1"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "42515c1b6419"
   },
   {
    "n": "045",
@@ -588,9 +588,9 @@
    "when": "At a lane drop to the right on an R road: one lane to Neraskoura on R2, two lanes ahead to Audentaria on R1.",
    "w": 4520,
    "h": 2370,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "d3114a5cc0cd"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "a6015ee2a557"
   },
   {
    "n": "046",
@@ -1006,9 +1006,9 @@
    "when": "A temporary diversion, in yellow, to Revkoniko while the road is shut.",
    "w": 2530,
    "h": 1730,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "dad68531a302"
+   "v": 3,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "11945e980e33"
   },
   {
    "n": "084",
@@ -2983,34 +2983,34 @@
    "n": "263",
    "name": "Advance sign: R1 exit, 1 mile",
    "group": "m1-r1-split",
-   "when": "On the M1 heading east, 1 mile before the R1 leaves on the left. It names the exit only: Neraskoura on the R1.",
-   "w": 5970,
+   "when": "On the M1 heading east, 1 mile before the R1(M) leaves on the left. It names the exit only: Neraskoula on the R1(M).",
+   "w": 5910,
    "h": 3540,
-   "v": 1,
-   "at": "2026-12-23T13:13:46Z",
-   "sha": "dcb224327b34"
+   "v": 2,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "11c5ff1dfa6c"
   },
   {
    "n": "264",
    "name": "Advance sign: R1 exit, ½ mile",
    "group": "m1-r1-split",
-   "when": "On the M1 heading east, ½ mile before the R1 leaves on the left. It names the exit only: Neraskoura on the R1.",
-   "w": 5970,
+   "when": "On the M1 heading east, ½ mile before the R1(M) leaves on the left. It names the exit only: Neraskoula on the R1(M).",
+   "w": 5910,
    "h": 3540,
-   "v": 1,
-   "at": "2026-12-23T13:13:46Z",
-   "sha": "c091ec43af58"
+   "v": 2,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "697a7dccebab"
   },
   {
    "n": "265",
    "name": "Gantry at the split: R1 left, M1 ahead",
    "group": "m1-r1-split",
-   "when": "Over the M1 where it divides into two lanes for the R1 on the left and two lanes for the M1 ahead. Put it at the start of the split.",
+   "when": "Over the M1 where two lanes leave on the left for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
    "w": 15060,
-   "h": 5925,
-   "v": 1,
-   "at": "2026-12-23T13:13:46Z",
-   "sha": "a4571c1f7af8"
+   "h": 5175,
+   "v": 2,
+   "at": "2026-12-23T13:37:19Z",
+   "sha": "ad9e9117c9cc"
   }
  ]
 }

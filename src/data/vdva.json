@@ -84,6 +84,11 @@
    "id": "ferry-lorry",
    "title": "Ferries, lorries and tourist",
    "about": "Ferries, lorry parks and tourist symbols."
+  },
+  {
+   "id": "slip-joins",
+   "title": "Slip road joins and the end of the motorway",
+   "about": "Lane joins on slip roads where traffic joins from the left, and the sign that warns the motorway is about to end."
   }
  ],
  "signs": [
@@ -2935,6 +2940,39 @@
    "v": 1,
    "at": "2026-12-23T09:57:42Z",
    "sha": "87fa31c3a7f0"
+  },
+  {
+   "n": "260",
+   "name": "Lane joins from the left (motorway slip road)",
+   "group": "slip-joins",
+   "when": "On a motorway slip road, 200 yards before it joins the main carriageway from the left and an extra lane is added. Traffic on the main carriageway has priority.",
+   "w": 600,
+   "h": 807,
+   "v": 1,
+   "at": "2026-12-23T12:56:13Z",
+   "sha": "2771d1ff6b6b"
+  },
+  {
+   "n": "261",
+   "name": "Lane joins from the left (R road slip road)",
+   "group": "slip-joins",
+   "when": "On an R road slip road, such as the R1 arm that joins the M1, 200 yards before it joins the main carriageway from the left and an extra lane is added. Traffic on the main carriageway has priority.",
+   "w": 600,
+   "h": 811,
+   "v": 1,
+   "at": "2026-12-23T12:56:13Z",
+   "sha": "96eeff792689"
+  },
+  {
+   "n": "262",
+   "name": "End of motorway in 1 mile",
+   "group": "slip-joins",
+   "when": "On the motorway, 1 mile before motorway rules end, including the national speed limit. Follow it with the End of motorway sign at the point where they end.",
+   "w": 600,
+   "h": 881,
+   "v": 1,
+   "at": "2026-12-23T12:56:13Z",
+   "sha": "42e0cad62c7f"
   }
  ]
 }

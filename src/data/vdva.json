@@ -3007,10 +3007,10 @@
    "group": "m1-r1-split",
    "when": "Over the M1 where the left lane leaves for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
    "w": 9585,
-   "h": 4035,
-   "v": 3,
-   "at": "2026-12-23T13:41:55Z",
-   "sha": "668e90b09462"
+   "h": 4725,
+   "v": 4,
+   "at": "2026-12-23T13:43:06Z",
+   "sha": "ff5ac3c9d41c"
   }
  ]
 }

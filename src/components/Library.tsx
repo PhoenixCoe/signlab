@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import type { Doc } from '@/engine/model';
-import { findSigns } from '@/engine/official';
+import { findSigns, isOfficialRow } from '@/engine/official';
 import type { Entry } from '@/engine/picture';
 import { inSection, libraryDoc, libraryName, SECTIONS, signsIn, TEMPLATES, templateDoc, type Country } from '@/lib/catalog';
 import { createDesign, readPrefs, writePrefs } from '@/lib/designs';
@@ -105,7 +105,7 @@ export default function Library() {
                   <li key={e[0]} className="card">
                     <button type="button" className="plate" onClick={() => openSign(e)}>
                       <Thumb id={e[0]} />
-                      <span className="words"><b className="nm">{e[4].replace(/\n/g, ' ')}</b><small>{country === 'uk' && !e[2].startsWith('dft-') ? `Unofficial drawing · ${e[3]}` : `Diagram ${e[3]}`}</small></span>
+                      <span className="words"><b className="nm">{e[4].replace(/\n/g, ' ')}</b><small>{country === 'uk' && !isOfficialRow(e[0], e[2]) ? `Unofficial drawing · ${e[3]}` : `Diagram ${e[3]}`}</small></span>
                     </button>
                   </li>
                 ))}

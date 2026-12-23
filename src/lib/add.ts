@@ -4,6 +4,7 @@ import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { drawItem, makeItem, signWidth } from '@/engine/free';
 import type { Built } from '@/engine/layout';
 import { noEdits, roadOf, type Doc, type FreeItem, type FreeShape } from '@/engine/model';
+import { isOfficialRow } from '@/engine/official';
 import { entryById } from '@/engine/picture';
 import { isFreeDoc, typeOf } from './fields';
 import { settle, type Region } from './frames';
@@ -40,7 +41,7 @@ export function makeAdded(d: Doc, built: Built, spec: Spec, at?: { x: number; y:
     const wide = e ? e[5] / e[6] : 1;
     // As tall as two tiles of lettering on a direction sign; a third of the board otherwise.
     const tall = d.picture || typeOf(d) === 'official' || isFreeDoc(d) ? Math.min(built.h, built.w) * 0.35 : cap * 2.8;
-    const w = isFreeDoc(d) && built.unit === 'mm' && e?.[2].startsWith('dft-') ? Math.min(signWidth(spec.sign!), built.w * 0.6) : tall * wide;
+    const w = isFreeDoc(d) && built.unit === 'mm' && (e && isOfficialRow(e[0], e[2])) ? Math.min(signWidth(spec.sign!), built.w * 0.6) : tall * wide;
     return makeItem(board, { kind: 'sign', sign: spec.sign!, ...place, w: round(w), h: round(w / wide) });
   }
   if (spec.kind === 'image') {

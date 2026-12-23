@@ -13,14 +13,23 @@ import { group, part, path, type Box, type Issue, type Node, type Scene } from '
 import { clusters } from './parts';
 import { mul, parseTransform } from './path';
 import { LANE_EXTENT, LANE_JOIN, laneCount, laneJoinSvg } from './lane-join';
+import { chevronCount, chevronSvg, chevronViewWidth } from './chevrons';
 
 export type Shape = 'triangle' | 'circle' | 'octagon' | null;
-export interface Official { id: string; category: string; code: string; name: string; vw: number; vh: number; group: string; sizes: number[] | null; shape: Shape; /** Lanes drawn on the main road, for the lane-join diagrams drawn with other than their own. */ lanes?: number }
+export interface Official { id: string; category: string; code: string; name: string; vw: number; vh: number; group: string; sizes: number[] | null; shape: Shape; /** Lanes drawn on the main road, for the lane-join diagrams drawn with other than their own. */ lanes?: number; /** Chevrons on a diagram 515 board, and whether they point right. */ chevrons?: number; right?: boolean }
 type Row = [string, string, string, string, string, number, number, string, number[] | null, Shape];
 
+/** The one drawing outside the DfT's own sets that is still a diagram of the Regulations: 515, in the warning set. */
+const EXTRA_ROWS = new Set(['uk-warning-1']);
+/** Whether a catalogue row is a diagram of the Regulations, drawn by the DfT or (515) read off the working drawing. */
+export const isOfficialRow = (id: string, category: string) => category.startsWith('dft-') || EXTRA_ROWS.has(id);
+
 export const OFFICIAL: Official[] = (index as unknown as Row[])
-  .filter((e) => e[1] === 'uk' && e[2].startsWith('dft-'))
-  .map(([id, , category, code, name, vw, vh, grp, sizes, shape]) => ({ id, category, code, name, vw, vh, group: grp, sizes, shape }));
+  // The DfT's own drawings, and the one working drawing of diagram 515 (the chevron board) kept apart from them.
+  .filter((e) => e[1] === 'uk' && isOfficialRow(e[0], e[2]))
+  .map(([id, , category, code, name, vw, vh, grp, sizes, shape]) => ({ id, category, code, name, vw, vh, group: grp, sizes: code === '515' ? [400, 600, 800] : sizes, shape }));
+/** Diagram 515 is sized by its height, 400, 600 or 800 mm (TSM Chapter 4, 3.4.4), as the triangles and circles are. */
+export const bySize = (sign: Official) => !!sign.shape || sign.code === '515';
 const BY_ID = new Map(OFFICIAL.map((s) => [s.id, s]));
 export const officialById = (id: string) => BY_ID.get(id);
 export const byCode = (code: string) => OFFICIAL.find((s) => s.code === code);
@@ -39,7 +48,16 @@ function withLanes(sign: Official, lanes: number | undefined): Official {
   }
   return made;
 }
-export const officialFor = (o: OfficialDoc) => withLanes(BY_ID.get(o.id) ?? byCode(o.id) ?? byCode('545')!, o.lanes);
+const CHEVRONED = new Map<string, Official>();
+/** A diagram 515 board with the chevrons asked for: the same sign, its view box as wide as the chevrons need. */
+function withChevrons(sign: Official, count: number | undefined, right: boolean | undefined): Official {
+  if (sign.code !== '515') return sign;
+  const n = chevronCount(count), key = `${sign.id}~${n}~${right ? 'r' : 'l'}`;
+  let made = CHEVRONED.get(key);
+  if (!made) { made = { ...sign, chevrons: n, right: !!right, vw: chevronViewWidth(n) }; CHEVRONED.set(key, made); }
+  return made;
+}
+export const officialFor = (o: OfficialDoc) => withChevrons(withLanes(BY_ID.get(o.id) ?? byCode(o.id) ?? byCode('545')!, o.lanes), o.chevrons, o.right);
 
 /** Everyday words for what the official names say. */
 const ALSO: Record<string, string[]> = {
@@ -108,6 +126,12 @@ const DRAWN = new Map<string, string>();
 /** The artwork of a sign as it is drawn: the drawing itself, or for a lane-join diagram the one with its lanes. */
 function drawing(sign: Official): string | undefined {
   const base = ART.get(sign.id);
+  if (base && sign.chevrons) {
+    const key = `${sign.id}~${sign.chevrons}~${sign.right ? 'r' : 'l'}`;
+    let svg = DRAWN.get(key);
+    if (!svg) { svg = chevronSvg(sign.chevrons, !!sign.right).svg; DRAWN.set(key, svg); }
+    return svg;
+  }
   if (!base || !sign.lanes) return base;
   const key = `${sign.id}~${sign.lanes}`;
   let svg = DRAWN.get(key);
@@ -220,9 +244,10 @@ function pieces(nodes: Node[]): Node[] {
 export function signSize(sign: Official, o: OfficialDoc): { size: number; w: number; h: number } {
   // A lane-join diagram with more lanes is drawn at the drawing's own scale, so its usual width grows with the lanes.
   const grown = sign.lanes ? sign.vw / (BY_ID.get(sign.id)?.vw ?? sign.vw) : 1;
-  const fallback = sign.shape ? sign.sizes!.includes(600) ? 600 : sign.sizes!.includes(750) ? 750 : sign.sizes![0] : 600 * grown;
+  // A chevron board is asked for by its height; over 60 mph TSM Chapter 4 para 3.4.4 makes it 800 mm.
+  const fallback = bySize(sign) ? (sign.code === '515' ? 800 : sign.sizes!.includes(600) ? 600 : sign.sizes!.includes(750) ? 750 : sign.sizes![0]) : 600 * grown;
   const size = o.size > 0 ? o.size : fallback;
-  const k = sign.shape ? size / sign.vh : size / sign.vw;
+  const k = bySize(sign) ? size / sign.vh : size / sign.vw;
   return { size, w: sign.vw * k, h: sign.vh * k };
 }
 
@@ -337,7 +362,7 @@ export function layoutOfficial(doc: UkDoc, strict: boolean): Scene & { missing: 
 
   const specs: [string, string][] = [
     ['Diagram', sign.code],
-    [sign.shape ? 'Sign height' : 'Sign width', `${+main.size.toFixed(1)} mm`],
+    [bySize(sign) ? 'Sign height' : 'Sign width', `${+main.size.toFixed(1)} mm`],
     ['Overall', `${Math.round(w)} × ${Math.round(h)} mm`],
     ...(text ? [['Plate x-height', `${xh} mm`], ['Plate stroke width', `${+sw.toFixed(2)} mm`]] as [string, string][] : []),
   ];

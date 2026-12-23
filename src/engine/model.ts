@@ -70,6 +70,9 @@ export interface OfficialDoc {
   font?: string;
   /** Lanes drawn on the main road of the lane-join diagrams 873 and 874; the drawing's own two when empty (TSRGD Sch 11 Part 5 para 6, see lane-join.ts). */
   lanes?: number;
+  /** Chevrons on the board of diagram 515, three when empty, and whether they point to the right (TSRGD Sch 2 Pt 6 item 3). */
+  chevrons?: number;
+  right?: boolean;
 }
 export const DEFAULT_OFFICIAL: OfficialDoc = {
   id: '545', size: 0, xh: 0, plate: 0, word: 0, circle: '', arrow: '', distance: '400 yds', height: '16′6″ (5.0 m)',

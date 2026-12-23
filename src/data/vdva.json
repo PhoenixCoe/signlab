@@ -94,6 +94,11 @@
    "id": "m1-r1-split",
    "title": "M1 and R1 at the border split",
    "about": "The signs for the real road: the M1 east from the border, where the R1 leaves on the left, and the signs that go with it."
+  },
+  {
+   "id": "m1-r1-bends",
+   "title": "M1 and R1: bends, speed limits and route signs",
+   "about": "The bend warnings and chevron boards on the M1 and the R1(M) slip road, the start of motorway sign for the R1(M), and the route confirmation signs for the R1 and the M1."
   }
  ],
  "signs": [
@@ -112,7 +117,7 @@
    "n": "002",
    "name": "Traffic changes sides ahead",
    "group": "border",
-   "when": "Tells drivers heading for Audentaria that the flyover where traffic swaps to the right-hand side is coming. Use it 1 mile before the flyover, on the Verduva side.",
+   "when": "Tells drivers heading for Audentaria that the place where traffic swaps to the right-hand side is coming. Use it 1 mile before that place, on the Verduva side.",
    "w": 1929,
    "h": 2098,
    "v": 1,
@@ -124,11 +129,11 @@
    "name": "Customs and passport control",
    "group": "border",
    "when": "Marks the customs and passport control area and sends cars and buses to their own lanes. Use it in both directions, at the point where the lanes split.",
-   "w": 2484,
-   "h": 2769,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "40066ea78312"
+   "w": 2534,
+   "h": 2782,
+   "v": 3,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "65da895fa9b6"
   },
   {
    "n": "004",
@@ -145,12 +150,12 @@
    "n": "005",
    "name": "Welcome to Verduva",
    "group": "border",
-   "when": "Goes at the border line facing drivers who are entering Verduva. It shows the Verduva flag, the 90 mph motorway speed limit sign, and says speeds are in miles per hour and traffic keeps left.",
+   "when": "Goes at the border line facing drivers who are entering Verduva. It shows the Verduva flag, the 50 mph limit for the border zone, and says speeds are in miles per hour and traffic keeps left. The 50 mph limit lasts until the national speed limit sign after the start of motorway sign.",
    "w": 2397,
    "h": 3060,
-   "v": 2,
-   "at": "2026-12-22T20:07:37Z",
-   "sha": "4821046f8459"
+   "v": 3,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "ff9cee5fa490"
   },
   {
    "n": "006",
@@ -167,7 +172,7 @@
    "n": "007",
    "name": "Drive on the left reminder",
    "group": "border",
-   "when": "Reminds drivers who have just come into Verduva from Audentaria to keep to the left. Put it after the flyover where traffic swaps sides, and repeat it after the first junctions.",
+   "when": "Reminds drivers who have just come into Verduva from Audentaria to keep to the left. Put it after the place where traffic swaps sides, and repeat it after the first junctions.",
    "w": 2231,
    "h": 600,
    "v": 1,
@@ -3022,6 +3027,105 @@
    "v": 2,
    "at": "2026-12-23T14:15:14Z",
    "sha": "b94af4e1cec3"
+  },
+  {
+   "n": "267",
+   "name": "Bend to the right ahead (M1 eastbound)",
+   "group": "m1-r1-bends",
+   "when": "On the M1 heading east, before the bend to the right east of the split. 1500 mm, the size for a three-lane motorway (TSM 4 Table A-1).",
+   "w": 1708,
+   "h": 1500,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "9d58e8ed08f5"
+  },
+  {
+   "n": "268",
+   "name": "Chevron board, bend to the right (M1 eastbound)",
+   "group": "m1-r1-bends",
+   "when": "On the outside of the bend to the right on the M1 heading east (the left of the road), once the bend begins. Put at least two along the bend, 1000 mm to the lower edge (TSM 4 para 3.4.7).",
+   "w": 2380,
+   "h": 800,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "038a30d96b18"
+  },
+  {
+   "n": "269",
+   "name": "Bend to the left ahead (M1 westbound)",
+   "group": "m1-r1-bends",
+   "when": "On the M1 heading west, before the bend to the left east of the split. 1500 mm, the size for a three-lane motorway (TSM 4 Table A-1).",
+   "w": 1708,
+   "h": 1500,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "5215470838d8"
+  },
+  {
+   "n": "270",
+   "name": "Chevron board, bend to the left (M1 westbound)",
+   "group": "m1-r1-bends",
+   "when": "On the outside of the bend to the left on the M1 heading west (the right of the road), once the bend begins. Put at least two along the bend, 1000 mm to the lower edge (TSM 4 para 3.4.7).",
+   "w": 2380,
+   "h": 800,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "1c04a0f0cfe4"
+  },
+  {
+   "n": "271",
+   "name": "Bend to the right ahead (R1(M) slip road, 50 mph)",
+   "group": "m1-r1-bends",
+   "when": "On the R1(M) slip road that loops back to the M1 heading west, before the sharp bend to the right. The slip road is limited to 50 mph.",
+   "w": 1025,
+   "h": 900,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "591e6c5596ea"
+  },
+  {
+   "n": "272",
+   "name": "Chevron board, bend to the right (R1(M) slip road)",
+   "group": "m1-r1-bends",
+   "when": "On the outside of the sharp bend to the right on the R1(M) slip road (the left), once the bend begins. 400 mm high, the size up to 50 mph (TSM 4 para 3.4.4).",
+   "w": 1190,
+   "h": 400,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "dc89f158ebcb"
+  },
+  {
+   "n": "273",
+   "name": "Start of motorway: R1(M)",
+   "group": "m1-r1-bends",
+   "when": "Marks where motorway rules begin on the R1(M) for traffic heading west on to the M1. Put it where the R1 becomes the R1(M), before the slip road loops back to the M1.",
+   "w": 600,
+   "h": 295,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "009c96d28b96"
+  },
+  {
+   "n": "274",
+   "name": "Route confirmation: R1",
+   "group": "m1-r1-bends",
+   "when": "Confirms you are on the R1 after the end of the R1(M), with the distance to Neraskoula. Put it just after the End of motorway sign. The distance is a placeholder until the real one is known.",
+   "w": 2010,
+   "h": 1020,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "e3f77e8b9916"
+  },
+  {
+   "n": "275",
+   "name": "Route confirmation: M1 (east of the split)",
+   "group": "m1-r1-bends",
+   "when": "Confirms you are on the M1 after the R1(M) has left, with the distances to Inaru and Lefkoniko. Put it after the bend, past the first stretch of the M1. The distances are placeholders until the real ones are known.",
+   "w": 1990,
+   "h": 1700,
+   "v": 1,
+   "at": "2026-12-23T15:31:55Z",
+   "sha": "c0ff82424c3e"
   }
  ]
 }

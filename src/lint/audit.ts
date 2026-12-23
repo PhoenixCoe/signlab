@@ -1,7 +1,7 @@
 /** The rule check: every result shown beside the drawing comes from here. */
 import { isReplaced } from '../engine/fonts';
 import { usFonts } from '../engine/own';
-import { badDistance, blockText, officialFor, permittedPlates, plateText, signSize, wordsOf } from '../engine/official';
+import { badDistance, blockText, bySize, officialFor, permittedPlates, plateText, signSize, wordsOf } from '../engine/official';
 import { VARIANTS } from '../engine/variants';
 import { UK_SCHEMES, type UkStatus } from '../engine/colors';
 import { RULES, armStatuses, signStatuses } from '../engine/backgrounds';
@@ -188,8 +188,8 @@ function auditOfficial(doc: UkDoc, strict: boolean): Issue[] {
   const sign = officialFor(o);
   const { size } = signSize(sign, o);
   add('pass', 'Official artwork', `Diagram ${sign.code}, from the Department for Transport’s sign images. Crown copyright.`, 'TSRGD 2016');
-  if (!sign.shape) add('info', 'Size not checked', 'This sign is drawn in proportion. Take its size from the working drawing or the x-height table.');
-  else if (sign.sizes!.includes(size)) add('pass', 'Permitted size', `${size} mm ${sign.shape === 'circle' ? 'diameter' : 'high'}`);
+  if (!bySize(sign)) add('info', 'Size not checked', 'This sign is drawn in proportion. Take its size from the working drawing or the x-height table.');
+  else if (sign.sizes!.includes(size)) add('pass', 'Permitted size', `${size} mm ${sign.shape === 'circle' ? 'diameter' : 'high'}`, sign.code === '515' ? 'TSM Chapter 4 para 3.4.4' : undefined);
   else add('fail', 'Violation: not a permitted size', `Use ${sign.sizes!.join(', ')} mm.`);
 
   const text = plateText(sign, o, strict);

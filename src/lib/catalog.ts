@@ -1,6 +1,6 @@
 /** How the signs are grouped, and how each starting point becomes a sign that can be edited. */
 import { makeItem } from '@/engine/free';
-import { officialFor } from '@/engine/official';
+import { isOfficialRow, officialFor } from '@/engine/official';
 import { defaultDoc, freeStart, type Doc } from '@/engine/model';
 import { entryById, LIBRARY, type Entry } from '@/engine/picture';
 import { newDoc, pickSign } from './docs';
@@ -102,7 +102,7 @@ export const templateDoc = (country: Country, type: string): Doc => (type === 'f
 export function libraryDoc(e: Entry): Doc {
   const d = defaultDoc();
   const country = e[1] as Country;
-  if (country === 'uk' && e[2].startsWith('dft-')) return { ...d, country, uk: { ...d.uk, type: 'official', official: pickSign(e[0]) } };
+  if (country === 'uk' && isOfficialRow(e[0], e[2])) return { ...d, country, uk: { ...d.uk, type: 'official', official: pickSign(e[0]) } };
   // Others are a picture whose longer side starts at 600 mm or 30 inches.
   const longest = country === 'us' ? 30 : 600;
   return { ...d, country, picture: { id: e[0], width: Math.round((longest * e[5]) / Math.max(e[5], e[6])) } };

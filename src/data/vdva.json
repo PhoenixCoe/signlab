@@ -3005,23 +3005,23 @@
    "n": "265",
    "name": "Gantry at the split: R1 left, M1 ahead",
    "group": "m1-r1-split",
-   "when": "Over the M1 where the left lane leaves for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
-   "w": 9585,
+   "when": "Over the M1 where the left two lanes leave for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
+   "w": 8100,
    "h": 4725,
-   "v": 4,
-   "at": "2026-12-23T13:43:06Z",
-   "sha": "ff5ac3c9d41c"
+   "v": 5,
+   "at": "2026-12-23T14:15:14Z",
+   "sha": "144cad57f598"
   },
   {
    "n": "266",
    "name": "Lane layout: R1 left, M1 ahead, 1¼ miles",
    "group": "m1-r1-split",
-   "when": "On the M1 heading east, 1¼ miles before the R1(M) leaves on the left. It shows the lanes: the left lane for Neraskoula on the R1(M), two lanes on along the M1. Put it before the 1 mile advance sign.",
-   "w": 7755,
-   "h": 4665,
-   "v": 1,
-   "at": "2026-12-23T13:52:38Z",
-   "sha": "c4ed910dec59"
+   "when": "On the M1 heading east, 1¼ miles before the R1(M) leaves on the left. It shows the lanes: the left two lanes for Neraskoula on the R1(M), two lanes on along the M1. Put it before the 1 mile advance sign.",
+   "w": 8100,
+   "h": 4935,
+   "v": 2,
+   "at": "2026-12-23T14:15:14Z",
+   "sha": "b94af4e1cec3"
   }
  ]
 }

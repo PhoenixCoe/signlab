@@ -172,14 +172,14 @@ export function lanes(ctx: Ctx): Layout {
   };
   const least = (n: number, arrow: number, nearMarking = 0) => n * Math.max(arrow + 2 * EDGE, nearMarking) + (n - 1) * LINE;
   const clearance = marked ? clear(-LEAN) : 0;
-  // The corner of the exit side: junction number, then distance.
+  // The corner of the exit side: junction number, then distance. Figure 6-2 keeps them in the first lane, clear of the lane line, and 6.1.4 keeps lanes to one destination the same width, so every exit lane is made wide enough.
   const corner = (patch?.w ?? 0) + (patch && dist ? 4 : 0) + (dist?.w ?? 0);
   // A junction number with no distance sits beside the first arrow, so the lane must be wide enough for both.
   const beside = patch && !dist ? nE * 2 * (EDGE + patch.w + 1.5 + exitW / 2) + (nE - 1) * LINE : 0;
 
   const exitTop = topOf(exit, E, A, inner), aheadTop = topOf(ahead, A, E, inner);
   let x0 = Math.max(split ? room(exit, exitTop, false) : marked ? room(exit, exitTop, mirrored) : exit.w + 2 * EDGE,
-    least(nE, exitW, clearance), corner ? corner + 2 * EDGE : 0, beside);
+    least(nE, exitW, clearance), corner ? nE * (corner + 2 * EDGE) + (nE - 1) * LINE : 0, beside);
   let rest = Math.max(split ? room(ahead, aheadTop, true) : ahead.w + 2 * EDGE, least(nA, aheadW, split ? clearance : 0));
 
   // 9.1.4: a gantry sign sits over the lanes of the road, so no lane on it is narrower than a lane of the road.

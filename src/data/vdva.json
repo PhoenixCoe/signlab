@@ -2717,14 +2717,14 @@
   },
   {
    "n": "239",
-   "name": "Extra lane joins from the left (motorway)",
+   "name": "Slip road joins from the left (main road, three lanes)",
    "group": "motorway-lanes",
-   "when": "On the motorway, before a slip road joins from the left and adds a lane.",
-   "w": 600,
-   "h": 388,
+   "when": "On the main road, 200 yards before a two-lane slip road joins from the left. The slip road's right-hand lane merges with the main road and its left-hand lane becomes an extra lane, so three lanes become four. Traffic on the main road has priority.",
+   "w": 743,
+   "h": 807,
    "v": 1,
-   "at": "2026-12-23T09:57:42Z",
-   "sha": "3246ada1defc"
+   "at": "2026-12-23T14:36:27Z",
+   "sha": "478e587de0ac"
   },
   {
    "n": "240",
@@ -2948,14 +2948,14 @@
   },
   {
    "n": "260",
-   "name": "Lane joins from the left (motorway slip road)",
+   "name": "Slip road joins the main road (slip road, three lanes)",
    "group": "slip-joins",
-   "when": "On a motorway slip road, 200 yards before it joins the main carriageway from the left and an extra lane is added. Traffic on the main carriageway has priority.",
+   "when": "On a two-lane slip road, before it joins a three-lane main road on the right. The right-hand lane merges with the main road and has priority over the left-hand lane, which becomes an extra lane. Traffic on the main road has priority.",
    "w": 600,
-   "h": 807,
+   "h": 885,
    "v": 1,
-   "at": "2026-12-23T12:56:13Z",
-   "sha": "2771d1ff6b6b"
+   "at": "2026-12-23T14:36:27Z",
+   "sha": "3b7f93a5cd74"
   },
   {
    "n": "261",

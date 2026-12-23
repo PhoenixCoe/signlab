@@ -12,9 +12,10 @@ import { CIRCLE, circlePlate, DISTANCE, EXTRA, WARNING, warningPlate, type Plate
 import { group, part, path, type Box, type Issue, type Node, type Scene } from './scene';
 import { clusters } from './parts';
 import { mul, parseTransform } from './path';
+import { LANE_EXTENT, LANE_JOIN, laneCount, laneJoinSvg } from './lane-join';
 
 export type Shape = 'triangle' | 'circle' | 'octagon' | null;
-export interface Official { id: string; category: string; code: string; name: string; vw: number; vh: number; group: string; sizes: number[] | null; shape: Shape }
+export interface Official { id: string; category: string; code: string; name: string; vw: number; vh: number; group: string; sizes: number[] | null; shape: Shape; /** Lanes drawn on the main road, for the lane-join diagrams drawn with other than their own. */ lanes?: number }
 type Row = [string, string, string, string, string, number, number, string, number[] | null, Shape];
 
 export const OFFICIAL: Official[] = (index as unknown as Row[])
@@ -23,7 +24,22 @@ export const OFFICIAL: Official[] = (index as unknown as Row[])
 const BY_ID = new Map(OFFICIAL.map((s) => [s.id, s]));
 export const officialById = (id: string) => BY_ID.get(id);
 export const byCode = (code: string) => OFFICIAL.find((s) => s.code === code);
-export const officialFor = (o: OfficialDoc) => BY_ID.get(o.id) ?? byCode(o.id) ?? byCode('545')!;
+const LANED = new Map<string, Official>();
+/** A lane-join diagram with the lanes asked for: the same sign, its view box grown by what the extra lanes add. */
+function withLanes(sign: Official, lanes: number | undefined): Official {
+  const rule = LANE_JOIN[sign.code];
+  const n = rule ? laneCount(sign.code, lanes) : 0;
+  if (!rule || n <= rule.base) return sign;
+  const key = `${sign.id}~${n}`;
+  let made = LANED.get(key);
+  if (!made) {
+    const e = n - rule.base, add = LANE_EXTENT[sign.code];
+    made = { ...sign, lanes: n, vw: sign.vw + e * add.w, vh: sign.vh + e * add.h };
+    LANED.set(key, made);
+  }
+  return made;
+}
+export const officialFor = (o: OfficialDoc) => withLanes(BY_ID.get(o.id) ?? byCode(o.id) ?? byCode('545')!, o.lanes);
 
 /** Everyday words for what the official names say. */
 const ALSO: Record<string, string[]> = {
@@ -81,6 +97,23 @@ const WORDS = new Map<string, (Block | null)[]>();
 export const FORCE = { on: false };
 /** The blocks of a sign by number; a block that could not be checked against the drawing is null and stays drawing. */
 export const wordsOf = (id: string) => WORDS.get(id) ?? [];
+/** The blocks of a sign as it is drawn: a lane-join diagram with more lanes has its wording moved to match. */
+function blocksFor(sign: Official): (Block | null)[] {
+  const blocks = wordsOf(sign.id);
+  if (!sign.lanes) return blocks;
+  const e = sign.lanes - LANE_JOIN[sign.code].base, add = LANE_EXTENT[sign.code];
+  return blocks.map((b) => b && { ...b, l: b.l.map(([t, x, base, w]) => [t, x + (e * add.w) / 2, base + e * add.h, w] as [string, number, number, number]) });
+}
+const DRAWN = new Map<string, string>();
+/** The artwork of a sign as it is drawn: the drawing itself, or for a lane-join diagram the one with its lanes. */
+function drawing(sign: Official): string | undefined {
+  const base = ART.get(sign.id);
+  if (!base || !sign.lanes) return base;
+  const key = `${sign.id}~${sign.lanes}`;
+  let svg = DRAWN.get(key);
+  if (!svg) { svg = laneJoinSvg(sign.code, base, sign.lanes)?.svg; if (svg) DRAWN.set(key, svg); }
+  return svg ?? base;
+}
 const wordsFile = async (category: string) => (await import(`../data/signs/words-${category}.json`)).default as ((Block | null)[] | 0)[];
 export const blockText = (b: Block) => b.l.map((l) => l[0]).join('\n');
 /** What a block says when nothing has been typed over it: its placeholder, or what is drawn. */
@@ -124,7 +157,7 @@ export function ownWords(sign: Official, o: OfficialDoc, strict: boolean): { wor
 
 /** The lines of lettering on a sign, as boxes in the drawing's own units, so that they can be clicked and typed over. */
 export function wordTiles(sign: Official, words?: Record<string, string>, align?: Record<string, 'l' | 'c' | 'r'>): Box[] {
-  return wordsOf(sign.id).flatMap((b, i) => {
+  return blocksFor(sign).flatMap((b, i) => {
     if (!b) return [];
     const cap = atlasFor(b.f as FontId).cap * b.k;
     return setBlock(b, words?.[i] ?? b.ph, undefined, false, align?.[i]).map((l) => ({ x: l.x, y: l.base - cap, w: l.w, h: cap, field: `words.${i}`, prop: 'text', str: l.t }));
@@ -137,14 +170,14 @@ export function wordTiles(sign: Official, words?: Record<string, string>, align?
  * the wording has been retyped, the original letters are left out and the new ones set in their place.
  */
 export function art(sign: Official, width: number, edit: { words?: Record<string, string>; align?: Record<string, 'l' | 'c' | 'r'>; missing?: Set<string>; force?: boolean } = {}): Node[] | null {
-  const svg = ART.get(sign.id);
+  const svg = drawing(sign);
   if (!svg) return null;
   const inner = /<g transform="([^"]+)">/.exec(svg)?.[1] ?? '';
   const raw = [...svg.matchAll(/<path ([^>]*?)\/?>/g)].map(([, attrs]) => {
     const get = (n: string) => new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(attrs)?.[1];
     return { d: get('d') ?? '', fill: get('fill') ?? '#000000', rule: get('fill-rule') === 'evenodd' ? 'evenodd' as const : undefined };
   });
-  const blocks = wordsOf(sign.id);
+  const blocks = blocksFor(sign);
   const owner = new Map<string, number>();
   blocks.forEach((b, i) => b?.r.forEach(([p, cs]) => cs.forEach((c) => owner.set(`${p}:${c}`, i))));
   const nodes: Node[] = [];
@@ -185,7 +218,9 @@ function pieces(nodes: Node[]): Node[] {
 
 /** Sign size in mm: heights for triangles, circles and octagons, widths otherwise. */
 export function signSize(sign: Official, o: OfficialDoc): { size: number; w: number; h: number } {
-  const fallback = sign.shape ? sign.sizes!.includes(600) ? 600 : sign.sizes!.includes(750) ? 750 : sign.sizes![0] : 600;
+  // A lane-join diagram with more lanes is drawn at the drawing's own scale, so its usual width grows with the lanes.
+  const grown = sign.lanes ? sign.vw / (BY_ID.get(sign.id)?.vw ?? sign.vw) : 1;
+  const fallback = sign.shape ? sign.sizes!.includes(600) ? 600 : sign.sizes!.includes(750) ? 750 : sign.sizes![0] : 600 * grown;
   const size = o.size > 0 ? o.size : fallback;
   const k = sign.shape ? size / sign.vh : size / sign.vw;
   return { size, w: sign.vw * k, h: sign.vh * k };

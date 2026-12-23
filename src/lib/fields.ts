@@ -13,6 +13,7 @@ import { fitBoard, framesOf, reparent } from './frames';
 import { LANE_DISTANCES } from '@/engine/uk-lanes';
 import { CUSTOM_SCHEMES } from '@/engine/custom';
 import { SPEED_SIZES } from '@/engine/us';
+import { LANE_JOIN, laneCount as joinLanes } from '@/engine/lane-join';
 import { byCode, OFFICIAL, officialById, officialFor, permittedPlates, PLATE_HEIGHTS, plateXh, signSize, plateText, wordsOf, blockText, defaultText } from '@/engine/official';
 import { bodyOf } from '@/engine/grow';
 import { CIRCLE, CLASSES_11, CLASSES_15, CLASSES_3, comboLabel, EXTRA, WARNING, warningLabel } from '@/engine/plates';
@@ -661,6 +662,8 @@ function officialFields(ctx: Ctx, d: Doc): Field[] {
   if (versions.length > 1) out.push({ t: 'pick', label: 'Version', value: sign.id, options: versions.map((v) => [v.id, `${v.code} · ${v.name}`] as const), set: (d, id) => official(d, { id }) });
   if (sign.shape) out.push({ t: 'pick', label: sign.shape === 'circle' ? 'Diameter' : 'Height', value: String(size), options: sign.sizes!.map((v) => [String(v), `${v} mm`] as const), set: (d, v) => official(d, { size: Number(v) }) });
   else out.push({ t: 'num', label: 'Width', value: size, min: 50, max: 20000, step: 10, unit: 'mm', set: (d, v) => official(d, { size: v }) });
+  const join = LANE_JOIN[sign.code];
+  if (join) out.push({ t: 'num', label: 'Lanes on the main road', value: joinLanes(sign.code, o.lanes), min: join.base, max: join.max, step: 1, set: (d, v) => official(d, { lanes: v }) });
   if (permittedPlates(sign) > 0) out.push(...plateFields(ctx, d));
   for (const c of (EXTRA[sign.group] ?? []).filter((c) => byCode(c))) {
     const picks = OFFICIAL.filter((s) => s.code === c || s.code.startsWith(`${c}V`));

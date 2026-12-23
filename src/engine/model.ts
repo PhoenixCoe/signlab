@@ -68,6 +68,8 @@ export interface OfficialDoc {
   align?: Record<string, 'l' | 'c' | 'r'>;
   /** Lettering of the plate wording; the standard one when empty. Free edit only. */
   font?: string;
+  /** Lanes drawn on the main road of the lane-join diagrams 873 and 874; the drawing's own two when empty (TSRGD Sch 11 Part 5 para 6, see lane-join.ts). */
+  lanes?: number;
 }
 export const DEFAULT_OFFICIAL: OfficialDoc = {
   id: '545', size: 0, xh: 0, plate: 0, word: 0, circle: '', arrow: '', distance: '400 yds', height: '16′6″ (5.0 m)',

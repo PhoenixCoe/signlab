@@ -3005,12 +3005,12 @@
    "n": "265",
    "name": "Gantry at the split: R1 left, M1 ahead",
    "group": "m1-r1-split",
-   "when": "Over the M1 where two lanes leave on the left for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
-   "w": 15060,
-   "h": 5175,
-   "v": 2,
-   "at": "2026-12-23T13:37:19Z",
-   "sha": "ad9e9117c9cc"
+   "when": "Over the M1 where the left lane leaves for the R1(M) and two lanes carry on along the M1. Put it at the start of the split, over the lanes.",
+   "w": 9585,
+   "h": 4035,
+   "v": 3,
+   "at": "2026-12-23T13:41:55Z",
+   "sha": "668e90b09462"
   }
  ]
 }
